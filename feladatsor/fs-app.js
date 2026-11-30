@@ -113,7 +113,18 @@
       b.onclick = function () { var n = l.t[+b.dataset.i][0]; if (benne(k, n)) kosar = kosar.filter(function (it) { return !(it.k === k && it.n === n); }); else kosar.push({ k: k, n: n }); ment(); lista(); kosarRajz(); };
     });
   }
+  var sajatLatszik = false;
+  function mbar() {
+    var m = $('mbar'); if (!m) return;
+    $('mbT').innerHTML = kosar.length + ' feladat<small>Saját feladatlap</small>';
+    m.classList.toggle('hide', !kosar.length || sajatLatszik);
+  }
+  if ($('mbar')) {
+    $('mbB').onclick = function () { $('sajat').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { sajatLatszik = e[0].isIntersecting; mbar(); }, { threshold: 0.15 }).observe($('sajat'));
+  }
   function kosarRajz() {
+    mbar();
     $('db').textContent = kosar.length ? '(' + kosar.length + ' feladat)' : '';
     if (!kosar.length) { $('kosar').innerHTML = '<li class="empty">Még nincs kiválasztott feladat. Bal oldalt a + gombbal adhatsz hozzá.</li>'; return; }
     $('kosar').innerHTML = kosar.map(function (it, i) {
