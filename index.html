@@ -225,7 +225,8 @@ section{padding:0 24px}
 .pm-choose .q span{color:var(--muted)}
 .pm-choose a{display:grid;grid-template-columns:52px 1fr;column-gap:14px;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg);transition:border-color .15s,background .15s,transform .15s}
 .pm-choose a::before{content:"4·6·8";grid-row:span 2;width:52px;height:52px;border-radius:12px;background:var(--patina-soft);color:var(--patina);display:flex;align-items:center;justify-content:center;font:800 14px var(--sans)}
-.pm-choose a:last-child::before{content:"∫";font:800 27px var(--serif);background:var(--ochre-soft);color:var(--ochre)}
+.pm-choose a.osz::before{content:"PDF";font:800 14px var(--sans);background:#E3ECF7;color:#3975D7}
+.pm-choose a[href="/erettsegi/"]::before{content:"∫";font:800 27px var(--serif);background:var(--ochre-soft);color:var(--ochre)}
 .pm-choose a:hover{border-color:var(--patina);background:var(--paper);transform:translateY(-1px)}
 .pm-choose a b{font:800 22px/1.2 var(--serif)}
 .pm-choose a b::after{content:" →";color:var(--patina)}
@@ -348,7 +349,7 @@ footer{padding-bottom:100px}
         <span></span><span></span><span></span>
       </button>
       <nav class="submenu" id="submenu" aria-label="Almenü">
-        <div class="submenu-title">Menü</div><a href="/#arak">Árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/haladas.html">Haladásom</a><a href="/#jelentkezes">Jelentkezés</a></nav>
+        <div class="submenu-title">Menü</div><a href="/#arak">Árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="/haladas.html">Haladásom</a><a href="/#jelentkezes">Jelentkezés</a></nav>
     </div>
     <div class="header-right">
       <a class="pm-social-ic fb" href="https://www.facebook.com/profile.php?id=61594216435905" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M15.12 5.32H17V2.14A26.1 26.1 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.6H6.6v3.56h3.08V22h3.68v-9.14h3.06l.46-3.56h-3.52V7.05c0-1.03.28-1.73 1.76-1.73z"/></svg></a>
@@ -388,6 +389,7 @@ footer{padding-bottom:100px}
   <div class="q"><b>Ingyenes gyakorlás otthon</b><span>Feladatbankok a hivatalos javítási útmutatóval</span></div>
   <a href="/feladatadatbazis.html"><b>Felvételire</b><span>4., 6. és 8. osztályos központi felvételi, 2005–2026</span></a>
   <a href="/erettsegi/"><b>Érettségire</b><span>Matek, magyar, töri, angol, német, bio, kémia, fizika, föci – közép- és emelt szint, 2005–2026</span></a>
+  <a href="/feladatlap-osszeallito.html" class="osz"><b>Saját feladatlap</b><span>Válogass a felvételi és érettségi feladatokból, és töltsd le PDF-ben a hozzá illő javítókulccsal</span></a>
 </div></section>
 </section>
 

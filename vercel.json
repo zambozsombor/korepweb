@@ -38,6 +38,11 @@
       "permanent": false
     },
     {
+      "source": "/feladatsor-osszeallito.html",
+      "destination": "/feladatlap-osszeallito.html",
+      "permanent": true
+    },
+    {
       "source": "/erettsegi/hang/:path*",
       "destination": "https://erettsegi-hang.vercel.app/:path*",
       "permanent": false

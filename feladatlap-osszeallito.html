@@ -11,8 +11,14 @@
   gtag('config', 'G-VRWQHDJE0Y');
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Feladatsor-összeállító | papaimatek.hu</title>
-<meta name="robots" content="noindex, nofollow">
+<title>Feladatlap-összeállító – saját feladatlap és javítókulcs PDF-ben | papaimatek.hu</title>
+<meta name="description" content="Állíts össze saját feladatlapot a központi felvételi és az érettségi feladatsorok feladataiból (matek, magyar, töri, angol, német, biológia, kémia, fizika, földrajz), és töltsd le PDF-ben a hozzá illő javítókulccsal együtt. Ingyenes.">
+<link rel="canonical" href="https://www.papaimatek.hu/feladatlap-osszeallito.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Feladatlap-összeállító – saját feladatlap és javítókulcs PDF-ben">
+<meta property="og:description" content="Válogass a felvételi és érettségi feladatokból, és töltsd le a saját feladatlapodat a hozzá illő javítókulccsal.">
+<meta property="og:url" content="https://www.papaimatek.hu/feladatlap-osszeallito.html">
+<meta property="og:image" content="https://www.papaimatek.hu/elonezet.png">
 <meta name="theme-color" content="#F6F5EF">
 <link rel="icon" href="/favicon.ico?v=2" sizes="any">
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
@@ -75,7 +81,7 @@ select,input[type=text]{font:500 16px/1.2 var(--sans);color:var(--ink);padding:1
         <span></span><span></span><span></span>
       </button>
       <nav class="submenu" id="submenu" aria-label="Almenü">
-        <div class="submenu-title">Menü</div><a href="/#arak">Árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/haladas.html">Haladásom</a><a href="/#jelentkezes">Jelentkezés</a></nav>
+        <div class="submenu-title">Menü</div><a href="/#arak">Árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="/haladas.html">Haladásom</a><a href="/#jelentkezes">Jelentkezés</a></nav>
     </div>
     <div class="header-right">
       <div id="authArea" class="auth-area"></div>
@@ -85,27 +91,27 @@ select,input[type=text]{font:500 16px/1.2 var(--sans);color:var(--ink);padding:1
 
 <main>
   <div class="top">
-    <h1>Feladatsor-összeállító</h1>
-    <p>Válogass feladatokat a felvételi és az érettségi feladatsorokból. Egy kattintással letöltheted belőlük a saját feladatsorodat PDF-ben, és mellé a hozzá illő javítókulcsot, amely minden feladatnál csak az eredeti javítási útmutató odaillő részét tartalmazza.</p>
+    <h1>Feladatlap-összeállító</h1>
+    <p>Válogass feladatokat a központi felvételi és az érettségi feladatsorokból – bármelyik tantárgyból, akár vegyesen. Egy kattintással letöltheted a saját feladatlapodat PDF-ben, és mellé a hozzá illő javítókulcsot, amely minden feladatnál csak az eredeti javítási útmutató odaillő részét tartalmazza.</p>
   </div>
   <div class="cols">
     <section class="card">
       <h2>Feladatok kiválasztása</h2>
-      <div class="seg" id="tipus"><button data-t="F" class="on">Felvételi</button><button data-t="E">Érettségi</button></div>
+      <div class="seg" id="tipus"><button data-t="F" class="on">Felvételi (matek)</button><button data-t="E">Érettségi</button></div>
       <div class="row" id="szurok"></div>
       <div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><button class="mini" id="mind">Az összes feladat hozzáadása</button></div>
       <ul class="tl" id="lista"></ul>
     </section>
     <section class="card sticky">
-      <div class="kh"><h2>Saját feladatsor<span class="cnt" id="db"></span></h2><button class="mini" id="urit">Ürítés</button></div>
-      <div class="row"><label>A feladatsor címe<input type="text" id="cim" placeholder="pl. Szöveges feladatok – 2. óra"></label></div>
+      <div class="kh"><h2>Saját feladatlap<span class="cnt" id="db"></span></h2><button class="mini" id="urit">Ürítés</button></div>
+      <div class="row"><label>A feladatlap címe<input type="text" id="cim" placeholder="pl. Szöveges feladatok – 2. óra"></label></div>
       <ul class="tl kos" id="kosar"></ul>
       <div class="opts">
         <label><input type="checkbox" id="oOldal" checked> Minden feladat külön oldalon (hely a megoldásnak)</label>
         <label><input type="checkbox" id="oForras" checked> A feladatok fölött a forrás (év, feladatlap, sorszám)</label>
       </div>
       <div class="acts">
-        <button class="btn" id="dlF">Feladatsor (PDF)</button>
+        <button class="btn" id="dlF">Feladatlap (PDF)</button>
         <button class="btn sec" id="dlU">Javítókulcs (PDF)</button>
       </div>
       <div class="st" id="st"></div>
@@ -123,6 +129,6 @@ select,input[type=text]{font:500 16px/1.2 var(--sans);color:var(--ink);padding:1
 <script src="/cookie-consent.js?v=3"></script>
 <script src="/feladatsor/pdf-lib.min.js"></script>
 <script src="/feladatsor/fontkit.umd.min.js"></script>
-<script src="/feladatsor/fs-app.js?v=1"></script>
+<script src="/feladatsor/fs-app.js?v=2"></script>
 </body>
 </html>

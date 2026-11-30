@@ -117,7 +117,7 @@ h2.sec{font-size:22px;margin:30px 0 12px}
         <span></span><span></span><span></span>
       </button>
       <nav class="submenu" id="submenu" aria-label="Almenü">
-        <div class="submenu-title">Menü</div><a href="/#arak">Árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/haladas.html">Haladásom</a><a href="/#jelentkezes">Jelentkezés</a></nav>
+        <div class="submenu-title">Menü</div><a href="/#arak">Árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="/haladas.html">Haladásom</a><a href="/#jelentkezes">Jelentkezés</a></nav>
     </div>
     <div class="header-right">
       <a class="pm-social-ic fb" href="https://www.facebook.com/profile.php?id=61594216435905" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M15.12 5.32H17V2.14A26.1 26.1 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.6H6.6v3.56h3.08V22h3.68v-9.14h3.06l.46-3.56h-3.52V7.05c0-1.03.28-1.73 1.76-1.73z"/></svg></a>
@@ -196,7 +196,7 @@ function rajzol() {
   var lejart = nyitott.filter(function (k) { return k.hatarido && Date.parse(k.hatarido) < Date.now(); }).length;
 
   var h = '<div class="hello"><div><h1>Szia, ' + esc(d.nev) + '!</h1><p>Itt találod a feladataidat és az óráidat.</p></div>'
-    + '<div class="qk"><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/haladas.html">Haladásom</a></div></div>';
+    + '<div class="qk"><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="/haladas.html">Haladásom</a></div></div>';
   h += '<div class="stats">'
     + '<a class="stat' + (nyitott.length ? ' hot' : '') + '" href="#feladatok"><b>' + nyitott.length + '</b><span>megoldásra váró feladat' + (lejart ? ' · ' + lejart + ' lejárt' : '') + '</span></a>'
     + '<a class="stat" href="#orak"><b>' + kov.length + '</b><span>következő óra</span></a>'
