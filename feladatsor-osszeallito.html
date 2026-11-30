@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VRWQHDJE0Y"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent','default',{'ad_storage':'denied','analytics_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','wait_for_update':500});try{if(localStorage.getItem('pm_cookie_consent')==='granted')gtag('consent','update',{'analytics_storage':'granted'});}catch(e){}gtag('js', new Date());
+  gtag('config', 'G-VRWQHDJE0Y');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feladatsor-összeállító | papaimatek.hu</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F6F5EF">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="manifest" href="/site.webmanifest?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pm.css?v=20261027s">
+<style>
+main{max-width:1180px;margin:0 auto;padding:30px 22px 80px}
+.top h1{margin:0;font-size:36px}.top p{margin:6px 0 22px;color:var(--muted);max-width:760px}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:18px}
+.card h2{font-size:22px;margin:0 0 12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg);margin-bottom:12px}
+.seg button{font:700 15px/1 var(--sans);border:0;background:none;color:var(--muted);padding:9px 16px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--patina);color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.row label{display:flex;flex-direction:column;gap:4px;font:700 13px/1.2 var(--sans);color:var(--muted);flex:1;min-width:140px}
+select,input[type=text]{font:500 16px/1.2 var(--sans);color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
+.tl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.tl li{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.tl .n{font:800 16px/1 var(--serif);min-width:34px;color:var(--patina)}
+.tl .tx{flex:1;min-width:0;font-size:15px;line-height:1.3}
+.tl .tx small{display:block;color:var(--muted);font-size:13px}
+.tl .tx span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.add{font:800 18px/1 var(--sans);width:36px;height:36px;border-radius:10px;border:1px solid var(--patina);background:#fff;color:var(--patina);cursor:pointer;flex:none}
+.add.in{background:var(--patina);color:#fff}
+.mini{font:700 13px/1 var(--sans);border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:7px 10px;cursor:pointer}
+.mini:hover{border-color:var(--patina);color:var(--patina)}
+.kos li .ctl{display:flex;gap:4px;flex:none}
+.kos li .ctl button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font:700 14px/1 var(--sans);color:var(--ink)}
+.kos li .ctl button:hover{border-color:var(--patina);color:var(--patina)}
+.kos li .ctl button.x:hover{border-color:#B3261E;color:#B3261E}
+.empty{color:var(--muted);padding:18px 4px;text-align:center;font-size:15px}
+.opts{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.opts label{display:flex;gap:10px;align-items:center;font-size:15px;cursor:pointer}
+.opts input{width:18px;height:18px;accent-color:var(--patina)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts .btn{width:100%}
+.btn.sec{background:#fff;color:var(--patina)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.st{min-height:22px;margin-top:10px;font-size:14px;color:var(--muted)}
+.st.err{color:#B3261E}
+.cnt{font:700 14px/1 var(--sans);color:var(--muted);margin-left:6px}
+.sticky{position:sticky;top:16px}
+.kh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.kh h2{margin:0}
+</style>
+<!--va--><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};window.va("beforeSend",function(e){try{var u=new URL(e.url);u.search="";u.hash="";if(window.__vaLast===u.pathname)return null;window.__vaLast=u.pathname;e.url=u.toString();}catch(x){}return e;});</script><script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-left">
+      <a class="logo" href="/"><span class="l1">Zámbó</span><span>Zsombor</span></a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Menü megnyitása" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="submenu" id="submenu" aria-label="Almenü">
+        <div class="submenu-title">Menü</div><a href="/#arak">Árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/haladas.html">Haladásom</a><a href="/#jelentkezes">Jelentkezés</a></nav>
+    </div>
+    <div class="header-right">
+      <div id="authArea" class="auth-area"></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="top">
+    <h1>Feladatsor-összeállító</h1>
+    <p>Válogass feladatokat a felvételi és az érettségi feladatsorokból. Egy kattintással letöltheted belőlük a saját feladatsorodat PDF-ben, és mellé a hozzá illő javítókulcsot, amely minden feladatnál csak az eredeti javítási útmutató odaillő részét tartalmazza.</p>
+  </div>
+  <div class="cols">
+    <section class="card">
+      <h2>Feladatok kiválasztása</h2>
+      <div class="seg" id="tipus"><button data-t="F" class="on">Felvételi</button><button data-t="E">Érettségi</button></div>
+      <div class="row" id="szurok"></div>
+      <div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><button class="mini" id="mind">Az összes feladat hozzáadása</button></div>
+      <ul class="tl" id="lista"></ul>
+    </section>
+    <section class="card sticky">
+      <div class="kh"><h2>Saját feladatsor<span class="cnt" id="db"></span></h2><button class="mini" id="urit">Ürítés</button></div>
+      <div class="row"><label>A feladatsor címe<input type="text" id="cim" placeholder="pl. Szöveges feladatok – 2. óra"></label></div>
+      <ul class="tl kos" id="kosar"></ul>
+      <div class="opts">
+        <label><input type="checkbox" id="oOldal" checked> Minden feladat külön oldalon (hely a megoldásnak)</label>
+        <label><input type="checkbox" id="oForras" checked> A feladatok fölött a forrás (év, feladatlap, sorszám)</label>
+      </div>
+      <div class="acts">
+        <button class="btn" id="dlF">Feladatsor (PDF)</button>
+        <button class="btn sec" id="dlU">Javítókulcs (PDF)</button>
+      </div>
+      <div class="st" id="st"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){ var tg=document.getElementById('menuToggle'), sm=document.getElementById('submenu'); if(!tg||!sm) return;
+  tg.addEventListener('click',function(e){e.stopPropagation();var o=sm.classList.toggle('open');tg.classList.toggle('open',o);tg.setAttribute('aria-expanded',o);});
+  document.addEventListener('click',function(e){if(!sm.contains(e.target)&&!tg.contains(e.target)){sm.classList.remove('open');tg.classList.remove('open');}}); })();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=24"></script>
+<script src="/cookie-consent.js?v=3"></script>
+<script src="/feladatsor/pdf-lib.min.js"></script>
+<script src="/feladatsor/fontkit.umd.min.js"></script>
+<script src="/feladatsor/fs-app.js?v=1"></script>
+</body>
+</html>
