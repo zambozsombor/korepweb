@@ -40,6 +40,19 @@ main{max-width:1180px;margin:0 auto;padding:30px 22px 80px}
 .seg button.on{background:var(--patina);color:#fff}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .row label{display:flex;flex-direction:column;gap:4px;font:700 13px/1.2 var(--sans);color:var(--muted);flex:1 1 140px;min-width:0}
+.row label.w0{flex:0 0 auto}.row label.w1{flex:0 1 120px}.row label.w2{flex:1 1 200px}
+.segs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}.segs .seg{margin:0}
+.seg.sm button{font-size:14px;padding:8px 13px}
+.mrow{justify-content:space-between;align-items:center;margin:-2px 0 8px}.talalat{font:700 13px/1.2 var(--sans);color:var(--muted)}
+.bd{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:30px;height:26px;padding:0 6px;border-radius:7px;color:#fff;font:800 13px/1 var(--sans);font-style:normal;letter-spacing:.02em}
+.dd{position:relative;display:block}
+.ddb{display:flex;align-items:center;gap:8px;height:43px;padding:0 10px 0 9px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.ddb .chev{color:var(--muted);font-size:13px}
+.ddl{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:250px;max-height:60vh;overflow:auto;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 40px rgba(15,25,35,.18)}
+.ddl li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;font:600 15.5px/1.2 var(--sans);color:var(--ink)}
+.ddl li:hover,.ddl li.on{background:var(--bg)}
+.kj{display:flex!important;align-items:center;gap:8px}.kj .bd{height:22px;min-width:26px;font-size:12px}
+.tl li.tovabb{justify-content:center}
 select,input[type=text]{min-width:0;max-width:100%;font:500 16px/1.2 var(--sans);color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
 .tl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .tl li{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line)}
@@ -76,7 +89,8 @@ select,input[type=text]{min-width:0;max-width:100%;font:500 16px/1.2 var(--sans)
  .card h2{font-size:20px}
  .seg{display:flex;width:100%}.seg button{flex:1;padding:11px 8px}
  .row{gap:8px}
- #szurok label:first-child{flex-basis:100%}
+ #szurok label.w2{flex-basis:100%}
+ .segs .seg{width:100%}
  .tl li{padding:10px 2px;gap:8px}
  .tl .n{min-width:30px;font-size:15px}
  .tl .tx span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -124,9 +138,10 @@ select,input[type=text]{min-width:0;max-width:100%;font:500 16px/1.2 var(--sans)
   <div class="cols">
     <section class="card">
       <h2>Feladatok kiválasztása</h2>
-      <div class="seg" id="tipus"><button data-t="F" class="on">Felvételi (matek)</button><button data-t="E">Érettségi</button></div>
+      <div class="segs"><div class="seg" id="tipus"><button data-t="F" class="on">Felvételi (matek)</button><button data-t="E">Érettségi</button></div>
+      <div class="seg sm" id="mod"><button data-m="sor" class="on">Feladatsor szerint</button><button data-m="tema">Téma szerint</button></div></div>
       <div class="row" id="szurok"></div>
-      <div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><button class="mini" id="mind">Az összes feladat hozzáadása</button></div>
+      <div class="row mrow"><span class="talalat" id="talalat"></span><button class="mini" id="mind">Az összes feladat hozzáadása</button></div>
       <ul class="tl" id="lista"></ul>
     </section>
     <section class="card sticky" id="sajat">
@@ -157,6 +172,6 @@ select,input[type=text]{min-width:0;max-width:100%;font:500 16px/1.2 var(--sans)
 <script src="/cookie-consent.js?v=3"></script>
 <script src="/feladatsor/pdf-lib.min.js"></script>
 <script src="/feladatsor/fontkit.umd.min.js"></script>
-<script src="/feladatsor/fs-app.js?v=3"></script>
+<script src="/feladatsor/fs-app.js?v=4"></script>
 </body>
 </html>

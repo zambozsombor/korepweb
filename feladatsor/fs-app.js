@@ -5,8 +5,8 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var V = '3';
-  var F = null, E = {}, TARGY = [], tipus = 'F', valasztas = {}, kosar = [];
+  var V = '4';
+  var F = null, E = {}, TEMAK = {}, TARGY = [], tipus = 'F', valasztas = {}, kosar = [];
   var KEY = 'pm_feladatsor_v2';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -16,7 +16,7 @@
   var betoltes = {};
   function targyTolt(d) {
     if (E[d]) return Promise.resolve(E[d]);
-    if (!betoltes[d]) betoltes[d] = json('/feladatsor/adat/' + d + '.json?v=' + V).then(function (j) { E[d] = j.E; return j.E; });
+    if (!betoltes[d]) betoltes[d] = json('/feladatsor/adat/' + d + '.json?v=' + V).then(function (j) { E[d] = j.E; TEMAK[d] = j.temak || []; return j.E; });
     return betoltes[d];
   }
 
@@ -45,9 +45,10 @@
   function rovid(it) {
     var x = feladat(it); if (!x) return '';
     var l = x.lap;
-    if (felv(it)) return l.o + '. évf. felvételi ' + l.ev + (l.fo > 1 ? ' pót' : '') + ' · ' + it.n + '.';
-    return targyNev(targy(it)) + ' ' + l.ev + ' ' + l.ho.split(' ')[0] + ' ' + (l.sz === 'k' ? 'közép' : 'emelt') + ' · ' + labOf(x.t, l) + '.';
+    if (felv(it)) return l.ev + (l.fo > 1 ? ' pót' : '') + ' · ' + it.n + '. feladat';
+    return l.ev + ' ' + l.ho.split(' ')[0] + ' · ' + (l.sz === 'k' ? 'közép' : 'emelt') + ' · ' + labOf(x.t, l) + '. feladat';
   }
+  function jelOf(it) { var x = feladat(it); if (!x) return ''; return felv(it) ? jelF(x.lap.o) : jel(targy(it)); }
   function cimke(it) { var x = feladat(it); if (!x) return ''; return felv(it) ? x.t[1] : x.t[2]; }
 
   function ment() { try { localStorage.setItem(KEY, JSON.stringify({ kosar: kosar, cim: $('cim').value, v: valasztas, t: tipus, oo: $('oOldal').checked, of: $('oForras').checked })); } catch (e) {} }
@@ -64,54 +65,120 @@
   }
 
   // ---------- szűrők ----------
+  var JEL = { mat: ['Ma', '#1F6F64'], magy: ['Mg', '#B5523B'], tori: ['Tö', '#8A5A2B'], ang: ['An', '#3975D7'], nem: ['Né', '#5B5F97'],
+    bio: ['Bi', '#4E8F3A'], kem: ['Ké', '#8E44AD'], fiz: ['Fi', '#B7791F'], foldr: ['Fö', '#2B8FA6'] };
+  function jel(d, cim) { var j = JEL[d] || [d.slice(0, 2), '#555']; return '<i class="bd" style="background:' + j[1] + '" title="' + esc(cim || targyNev(d)) + '">' + j[0] + '</i>'; }
+  function jelF(o) { return '<i class="bd" style="background:#0E8F7E" title="' + o + '. évfolyamos felvételi">F' + o + '</i>'; }
   function opt(v, txt, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(txt) + '</option>'; }
+  function hoRov(ho) { return String(ho).replace(/\s*\(.*\)$/, ''); }
+  function felvTemak(o) {
+    var c = {}; F.forEach(function (l) { if (String(l.o) === o) l.t.forEach(function (t) { if (t[1]) c[t[1]] = 1; }); });
+    return Object.keys(c).sort(function (a, b) { return a.localeCompare(b, 'hu'); });
+  }
+  var limit = 60;
   function szurok() {
-    var h = '';
+    var h = '', mod = valasztas.mod || 'sor';
+    Array.prototype.forEach.call($('mod').querySelectorAll('button'), function (x) { x.classList.toggle('on', x.dataset.m === mod); });
     if (tipus === 'F') {
       var o = valasztas.o || '8';
-      var lapok = F.filter(function (l) { return String(l.o) === o; }).sort(function (a, b) { return b.ev - a.ev || a.fo - b.fo; });
-      if (!lapok.some(function (l) { return l.k === valasztas.fk; })) valasztas.fk = lapok[0] && lapok[0].k;
-      h += '<label>Évfolyam<select id="sO">' + ['4', '6', '8'].map(function (x) { return opt(x, x + '. osztályosoknak', x === o); }).join('') + '</select></label>';
-      h += '<label style="flex:2">Feladatlap<select id="sL">' + lapok.map(function (l) { return opt(l.k, (l.d || l.ev) + (l.fo > 1 ? ' – pótfelvételi' : ''), l.k === valasztas.fk); }).join('') + '</select></label>';
+      h += '<label class="w0">Évfolyam<select id="sO">' + ['4', '6', '8'].map(function (x) { return opt(x, x + '. osztály', x === o); }).join('') + '</select></label>';
+      if (mod === 'tema') {
+        var tl = felvTemak(o); if (tl.indexOf(valasztas.ft) < 0) valasztas.ft = tl[0];
+        h += '<label class="w2">Téma<select id="sFT">' + tl.map(function (x) { return opt(x, x, x === valasztas.ft); }).join('') + '</select></label>';
+      } else {
+        var lapok = F.filter(function (l) { return String(l.o) === o; }).sort(function (a, b) { return b.ev - a.ev || a.fo - b.fo; });
+        if (!lapok.some(function (l) { return l.k === valasztas.fk; })) valasztas.fk = lapok[0] && lapok[0].k;
+        h += '<label class="w2">Feladatlap<select id="sL">' + lapok.map(function (l) { return opt(l.k, (l.d || l.ev) + (l.fo > 1 ? ' – pót' : ''), l.k === valasztas.fk); }).join('') + '</select></label>';
+      }
       $('szurok').innerHTML = h; kot(); lista(); return;
     }
     var d = valasztas.d || 'mat';
-    h += '<label style="flex:1.4">Tantárgy<select id="sT">' + TARGY.map(function (x) { return opt(x.d, x.nev, x.d === d); }).join('') + '</select></label>';
+    h += '<label class="w0">Tárgy<span class="dd"><button type="button" class="ddb" id="ddB" aria-haspopup="listbox" aria-label="Tantárgy: ' + esc(targyNev(d)) + '">' + jel(d) + '<span class="chev">▾</span></button>' +
+      '<ul class="ddl" id="ddL" role="listbox" hidden>' + TARGY.map(function (x) { return '<li role="option" data-d="' + x.d + '"' + (x.d === d ? ' class="on"' : '') + '>' + jel(x.d) + '<span>' + esc(x.nev) + '</span></li>'; }).join('') + '</ul></span></label>';
     var sz = valasztas.sz || 'k';
-    h += '<label>Szint<select id="sS">' + opt('k', 'Középszint', sz === 'k') + opt('e', 'Emelt szint', sz === 'e') + '</select></label>';
+    h += '<label class="w1">Szint<select id="sS">' + opt('k', 'Közép', sz === 'k') + opt('e', 'Emelt', sz === 'e') + '</select></label>';
     if (!E[d]) {
-      $('szurok').innerHTML = h + '<label style="flex:2">Vizsga<select disabled><option>Betöltés…</option></select></label>'; kot();
+      $('szurok').innerHTML = h + '<label class="w2">' + (mod === 'tema' ? 'Téma' : 'Vizsga') + '<select disabled><option>Betöltés…</option></select></label>'; kot();
       $('lista').innerHTML = '<li class="empty">Betöltés…</li>';
       targyTolt(d).then(szurok, function () { $('lista').innerHTML = '<li class="empty">Nem sikerült betölteni. Frissítsd az oldalt.</li>'; });
       return;
     }
-    var vs = E[d].filter(function (l) { return l.sz === sz; }).sort(function (a, b) { return b.ev - a.ev || (a.k < b.k ? 1 : -1); });
-    if (!vs.some(function (l) { return l.k === valasztas.ek; })) valasztas.ek = vs[0] && vs[0].k;
-    h += '<label style="flex:2">Vizsga<select id="sV">' + vs.map(function (l) { return opt(l.k, l.ev + '. ' + l.ho, l.k === valasztas.ek); }).join('') + '</select></label>';
+    if (mod === 'tema') {
+      var tm = TEMAK[d] || [], et = (valasztas.et || {})[d];
+      if (!tm.some(function (x) { return x[0] === et; })) et = tm[0] && tm[0][0];
+      valasztas.et = valasztas.et || {}; valasztas.et[d] = et;
+      h += '<label class="w2">Téma<select id="sET">' + tm.map(function (x) { return opt(x[0], x[1], x[0] === et); }).join('') + '</select></label>';
+    } else {
+      var vs = E[d].filter(function (l) { return l.sz === sz; }).sort(function (a, b) { return b.ev - a.ev || (a.k < b.k ? 1 : -1); });
+      if (!vs.some(function (l) { return l.k === valasztas.ek; })) valasztas.ek = vs[0] && vs[0].k;
+      h += '<label class="w2">Vizsga<select id="sV">' + vs.map(function (l) { return opt(l.k, l.ev + '. ' + hoRov(l.ho), l.k === valasztas.ek); }).join('') + '</select></label>';
+    }
     $('szurok').innerHTML = h; kot(); lista();
   }
   function kot() {
-    var on = function (id, f) { var e = $(id); if (e) e.onchange = function () { f(e.value); ment(); szurok(); }; };
-    on('sO', function (v) { valasztas.o = v; }); on('sL', function (v) { valasztas.fk = v; });
-    on('sT', function (v) { valasztas.d = v; valasztas.ek = null; }); on('sS', function (v) { valasztas.sz = v; valasztas.ek = null; }); on('sV', function (v) { valasztas.ek = v; });
+    var on = function (id, f) { var e = $(id); if (e) e.onchange = function () { f(e.value); limit = 60; ment(); szurok(); }; };
+    on('sO', function (v) { valasztas.o = v; }); on('sL', function (v) { valasztas.fk = v; }); on('sFT', function (v) { valasztas.ft = v; });
+    on('sS', function (v) { valasztas.sz = v; valasztas.ek = null; }); on('sV', function (v) { valasztas.ek = v; });
+    on('sET', function (v) { valasztas.et = valasztas.et || {}; valasztas.et[valasztas.d || 'mat'] = v; });
+    var b = $('ddB'), L = $('ddL');
+    if (b) {
+      b.onclick = function (e) { e.stopPropagation(); L.hidden = !L.hidden; };
+      Array.prototype.forEach.call(L.querySelectorAll('li'), function (li) {
+        li.onclick = function () { valasztas.d = li.dataset.d; valasztas.ek = null; limit = 60; L.hidden = true; ment(); szurok(); };
+      });
+    }
   }
-  function aktKulcs() { return tipus === 'F' ? 'F|' + valasztas.fk : 'E:' + (valasztas.d || 'mat') + '|' + valasztas.ek; }
+  document.addEventListener('click', function (e) { var L = $('ddL'); if (L && !L.hidden && !L.contains(e.target)) L.hidden = true; });
+  document.addEventListener('keydown', function (e) { var L = $('ddL'); if (e.key === 'Escape' && L) L.hidden = true; });
   function benne(k, n) { return kosar.some(function (it) { return it.k === k && it.n === n; }); }
+  // az aktuális lista sorai: [{k, t, l}]
+  function sorok() {
+    var mod = valasztas.mod || 'sor', R = [];
+    if (tipus === 'F') {
+      if (mod === 'tema') {
+        var o = valasztas.o || '8';
+        F.filter(function (l) { return String(l.o) === o; }).sort(function (a, b) { return b.ev - a.ev || a.fo - b.fo; }).forEach(function (l) {
+          l.t.forEach(function (t) { if (t[1] === valasztas.ft) R.push({ k: 'F|' + l.k, t: t, l: l }); });
+        });
+      } else { var l = lap('F|' + valasztas.fk); if (l) l.t.forEach(function (t) { R.push({ k: 'F|' + l.k, t: t, l: l }); }); }
+      return R;
+    }
+    var d = valasztas.d || 'mat'; if (!E[d]) return R;
+    if (mod === 'tema') {
+      var sz = valasztas.sz || 'k', et = (valasztas.et || {})[d];
+      E[d].filter(function (l) { return l.sz === sz; }).sort(function (a, b) { return b.ev - a.ev || (a.k < b.k ? 1 : -1); }).forEach(function (l) {
+        l.t.forEach(function (t) { if ((t[7] || []).indexOf(et) >= 0) R.push({ k: 'E:' + d + '|' + l.k, t: t, l: l }); });
+      });
+    } else { var l2 = lap('E:' + d + '|' + valasztas.ek); if (l2) l2.t.forEach(function (t) { R.push({ k: 'E:' + d + '|' + l2.k, t: t, l: l2 }); }); }
+    return R;
+  }
+  var aktSorok = [];
   function lista() {
-    var k = aktKulcs(), l = lap(k); if (!l) { $('lista').innerHTML = '<li class="empty">Nincs ilyen feladatsor.</li>'; return; }
-    $('lista').innerHTML = l.t.map(function (t, i) {
-      var nincs = !(t[tipus === 'F' ? 2 : 5] || []).length;
-      var num, main, sub;
-      if (tipus === 'F') { num = t[0] + '.'; main = ''; sub = t[1]; }
-      else { num = esc(String(t[1])); main = t[2]; sub = (t[3] ? t[3] + '. rész' : '') + (t[4] ? (t[3] ? ' · ' : '') + t[4] + ' pont' : ''); }
-      if (!(t[tipus === 'F' ? 3 : 6] || []).length) sub += (sub ? ' · ' : '') + 'javítókulcs nem érhető el';
-      var inn = benne(k, t[0]);
+    var mod = valasztas.mod || 'sor', R = sorok(); aktSorok = R;
+    var F_ = tipus === 'F';
+    $('mind').textContent = mod === 'tema' ? 'A listázott feladatok hozzáadása' : 'Az összes feladat hozzáadása';
+    $('talalat').textContent = mod === 'tema' ? R.length + ' feladat ebben a témában' : '';
+    if (!R.length) { $('lista').innerHTML = '<li class="empty">' + (mod === 'tema' ? 'Ebben a témában ezen a szinten nincs feladat.' : 'Nincs ilyen feladatsor.') + '</li>'; return; }
+    var lat = mod === 'tema' ? R.slice(0, limit) : R;
+    $('lista').innerHTML = lat.map(function (r, i) {
+      var t = r.t, l = r.l, nincs = !(t[F_ ? 2 : 5] || []).length, num, main, sub;
+      if (F_) {
+        num = t[0] + '.';
+        if (mod === 'tema') { main = (l.d || l.ev) + (l.fo > 1 ? ' (pót)' : ''); sub = t[0] + '. feladat'; }
+        else { main = ''; sub = t[1]; }
+      } else {
+        num = esc(String(t[1])); main = t[2];
+        sub = (mod === 'tema' ? l.ev + '. ' + hoRov(l.ho) + ' · ' : '') + (t[3] ? t[3] + '. rész' : '') + (t[4] ? (t[3] ? ' · ' : '') + t[4] + ' pont' : '');
+      }
+      if (!(t[F_ ? 3 : 6] || []).length) sub += (sub ? ' · ' : '') + 'javítókulcs nem érhető el';
+      var inn = benne(r.k, t[0]);
       return '<li><span class="n">' + num + '</span><span class="tx">' + (main ? '<span>' + esc(main) + '</span>' : '') + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
         (nincs ? '<small class="muted">nem elérhető</small>' : '<button class="add' + (inn ? ' in' : '') + '" data-i="' + i + '" title="' + (inn ? 'Kivétel' : 'Hozzáadás') + '">' + (inn ? '✓' : '+') + '</button>') + '</li>';
-    }).join('');
+    }).join('') + (lat.length < R.length ? '<li class="tovabb"><button class="mini" id="tovabb">Továbbiak mutatása (még ' + (R.length - lat.length) + ')</button></li>' : '');
     Array.prototype.forEach.call($('lista').querySelectorAll('.add'), function (b) {
-      b.onclick = function () { var n = l.t[+b.dataset.i][0]; if (benne(k, n)) kosar = kosar.filter(function (it) { return !(it.k === k && it.n === n); }); else kosar.push({ k: k, n: n }); ment(); lista(); kosarRajz(); };
+      b.onclick = function () { var r = lat[+b.dataset.i], n = r.t[0]; if (benne(r.k, n)) kosar = kosar.filter(function (it) { return !(it.k === r.k && it.n === n); }); else kosar.push({ k: r.k, n: n }); ment(); lista(); kosarRajz(); };
     });
+    if ($('tovabb')) $('tovabb').onclick = function () { limit += 60; lista(); };
   }
   var sajatLatszik = false;
   function mbar() {
@@ -128,7 +195,7 @@
     $('db').textContent = kosar.length ? '(' + kosar.length + ' feladat)' : '';
     if (!kosar.length) { $('kosar').innerHTML = '<li class="empty">Még nincs kiválasztott feladat. Bal oldalt a + gombbal adhatsz hozzá.</li>'; return; }
     $('kosar').innerHTML = kosar.map(function (it, i) {
-      return '<li><span class="n">' + (i + 1) + '.</span><span class="tx"><span>' + esc(rovid(it)) + '</span><small>' + esc(cimke(it)) + '</small></span>' +
+      return '<li><span class="n">' + (i + 1) + '.</span><span class="tx"><span class="kj">' + jelOf(it) + esc(rovid(it)) + '</span><small>' + esc(cimke(it)) + '</small></span>' +
         '<span class="ctl"><button data-a="u" data-i="' + i + '" title="Feljebb">↑</button><button data-a="d" data-i="' + i + '" title="Lejjebb">↓</button><button class="x" data-a="x" data-i="' + i + '" title="Törlés">✕</button></span></li>';
     }).join('');
     Array.prototype.forEach.call($('kosar').querySelectorAll('button'), function (b) {
@@ -232,9 +299,16 @@
   // ---------- indulás ----------
   function tipusGombok() { Array.prototype.forEach.call($('tipus').querySelectorAll('button'), function (x) { x.classList.toggle('on', x.dataset.t === tipus); }); }
   Array.prototype.forEach.call($('tipus').querySelectorAll('button'), function (b) {
-    b.onclick = function () { tipus = b.dataset.t; tipusGombok(); ment(); szurok(); };
+    b.onclick = function () { tipus = b.dataset.t; limit = 60; tipusGombok(); ment(); szurok(); };
   });
-  $('mind').onclick = function () { var k = aktKulcs(), l = lap(k); if (!l) return; l.t.forEach(function (t) { if ((t[tipus === 'F' ? 2 : 5] || []).length && !benne(k, t[0])) kosar.push({ k: k, n: t[0] }); }); ment(); lista(); kosarRajz(); };
+  $('mind').onclick = function () {
+    var mod = valasztas.mod || 'sor', R = mod === 'tema' ? aktSorok.slice(0, limit) : aktSorok;
+    R.forEach(function (r) { if ((r.t[tipus === 'F' ? 2 : 5] || []).length && !benne(r.k, r.t[0])) kosar.push({ k: r.k, n: r.t[0] }); });
+    ment(); lista(); kosarRajz();
+  };
+  Array.prototype.forEach.call($('mod').querySelectorAll('button'), function (b) {
+    b.onclick = function () { valasztas.mod = b.dataset.m; limit = 60; ment(); szurok(); };
+  });
   $('urit').onclick = function () { if (!kosar.length) return; kosar = []; ment(); lista(); kosarRajz(); };
   $('cim').oninput = ment; $('oOldal').onchange = ment; $('oForras').onchange = ment;
   $('dlF').onclick = function () { keszit('f'); };
