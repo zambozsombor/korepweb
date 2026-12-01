@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var V = '4';
+  var V = '5';
   var F = null, E = {}, TEMAK = {}, TARGY = [], tipus = 'F', valasztas = {}, kosar = [];
   var KEY = 'pm_feladatsor_v2';
 
@@ -108,6 +108,19 @@
       if (!tm.some(function (x) { return x[0] === et; })) et = tm[0] && tm[0][0];
       valasztas.et = valasztas.et || {}; valasztas.et[d] = et;
       h += '<label class="w2">Téma<select id="sET">' + tm.map(function (x) { return opt(x[0], x[1], x[0] === et); }).join('') + '</select></label>';
+      // altémák (és feladattípusok) az adott téma + szint feladataiból, darabszámmal
+      var cA = {}, cT = {}, osz = 0;
+      E[d].forEach(function (l) { if (l.sz !== sz) return; l.t.forEach(function (t) { if ((t[7] || []).indexOf(et) < 0) return; osz++; (t[8] || []).forEach(function (a) { cA[a] = (cA[a] || 0) + 1; }); (t[9] || []).forEach(function (a) { cT[a] = (cT[a] || 0) + 1; }); }); });
+      var kA = Object.keys(cA).sort(function (a, b) { return a.localeCompare(b, 'hu'); }), kT = Object.keys(cT).sort(function (a, b) { return a.localeCompare(b, 'hu'); });
+      valasztas.ea = valasztas.ea || {};
+      var ea = valasztas.ea[d] || '';
+      if (ea && !cA[ea.slice(2)] && !cT[ea.slice(2)]) ea = '';
+      valasztas.ea[d] = ea;
+      if (kA.length || kT.length) {
+        h += '<label class="w2">Altéma<select id="sEA">' + opt('', 'Összes altéma (' + osz + ')', !ea) +
+          (kA.length ? '<optgroup label="Altéma">' + kA.map(function (a) { return opt('a:' + a, a + ' (' + cA[a] + ')', ea === 'a:' + a); }).join('') + '</optgroup>' : '') +
+          (kT.length ? '<optgroup label="Feladattípus">' + kT.map(function (a) { return opt('t:' + a, a + ' (' + cT[a] + ')', ea === 't:' + a); }).join('') + '</optgroup>' : '') + '</select></label>';
+      }
     } else {
       var vs = E[d].filter(function (l) { return l.sz === sz; }).sort(function (a, b) { return b.ev - a.ev || (a.k < b.k ? 1 : -1); });
       if (!vs.some(function (l) { return l.k === valasztas.ek; })) valasztas.ek = vs[0] && vs[0].k;
@@ -118,8 +131,9 @@
   function kot() {
     var on = function (id, f) { var e = $(id); if (e) e.onchange = function () { f(e.value); limit = 60; ment(); szurok(); }; };
     on('sO', function (v) { valasztas.o = v; }); on('sL', function (v) { valasztas.fk = v; }); on('sFT', function (v) { valasztas.ft = v; });
-    on('sS', function (v) { valasztas.sz = v; valasztas.ek = null; }); on('sV', function (v) { valasztas.ek = v; });
-    on('sET', function (v) { valasztas.et = valasztas.et || {}; valasztas.et[valasztas.d || 'mat'] = v; });
+    on('sS', function (v) { valasztas.sz = v; valasztas.ek = null; if (valasztas.ea) valasztas.ea[valasztas.d || 'mat'] = ''; }); on('sV', function (v) { valasztas.ek = v; });
+    on('sET', function (v) { valasztas.et = valasztas.et || {}; valasztas.et[valasztas.d || 'mat'] = v; if (valasztas.ea) valasztas.ea[valasztas.d || 'mat'] = ''; });
+    on('sEA', function (v) { valasztas.ea = valasztas.ea || {}; valasztas.ea[valasztas.d || 'mat'] = v; });
     var b = $('ddB'), L = $('ddL');
     if (b) {
       b.onclick = function (e) { e.stopPropagation(); L.hidden = !L.hidden; };
@@ -145,9 +159,14 @@
     }
     var d = valasztas.d || 'mat'; if (!E[d]) return R;
     if (mod === 'tema') {
-      var sz = valasztas.sz || 'k', et = (valasztas.et || {})[d];
+      var sz = valasztas.sz || 'k', et = (valasztas.et || {})[d], ea = (valasztas.ea || {})[d] || '';
+      var eaT = ea.slice(0, 1), eaV = ea.slice(2);
       E[d].filter(function (l) { return l.sz === sz; }).sort(function (a, b) { return b.ev - a.ev || (a.k < b.k ? 1 : -1); }).forEach(function (l) {
-        l.t.forEach(function (t) { if ((t[7] || []).indexOf(et) >= 0) R.push({ k: 'E:' + d + '|' + l.k, t: t, l: l }); });
+        l.t.forEach(function (t) {
+          if ((t[7] || []).indexOf(et) < 0) return;
+          if (ea && ((eaT === 'a' ? t[8] : t[9]) || []).indexOf(eaV) < 0) return;
+          R.push({ k: 'E:' + d + '|' + l.k, t: t, l: l });
+        });
       });
     } else { var l2 = lap('E:' + d + '|' + valasztas.ek); if (l2) l2.t.forEach(function (t) { R.push({ k: 'E:' + d + '|' + l2.k, t: t, l: l2 }); }); }
     return R;
@@ -157,7 +176,7 @@
     var mod = valasztas.mod || 'sor', R = sorok(); aktSorok = R;
     var F_ = tipus === 'F';
     $('mind').textContent = mod === 'tema' ? 'A listázott feladatok hozzáadása' : 'Az összes feladat hozzáadása';
-    $('talalat').textContent = mod === 'tema' ? R.length + ' feladat ebben a témában' : '';
+    $('talalat').textContent = mod === 'tema' ? R.length + ' feladat' + (((valasztas.ea || {})[valasztas.d || 'mat']) && tipus === 'E' ? ' ebben az altémában' : ' ebben a témában') : '';
     if (!R.length) { $('lista').innerHTML = '<li class="empty">' + (mod === 'tema' ? 'Ebben a témában ezen a szinten nincs feladat.' : 'Nincs ilyen feladatsor.') + '</li>'; return; }
     var lat = mod === 'tema' ? R.slice(0, limit) : R;
     $('lista').innerHTML = lat.map(function (r, i) {
