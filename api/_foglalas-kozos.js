@@ -25,7 +25,7 @@ const HETI_REND = {
   3: { tol: '08:00', ig: '20:00', helyek: ['papa', 'online'] },
   4: { tol: '08:00', ig: '20:00', helyek: ['ugod', 'online'] },
   5: { tol: '08:00', ig: '20:00', helyek: ['papa', 'online'] },
-  6: { tol: '08:00', ig: '12:00', helyek: ['online'] },
+  6: { tol: '08:00', ig: '12:00', helyek: ['papa', 'online'] },
 };
 const SZUNET_PERC = 15;        // két óra között
 const ELORE_MIN_ORA = 24;      // legkorábban ennyivel előre foglalható
