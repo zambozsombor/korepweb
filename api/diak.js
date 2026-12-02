@@ -28,6 +28,9 @@ async function sajatOra(t, id) {
   return o;
 }
 
+// a tanítvány szolgáltatása, ára, szülője (a lista-lekérdezés csak a fő mezőket hozza)
+const tanitvanyAdat = async (t) => (await sb(`tanitvanyok?id=eq.${t.id}&select=szolgaltatas_id,egyedi_ar,evfolyam,szulo_email,szulo_nev,diak_email`))[0] || {};
+
 const M = {
   async lista(b, t) {
     const [kiad, orak, ker] = await Promise.all([
@@ -150,6 +153,40 @@ const M = {
       if (cimek.length) await F.lemondasLevel(cimek, teljes, o, fizetos, kesoi);
     } catch (e) { console.error('[diak] lemondás-visszaigazolás', e.message); }
     return { ok: true, kesoi, fizetos, dij: fizetos ? o.ar : 0 };
+  },
+
+  // szabad időpontok a diák saját óraíhoz (a helyszíne + online)
+  async szabad_idopontok(b, t) {
+    const helyek = [...new Set([F.HELY_ROVID[t.helyszin] ? t.helyszin : null, 'online'].filter(Boolean))];
+    const hely = helyek.includes(b.hely) ? b.hely : helyek[0];
+    const { perc } = await F.tanitvanyAr(Object.assign({}, t, await tanitvanyAdat(t)));
+    return { hely, helyek: helyek.map((h) => ({ kod: h, nev: F.HELY[h] })), perc, napok: await F.szabadIdopontok(hely, perc) };
+  },
+
+  async ora_foglalas(b, t) {
+    const teljes = Object.assign({}, t, await tanitvanyAdat(t));
+    const helyek = [F.HELY_ROVID[t.helyszin] ? t.helyszin : null, 'online'].filter(Boolean);
+    if (!helyek.includes(b.hely)) throw hiba('Ezen a helyszínen nem foglalhatsz órát.');
+    const { ar, perc } = await F.tanitvanyAr(teljes);
+    const kezdes = Date.parse(b.kezdes) ? new Date(Date.parse(b.kezdes)).toISOString() : null;
+    if (!kezdes || !(await F.szabadE(b.hely, perc, kezdes))) throw hiba('Ez az időpont már nem szabad – válassz másikat.');
+    // túl sok előre foglalt óra ellen: legfeljebb 6 jövőbeli, általa foglalt óra
+    const sajat = await sb(`orak?tanitvany_id=eq.${t.id}&statusz=eq.tervezett&kezdes=gt.${encodeURIComponent(new Date().toISOString())}&jegyzet=like.*weboldalon%20foglalta*&select=id`).catch(() => []);
+    if (sajat.length >= 6) throw hiba('Egyszerre legfeljebb 6 órát foglalhatsz előre.');
+    const online = b.hely === 'online';
+    const most = new Date().toISOString();
+    const ora = (await sb('orak', { method: 'POST', body: JSON.stringify({
+      tanitvany_id: t.id, kezdes, perc, statusz: 'tervezett', ar, fizetos: true,
+      meet_link: online ? (t.meet_link || null) : null, tema: online && t.helyszin !== 'online' ? 'Online óra' : null,
+      jegyzet: `A diák a weboldalon foglalta (${F.HELY_ROVID[b.hely]}).`, updated_at: most,
+    }) }))[0];
+    // ütközés-ellenőrzés a beszúrás után (párhuzamos foglalás ellen)
+    const t0 = Date.parse(kezdes), t1 = t0 + perc * 60e3, sz = F.SZUNET_PERC * 60e3;
+    const utk = (await F.foglaltSavok(t0, t1)).some((x) => !(x.ok === 'ora' && x.id === ora.id) && t0 < x.e + sz && t1 > x.s - sz);
+    if (utk) { await sb(`orak?id=eq.${ora.id}`, { method: 'DELETE' }); throw hiba('Ezt az időpontot közben lefoglalták – válassz másikat.'); }
+    await F.naptarSzinkron(ora.id).catch((e) => console.error('[diak] naptár', e.message));
+    try { await F.foglalasLevel(teljes, ora, b.hely); } catch (e) { console.error('[diak] foglalás-értesítő', e.message); }
+    return { ok: true, kezdes, perc };
   },
 
   async ora_modositas(b, t) {

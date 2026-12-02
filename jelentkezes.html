@@ -77,6 +77,18 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 .day.badtime select{border-color:#B4432F}
 #idoErr{margin-top:10px}
 .hely{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hely3{grid-template-columns:1fr 1fr 1fr}
+.pinfo{font:500 15px var(--sans);color:var(--muted)}
+.napsor{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.napsor button{flex:none;scroll-snap-align:start;min-width:74px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;font:700 15px/1.2 var(--sans);color:var(--ink);cursor:pointer;text-align:center}
+.napsor button small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.napsor button[aria-selected=true]{border-color:var(--patina);background:#F1F7F5;box-shadow:0 0 0 3px var(--patina-soft)}
+.idok{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin-top:6px}
+.idok button{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:11px 6px;font:700 16px var(--sans);color:var(--ink);cursor:pointer}
+.idok button:hover{border-color:var(--patina)}
+.idok button[aria-selected=true]{background:var(--patina);border-color:var(--patina);color:#fff}
+.valasztott{margin:14px 0 0;background:#F1F7F5;border:1px solid #CFE3DD;border-radius:12px;padding:11px 14px;font-size:16px}
+.slotmsg{color:var(--muted);font-size:15.5px;margin:12px 0 0}
 .hopt{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:13px 15px;cursor:pointer;transition:border-color .15s,background .15s}
 .hopt:hover{border-color:#B9C6C0}
 .hopt:has(input:checked){border-color:var(--patina);background:#F1F7F5}
@@ -113,7 +125,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 .jf-ok p{color:var(--muted);font-size:17px;max-width:46ch;margin:0 auto 10px}
 .jf-alt{text-align:center;color:var(--muted);font-size:15px;margin:22px 0 0}
 .jf-alt a{color:var(--patina);font-weight:700}
-@media(max-width:600px){.grid2{grid-template-columns:142px 1fr}.hely{grid-template-columns:1fr}main{padding:0 14px 70px}.jf{padding:22px 16px 20px;border-radius:18px}.who{grid-template-columns:1fr}.step h2{font-size:23px}.steps li{font-size:13.5px}.day .tm{flex-basis:100%;padding-left:32px}}
+@media(max-width:600px){.grid2{grid-template-columns:142px 1fr}.hely,.hely3{grid-template-columns:1fr}main{padding:0 14px 70px}.jf{padding:22px 16px 20px;border-radius:18px}.who{grid-template-columns:1fr}.step h2{font-size:23px}.steps li{font-size:13.5px}.day .tm{flex-basis:100%;padding-left:32px}}
 </style>
 </head>
 <body>
@@ -138,7 +150,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 <main>
   <div class="page-head jf-intro">
     <span class="pill solo">Jelentkezés</span>
-    <p>Négy rövid lépés. Az első óra ingyenes – az időpontot ezután egyeztetjük, a foglaláshoz 2&nbsp;000&nbsp;Ft foglaló kell, amit az óra után visszautalok.</p>
+    <p>Négy rövid lépés: válaszd ki a szabad időpontot, és foglald le. Az első óra ingyenes – a foglaláshoz 2&nbsp;000&nbsp;Ft foglaló kell, amit az óra után visszautalok.</p>
   </div>
 
   <ol class="steps" id="steps" aria-label="A jelentkezés lépései">
@@ -212,38 +224,22 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
     </section>
 
     <section class="step" data-step="3" hidden>
-      <h2>Hol és mikor lenne jó?</h2>
-      <p class="sub" style="margin-bottom:12px">Először válaszd ki, hol szeretnéd az órát.</p>
-      <div class="hely" id="hely">
-        <label class="hopt"><input type="radio" name="helyszin" value="szemelyes"><span><b>Személyesen</b><small>Pápán</small></span></label>
+      <h2>Hol és mikor legyen az első óra?</h2>
+      <p class="sub" style="margin-bottom:12px">Válaszd ki a helyszínt, majd egy szabad időpontot.</p>
+      <div class="hely hely3" id="hely">
         <label class="hopt"><input type="radio" name="helyszin" value="online"><span><b>Online</b><small>Google Meeten</small></span></label>
+        <label class="hopt"><input type="radio" name="helyszin" value="papa"><span><b>Pápán</b><small>személyesen</small></span></label>
+        <label class="hopt"><input type="radio" name="helyszin" value="ugod"><span><b>Ugodon</b><small>személyesen</small></span></label>
       </div>
       <p class="err-msg" id="helyErr">Válaszd ki, hol legyen az óra.</p>
-      <h3 class="idocim">Melyik napokon, hány órától hány óráig?</h3>
-      <div class="days" id="days">
-          <div class="day" data-nap="Hétfő"><label class="dn"><input type="checkbox" name="nap" value="Hétfő">Hétfő</label>
-            <span class="tm"><select aria-label="Hétfő – ettől" data-k="tol"></select>–<select aria-label="Hétfő – eddig" data-k="ig"></select></span>
-            <span class="bad">A befejezés legyen később, mint a kezdés.</span></div>
-          <div class="day" data-nap="Kedd"><label class="dn"><input type="checkbox" name="nap" value="Kedd">Kedd</label>
-            <span class="tm"><select aria-label="Kedd – ettől" data-k="tol"></select>–<select aria-label="Kedd – eddig" data-k="ig"></select></span>
-            <span class="bad">A befejezés legyen később, mint a kezdés.</span></div>
-          <div class="day" data-nap="Szerda"><label class="dn"><input type="checkbox" name="nap" value="Szerda">Szerda</label>
-            <span class="tm"><select aria-label="Szerda – ettől" data-k="tol"></select>–<select aria-label="Szerda – eddig" data-k="ig"></select></span>
-            <span class="bad">A befejezés legyen később, mint a kezdés.</span></div>
-          <div class="day" data-nap="Csütörtök"><label class="dn"><input type="checkbox" name="nap" value="Csütörtök">Csütörtök</label>
-            <span class="tm"><select aria-label="Csütörtök – ettől" data-k="tol"></select>–<select aria-label="Csütörtök – eddig" data-k="ig"></select></span>
-            <span class="bad">A befejezés legyen később, mint a kezdés.</span></div>
-          <div class="day" data-nap="Péntek"><label class="dn"><input type="checkbox" name="nap" value="Péntek">Péntek</label>
-            <span class="tm"><select aria-label="Péntek – ettől" data-k="tol"></select>–<select aria-label="Péntek – eddig" data-k="ig"></select></span>
-            <span class="bad">A befejezés legyen később, mint a kezdés.</span></div>
-          <div class="day" data-nap="Szombat"><label class="dn"><input type="checkbox" name="nap" value="Szombat">Szombat</label>
-            <span class="tm"><select aria-label="Szombat – ettől" data-k="tol"></select>–<select aria-label="Szombat – eddig" data-k="ig"></select></span>
-            <span class="bad">A befejezés legyen később, mint a kezdés.</span></div>
-          <div class="day" data-nap="Vasárnap"><label class="dn"><input type="checkbox" name="nap" value="Vasárnap">Vasárnap</label>
-            <span class="tm"><select aria-label="Vasárnap – ettől" data-k="tol"></select>–<select aria-label="Vasárnap – eddig" data-k="ig"></select></span>
-            <span class="bad">A befejezés legyen később, mint a kezdés.</span></div>
+      <div id="slotBox" hidden>
+        <h3 class="idocim">Szabad időpontok <span class="pinfo" id="percInfo"></span></h3>
+        <div class="napsor" id="napsor" role="tablist" aria-label="Napok"></div>
+        <div class="idok" id="idok" role="listbox" aria-label="Kezdési időpontok"></div>
+        <p class="valasztott" id="valasztott" hidden></p>
       </div>
-      <p class="err-msg" id="idoErr">Jelölj be legalább egy napot.</p>
+      <p class="slotmsg" id="slotMsg" hidden></p>
+      <p class="err-msg" id="idoErr">Válassz egy időpontot.</p>
     </section>
 
     <section class="step" data-step="4" hidden>
@@ -274,10 +270,14 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
       <div class="szab">
         <b>Így működik a foglalás</b>
         <ul>
-          <li>Az első óra <b>ingyenes</b>. Az időpont egyeztetése után e-mailben küldök egy linket a megerősítéshez és a <b>2&nbsp;000&nbsp;Ft foglaló</b> befizetéséhez (bankkártyával). Ha a diák megjelenik, a foglalót az óra után visszautalom.</li>
+          <li>Az első óra <b>ingyenes</b>. A foglaláshoz <b>2&nbsp;000&nbsp;Ft foglalót</b> kell fizetni bankkártyával: szülőként vagy nagykorúként rögtön a következő oldalon, 18 év alatti diáknál a szülő e-mailben kapja a linket. Ha a diák megjelenik, a foglalót az óra után visszautalom.</li>
           <li><b>24 órás lemondási szabály:</b> minden óra legkésőbb 24 órával a kezdése előtt mondható le díjmentesen. A később lemondott vagy elmulasztott óra díját ki kell fizetni.</li>
           <li>18 év alatt a foglalást a szülő hagyja jóvá.</li>
         </ul>
+      </div>
+      <div class="fld" data-req="elallas" id="w_elallas" hidden>
+        <label class="chk"><input type="checkbox" id="f_elallas" name="elallas"><span>Kérem, hogy az óra a 14 napos elállási határidő letelte előtt megtörténjen. Tudomásul veszem, hogy a megtartott óra után arra az órára az elállási jog megszűnik. <span class="req">*</span></span></label>
+        <p class="err-msg">A foglaláshoz ezt is be kell jelölni.</p>
       </div>
       <div class="fld" data-req="aszf">
         <label class="chk"><input type="checkbox" id="f_aszf" name="aszf"><span>Elolvastam és elfogadom az <a href="/aszf-orak.html" target="_blank" rel="noopener">egyéni órák ÁSZF-jét</a>, köztük a 24 órás lemondási szabályt. <span class="req">*</span></span></label>
@@ -295,8 +295,8 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
   <div class="jf jf-ok" id="jfOk" role="status" tabindex="-1">
     <div class="tick"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M7 15.5l5.2 5.2L23.5 9.5" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <h2>Köszönöm a jelentkezést!</h2>
-    <p>Megkaptam az adatokat. Hamarosan jelentkezem telefonon vagy e-mailben, és egyeztetjük az első, ingyenes óra időpontját.</p>
-    <p id="okMeg">Utána e-mailben küldök egy linket a foglalás megerősítéséhez és a 2&nbsp;000&nbsp;Ft-os, visszajáró foglaló befizetéséhez.</p>
+    <p id="okIdo"></p>
+    <p id="okMeg"></p>
     <p style="margin-top:18px"><a class="btn-ghost" href="/feladatadatbazis.html">Addig is: felvételi feladatbank →</a></p>
   </div>
 
@@ -316,7 +316,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
   document.addEventListener('click',function(e){if(!sm.contains(e.target)&&!tg.contains(e.target)){sm.classList.remove('open');tg.classList.remove('open');}});
 })();
 </script>
-<script src="/jelentkezes.js?v=4"></script>
+<script src="/jelentkezes.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=24"></script>
 <script src="/cookie-consent.js?v=2"></script>

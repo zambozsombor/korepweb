@@ -106,7 +106,8 @@ button{border-radius:10px!important;color:#fff!important}
   if (q.get('fizetes') === 'megszakitva') return uzenet(false, 'A fizetés megszakadt', 'Nem történt terhelés. A levélben kapott linkkel újra megpróbálhatja, amíg a link érvényes.');
 
   var m = /(?:^#|&)t=([A-Za-z0-9_-]+)/.exec(location.hash || '');
-  var token = m ? m[1] : '';
+  var token = m ? m[1] : (/^[A-Za-z0-9_-]+$/.test(q.get('t') || '') ? q.get('t') : '');
+  var megszakitva = q.get('megszakitva') === '1';
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   if (!token) return uzenet(false, 'Hiányzó vagy hibás link', 'Kérem, nyissa meg újra a levélben kapott linket.');
 
@@ -132,6 +133,7 @@ button{border-radius:10px!important;color:#fff!important}
       $('hatar').textContent = fmt(d.lemondasi_hatar);
       $('lejar').textContent = fmt(d.lejar);
       $('c1t').innerHTML = (d.szulo ? 'A diák szülője / törvényes képviselője vagyok, és a nevében elfogadom' : 'Elfogadom') + ' az <a href="/aszf-orak.html" target="_blank" rel="noopener">egyéni órák ÁSZF-jét</a>, köztük a 24 órás lemondási szabályt és a foglaló feltételeit.';
+      if (megszakitva) { $('err').textContent = 'A fizetés megszakadt, nem történt terhelés. Az időpont még foglalva van – itt újra megpróbálhatja.'; $('err').hidden = false; }
       show('vAsk');
     })
     .catch(function () { uzenet(false, 'Hiba történt', 'Nem sikerült kapcsolódni. Próbálja újra pár perc múlva.'); });

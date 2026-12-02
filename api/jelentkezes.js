@@ -1,25 +1,21 @@
 /*
- * Vercel serverless függvény: POST /api/jelentkezes
- * A jelentkezést elmenti a Supabase `jelentkezesek` táblájába, és e-mailben elküldi (Resend).
+ * Vercel serverless függvény: POST /api/jelentkezes – jelentkezés az első (ingyenes) órára, választott pontos időponttal
+ *   - szülő vagy nagykorú diák: az ÁSZF és az elállási nyilatkozat elfogadása után azonnal a foglaló fizetőoldalára megy
+ *     (az időpont 40 percig foglalt); a válasz: { ok, url }
+ *   - 18 év alatti diák: az időpont 24 órára foglalt, a szülő e-mailben kapja a megerősítő + fizető linket; a válasz: { ok, szulo }
+ * A befizetést a /api/stripe-webhook dolgozza fel (tanítvány, első óra, naptár, visszaigazolás).
  *
- * Környezeti változók (Vercel → Project → Settings → Environment Variables):
- *   SUPABASE_SERVICE_ROLE_KEY  – Supabase → Project Settings → API Keys: secret (sb_secret_…) vagy a régi service_role kulcs (TITKOS)
- *   RESEND_API_KEY             – Resend → API Keys
- *   JELENTKEZES_FROM           – feladó, pl. "papaimatek.hu <jelentkezes@papaimatek.hu>" (Resendben hitelesített domainről)
- *   JELENTKEZES_TO             – címzett (alapértelmezés: papaimatek@gmail.com)
- *   JELENTKEZES_VISSZAIGAZOLAS – "1" esetén a jelentkező is kap egy visszaigazoló e-mailt
- *   SUPABASE_URL               – opcionális, alapértelmezés a papaimatek.hu projektje
+ * Környezeti változók: SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, JELENTKEZES_FROM, (JELENTKEZES_TO), STRIPE_SECRET_KEY
  */
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://duiskdduecldmkuylckb.supabase.co';
+const K = require('./_8het-kozos');
+const F = require('./_foglalas-kozos');
 const ENGEDETT = ['https://www.papaimatek.hu', 'https://papaimatek.hu'];
-const NAPOK = ['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek', 'Szombat', 'Vasárnap'];
 const KI = { szulo: 'szülő (a gyermeke nevében)', diak: 'diák (a saját nevében)' };
-const HELY = { szemelyes: 'személyesen (Pápán)', online: 'online (Google Meet)' };
-const IDO = /^([01]\d|2[0-3]):[0-5]\d$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const DIREKT_TARTAS_PERC = 40; // szülőnél / nagykorúnál ennyi ideig foglalt az időpont a fizetésig
 
 const str = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max) : '');
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = K.esc;
 
 function ellenoriz(b) {
   const osztaly = Number(b.osztaly);
@@ -30,11 +26,7 @@ function ellenoriz(b) {
     email: str(b.email, 160),
     osztaly: Number.isInteger(osztaly) ? osztaly : 0,
     helyszin: str(b.helyszin, 12),
-    idopontok: (Array.isArray(b.idopontok) ? b.idopontok : [])
-      .map((x) => ({ nap: str(x && x.nap, 12), tol: str(x && x.tol, 5), ig: str(x && x.ig, 5) }))
-      .filter((x) => NAPOK.includes(x.nap) && IDO.test(x.tol) && IDO.test(x.ig) && x.ig > x.tol)
-      .filter((x, i, a) => a.findIndex((y) => y.nap === x.nap) === i)
-      .sort((x, y) => NAPOK.indexOf(x.nap) - NAPOK.indexOf(y.nap)),
+    kezdes: str(b.kezdes, 40),
     forras: str(b.forras, 200),
     diak_nev: str(b.diak_nev, 120),
     nagykoru: b.nagykoru === true,
@@ -47,14 +39,15 @@ function ellenoriz(b) {
   };
   if (d.ki === 'szulo') { d.nagykoru = false; d.szulo_nev = d.nev; d.szulo_email = d.email; }
   if (d.ki === 'diak') { d.diak_nev = d.nev; if (d.nagykoru) { d.szulo_nev = ''; d.szulo_email = ''; } }
+  d.direkt = d.ki === 'szulo' || d.nagykoru; // ő maga a megrendelő → rögtön fizethet
   const hibak = [];
   if (!KI[d.ki]) hibak.push('ki jelentkezik');
   if (d.nev.length < 2) hibak.push('név');
   if (d.telefon.replace(/\D/g, '').length < 8) hibak.push('telefonszám');
   if (!EMAIL.test(d.email)) hibak.push('e-mail-cím');
   if (d.osztaly < 4 || d.osztaly > 12) hibak.push('osztály');
-  if (!HELY[d.helyszin]) hibak.push('helyszín');
-  if (!d.idopontok.length) hibak.push('időpont');
+  if (!F.HELY_ROVID[d.helyszin]) hibak.push('helyszín');
+  if (!Date.parse(d.kezdes)) hibak.push('időpont');
   if (d.ki === 'szulo' && d.diak_nev.length < 2) hibak.push('a gyermek neve');
   if (d.ki === 'diak' && !d.nagykoru) {
     if (d.szulo_nev.length < 2) hibak.push('a szülő neve');
@@ -66,92 +59,49 @@ function ellenoriz(b) {
   if (d.szamla_varos.length < 2) hibak.push('település');
   if (d.szamla_cim.length < 3) hibak.push('utca, házszám');
   if (b.aszf !== true) hibak.push('a feltételek elfogadása');
+  if (d.direkt && b.elallas !== true) hibak.push('a 14 napon belüli kezdés kérése');
   return { d, hibak };
 }
 
-const idoSzoveg = (d) => d.idopontok.map((x) => `${x.nap} ${x.tol}–${x.ig}`);
 function sorok(d) {
-  const s = [
-    ['Jelentkező', KI[d.ki]],
-    [d.ki === 'szulo' ? 'Szülő neve' : 'Diák neve', d.nev],
-  ];
+  const s = [['Jelentkező', KI[d.ki]], [d.ki === 'szulo' ? 'Szülő neve' : 'Diák neve', d.nev]];
   if (d.ki === 'szulo') s.push(['A gyermek neve', d.diak_nev]);
   s.push(['Telefon', d.telefon], ['E-mail', d.email]);
   if (d.ki === 'diak') s.push(d.nagykoru ? ['Életkor', 'nagykorú (18+)'] : ['Szülő', `${d.szulo_nev} <${d.szulo_email}>`]);
   s.push(
     [d.ki === 'szulo' ? 'A gyermek osztálya' : 'Osztály', `${d.osztaly}. osztály`],
-    ['Az óra helye', HELY[d.helyszin]],
-    ['Alkalmas időpontok', idoSzoveg(d).join('\n')],
+    ['Első óra', `${F.mikor(d.kezdes)} (${d.perc} perc)`],
+    ['Helyszín', F.HELY[d.helyszin]],
     ['Számlázás', `${d.szamla_nev}, ${d.szamla_irsz} ${d.szamla_varos}, ${d.szamla_cim}`],
   );
   return s;
 }
 
-async function mentes(d) {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new Error('SUPABASE_SERVICE_ROLE_KEY hiányzik');
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/jelentkezesek`, {
-    method: 'POST',
-    headers: Object.assign(
-      { apikey: key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {} // régi (JWT) service_role kulcsnál kell, az új sb_secret_ kulcsnál nem
-    ),
-    body: JSON.stringify({
-      ki: d.ki, nev: d.nev, telefon: d.telefon, email: d.email, osztaly: d.osztaly, helyszin: d.helyszin, idopontok: d.idopontok, forras: d.forras || null,
-      diak_nev: d.diak_nev, nagykoru: d.nagykoru, szulo_nev: d.szulo_nev || null, szulo_email: d.szulo_email || null,
-      szamla_nev: d.szamla_nev, szamla_irsz: d.szamla_irsz, szamla_varos: d.szamla_varos, szamla_cim: d.szamla_cim,
-      aszf_elfogadva_at: new Date().toISOString(), statusz: 'uj',
-    }),
-  });
-  if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 300)}`);
-}
-
-async function level(payload) {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error('RESEND_API_KEY hiányzik');
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 300)}`);
-}
-
 function ertesitoLevel(d) {
   const s = sorok(d);
   const td = 'border-bottom:1px solid #E6E9E2';
+  const allapot = d.direkt ? 'A jelentkező most a foglaló fizetőoldalán van. Ha fizet, „✅ Első óra végleges” levelet kapsz; ha nem, az időpont 40 perc múlva felszabadul.'
+    : `A szülő (${d.szulo_email}) megkapta a megerősítő linket; az időpont 24 óráig foglalt.`;
   return {
-    from: process.env.JELENTKEZES_FROM || 'papaimatek.hu <onboarding@resend.dev>',
-    to: [process.env.JELENTKEZES_TO || 'papaimatek@gmail.com'],
-    reply_to: d.email,
-    subject: `Új jelentkezés: ${d.diak_nev || d.nev} (${d.osztaly}. osztály, ${d.ki === 'szulo' ? 'szülő' : 'diák'}, ${d.helyszin === 'online' ? 'online' : 'személyes'})`,
+    from: K.FELADO(), to: [K.CIMZETT()], reply_to: d.email,
+    subject: `Új jelentkezés: ${d.diak_nev || d.nev} – ${F.mikor(d.kezdes)} (${F.HELY_ROVID[d.helyszin]})`,
     html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1D2733">
 <h2 style="margin:0 0 12px;color:#1F6F64">Új jelentkezés – papaimatek.hu</h2>
 <table cellpadding="7" style="border-collapse:collapse">${s.map(([k, v]) => `<tr><td style="vertical-align:top;color:#5B6672;white-space:nowrap;${td}"><b>${esc(k)}</b></td><td style="${td}">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>
-<p style="margin-top:16px"><a href="tel:${esc(d.telefon.replace(/[^\d+]/g, ''))}">Hívás: ${esc(d.telefon)}</a> · Ha válaszolsz erre a levélre, a jelentkezőnek megy.</p>
-<p style="margin-top:10px"><b>Teendő:</b> egyeztesd az első óra időpontját, majd az admin <a href="https://www.papaimatek.hu/admin/#/jelentkezok">Jelentkezők</a> fülén küldd ki („Időpont kiküldése”) – ${d.ki === 'diak' && !d.nagykoru ? 'a szülő' : 'a jelentkező'} ezzel erősíti meg és fizeti be a foglalót.</p></div>`,
-    text: s.map(([k, v]) => `${k}: ${v.replace(/\n/g, ', ')}`).join('\n'),
+<p style="margin-top:16px">${esc(allapot)}</p>
+<p><a href="tel:${esc(d.telefon.replace(/[^\d+]/g, ''))}">Hívás: ${esc(d.telefon)}</a> · Ha válaszolsz erre a levélre, a jelentkezőnek megy.</p></div>`,
+    text: `${s.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${allapot}`,
   };
 }
 
-function visszaigazolas(d) {
-  const meg = d.ki === 'szulo' ? 'Kedves' : 'Szia';
-  const ido = idoSzoveg(d).join(', ');
-  const kovetkezo = d.ki === 'szulo'
-    ? 'Az időpontról e-mailben küldök egy linket: ezzel tudja megerősíteni a foglalást és befizetni a 2000 Ft-os foglalót, amelyet az óra után visszautalok.'
-    : (d.nagykoru
-      ? 'Az időpontról e-mailben küldök egy linket: ezzel tudod megerősíteni a foglalást és befizetni a 2000 Ft-os foglalót, amelyet az óra után visszautalok.'
-      : 'Az időpontról a szüleidnek küldök e-mailt: ők erősítik meg a foglalást, és fizetik be a 2000 Ft-os foglalót, amelyet az óra után visszautalok.');
-  const t = (d.ki === 'szulo'
-    ? 'Köszönöm a jelentkezést, megkaptam. Hamarosan jelentkezem telefonon vagy e-mailben, és egyeztetjük az első, ingyenes óra időpontját. '
-    : 'Köszönöm, hogy jelentkeztél, megkaptam. Hamarosan jelentkezem telefonon vagy e-mailben, és egyeztetjük az első, ingyenes óra időpontját. ') + kovetkezo;
+// a kiskorú diák visszaigazolása (a szülő külön levelet kap a megerősítéshez)
+function diakLevel(d) {
   return {
-    from: process.env.JELENTKEZES_FROM,
-    to: [d.email],
-    reply_to: process.env.JELENTKEZES_TO || 'papaimatek@gmail.com',
-    subject: 'Megkaptam a jelentkezést – papaimatek.hu',
-    html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1D2733;line-height:1.55"><p>${meg} ${esc(d.nev)}!</p><p>${t}</p><p style="color:#5B6672;font-size:14px">Az óra helye: ${esc(HELY[d.helyszin])}<br>Megadott időpontok: ${esc(ido)}</p><p>Üdvözlettel:<br>Zámbó Zsombor<br>+36 30 216 5768 · papaimatek.hu</p></div>`,
-    text: `${meg} ${d.nev}!\n\n${t}\n\nAz óra helye: ${HELY[d.helyszin]}\nMegadott időpontok: ${ido}\n\nÜdvözlettel:\nZámbó Zsombor\n+36 30 216 5768 · papaimatek.hu`,
+    from: K.FELADO(), to: [d.email], reply_to: K.CIMZETT(), subject: 'Megkaptam a jelentkezést – papaimatek.hu',
+    html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1D2733;line-height:1.55"><p>Szia ${esc(F.keresztnev(d.nev))}!</p>
+<p>Köszönöm, hogy jelentkeztél. Az első órád időpontját 24 órára lefoglaltam: <b>${esc(F.mikor(d.kezdes))}</b> (${esc(F.HELY[d.helyszin])}).</p>
+<p>A foglalást a szüleid erősítik meg: ${esc(d.szulo_nev)} (${esc(d.szulo_email)}) most kapott tőlem egy e-mailt. Ha 24 órán belül nem erősítik meg, az időpont felszabadul.</p>
+<p>Üdvözlettel:<br>Zámbó Zsombor<br>+36 30 216 5768 · papaimatek.hu</p></div>`,
   };
 }
 
@@ -159,9 +109,8 @@ module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ ok: false, hiba: 'Csak POST kérés engedélyezett.' }); }
   const origin = req.headers.origin || '';
-  if (origin && !ENGEDETT.includes(origin) && !/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin)) {
-    return res.status(403).json({ ok: false, hiba: 'Nem engedélyezett forrás.' });
-  }
+  const elonezet = /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin);
+  if (origin && !ENGEDETT.includes(origin) && !elonezet) return res.status(403).json({ ok: false, hiba: 'Nem engedélyezett forrás.' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = null; } }
   if (!b || typeof b !== 'object') return res.status(400).json({ ok: false, hiba: 'Hibás kérés.' });
@@ -172,14 +121,45 @@ module.exports = async function handler(req, res) {
   const { d, hibak } = ellenoriz(b);
   if (hibak.length) return res.status(400).json({ ok: false, hiba: `Hiányzó vagy hibás adat: ${hibak.join(', ')}.` });
 
-  const [m, l] = await Promise.allSettled([mentes(d), level(ertesitoLevel(d))]);
-  if (m.status === 'rejected') console.error('[jelentkezes] mentés:', m.reason && m.reason.message);
-  if (l.status === 'rejected') console.error('[jelentkezes] e-mail:', l.reason && l.reason.message);
-  if (m.status === 'rejected' && l.status === 'rejected') {
+  try {
+    d.perc = await F.percOsztalyra(d.osztaly);
+    d.kezdes = new Date(Date.parse(d.kezdes)).toISOString();
+    if (!(await F.szabadE(d.helyszin, d.perc, d.kezdes))) return res.status(409).json({ ok: false, foglalt: true, hiba: 'Ez az időpont közben foglalt lett. Kérlek, válassz másikat.' });
+
+    const most = new Date();
+    const token = F.ujToken();
+    const lejar = d.direkt
+      ? new Date(most.getTime() + DIREKT_TARTAS_PERC * 60e3)
+      : new Date(Math.min(most.getTime() + F.MEGEROSITES_ORA * 3600e3, Date.parse(d.kezdes) - 3600e3));
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 60) || null;
+    const sor = {
+      ki: d.ki, nev: d.nev, telefon: d.telefon, email: d.email, osztaly: d.osztaly, helyszin: d.helyszin, idopontok: [], forras: d.forras || null,
+      diak_nev: d.diak_nev, nagykoru: d.nagykoru, szulo_nev: d.szulo_nev || null, szulo_email: d.szulo_email || null,
+      szamla_nev: d.szamla_nev, szamla_irsz: d.szamla_irsz, szamla_varos: d.szamla_varos, szamla_cim: d.szamla_cim,
+      aszf_elfogadva_at: most.toISOString(), statusz: 'megerositesre_var',
+      elso_ora_kezdes: d.kezdes, elso_ora_perc: d.perc, token_hash: F.tokenHash(token), token_lejar: lejar.toISOString(),
+    };
+    if (d.direkt) Object.assign(sor, { megerositve_at: most.toISOString(), megerosito_ip: ip, elallas_beleegyezes_at: most.toISOString() });
+    const j = (await K.supabase('jelentkezesek', { method: 'POST', body: JSON.stringify(sor) }))[0];
+
+    // párhuzamos foglalás ellen: ha közben valaki más (korábbi azonosítóval) ugyanide foglalt, ez visszalép
+    const t0 = Date.parse(d.kezdes), t1 = t0 + d.perc * 60e3, sz = F.SZUNET_PERC * 60e3;
+    const utkozo = (await F.foglaltSavok(t0, t1, j.id)).some((x) => !(x.ok === 'tartas' && x.id > j.id) && t0 < x.e + sz && t1 > x.s - sz);
+    if (utkozo) {
+      await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ statusz: 'lejart', token_hash: null }) }).catch(() => {});
+      return res.status(409).json({ ok: false, foglalt: true, hiba: 'Ezt az időpontot közben valaki lefoglalta. Kérlek, válassz másikat.' });
+    }
+
+    await K.level(ertesitoLevel(d)).catch((e) => console.error('[jelentkezes] értesítő:', e.message));
+    if (d.direkt) {
+      const url = await F.fizetoOldal(j, elonezet ? origin : 'https://www.papaimatek.hu', token);
+      return res.status(200).json({ ok: true, url });
+    }
+    await F.megerositoLevel(j, token);
+    await K.level(diakLevel(d)).catch((e) => console.error('[jelentkezes] diák-visszaigazolás:', e.message));
+    return res.status(200).json({ ok: true, szulo: d.szulo_email });
+  } catch (e) {
+    console.error('[jelentkezes]', e.message);
     return res.status(502).json({ ok: false, hiba: 'A jelentkezést most nem sikerült elküldeni.' });
   }
-  if (process.env.JELENTKEZES_VISSZAIGAZOLAS === '1' && process.env.JELENTKEZES_FROM) {
-    try { await level(visszaigazolas(d)); } catch (e) { console.error('[jelentkezes] visszaigazolás:', e.message); }
-  }
-  return res.status(200).json({ ok: true });
 };

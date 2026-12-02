@@ -13,8 +13,25 @@ const DIJ_TOL = '2026-12-17T00:00:00+01:00';
 const MEGEROSITES_ORA = 24;                 // ennyi ideig él a megerősítő link
 const ALAP_URL = T.ALAP_URL;
 const ASZF_URL = `${ALAP_URL}/aszf-orak.html`;
-const HELY = { szemelyes: 'személyesen, Pápán', online: 'online, Google Meeten' };
-const TAN_HELY = { szemelyes: 'papa', online: 'online' };
+const HELY = { szemelyes: 'személyesen, Pápán', papa: 'személyesen, Pápán', ugod: 'személyesen, Ugodon', online: 'online, Google Meeten' };
+const TAN_HELY = { szemelyes: 'papa', papa: 'papa', ugod: 'ugod', online: 'online' };
+
+/* ---------- szabad időpontok ----------
+   Heti rend: melyik napon mettől meddig és hol lehet óra (budapesti idő; 1 = hétfő … 7 = vasárnap).
+   Ebből kiesnek: a meglévő órák, a függőben lévő foglalások és az adminban letiltott sávok, mindegyik ±15 perc szünettel. */
+const HETI_REND = {
+  1: { tol: '08:00', ig: '20:00', helyek: ['ugod', 'online'] },
+  2: { tol: '08:00', ig: '20:00', helyek: ['online'] },
+  3: { tol: '08:00', ig: '20:00', helyek: ['papa', 'online'] },
+  4: { tol: '08:00', ig: '20:00', helyek: ['ugod', 'online'] },
+  5: { tol: '08:00', ig: '20:00', helyek: ['papa', 'online'] },
+  6: { tol: '08:00', ig: '12:00', helyek: ['online'] },
+};
+const SZUNET_PERC = 15;        // két óra között
+const ELORE_MIN_ORA = 24;      // legkorábban ennyivel előre foglalható
+const ELORE_MAX_NAP = 21;      // legfeljebb ennyi nappal előre
+const RACS_PERC = 30;          // a kínált kezdési időpontok rácsa (+ közvetlenül a foglalt sávok után)
+const HELY_ROVID = { papa: 'Pápa', ugod: 'Ugod', online: 'Online' };
 
 const esc = K.esc;
 const ujToken = () => crypto.randomBytes(24).toString('base64url');
@@ -91,7 +108,7 @@ async function veglegesLevel(j, ora) {
       + p(`A csatolt naptárfájllal az óra egy kattintással felvehető a telefon naptárába.${Date.parse(ora.kezdes) - Date.now() > 50 * 3600e3 ? ' Két nappal az óra előtt emlékeztetőt is küldök.' : ''}`),
     labjegyzet: `Feltételek: <a href="${ASZF_URL}" style="color:#1F6F64">papaimatek.hu/aszf-orak.html</a> · Lemondás: válasz erre a levélre vagy +36 30 216 5768.`,
   });
-  const naptar = ics({ uid: ora.id, kezdes: ora.kezdes, perc: ora.perc, cim: `Matekóra – Zámbó Zsombor (${diakNev(j)})`, hely: j.helyszin === 'online' ? (ora.meet_link || j.meet_link || 'Online, Google Meet') : 'Pápa', leiras: `Díjmentes lemondás: ${mikor(hatar)}-ig. papaimatek.hu` });
+  const naptar = ics({ uid: ora.id, kezdes: ora.kezdes, perc: ora.perc, cim: `Matekóra – Zámbó Zsombor (${diakNev(j)})`, hely: j.helyszin === 'online' ? (ora.meet_link || j.meet_link || 'Online, Google Meet') : (HELY_ROVID[j.helyszin] || 'Pápa'), leiras: `Díjmentes lemondás: ${mikor(hatar)}-ig. papaimatek.hu` });
   await K.level({
     from: K.FELADO(), to: cimek, reply_to: K.CIMZETT(), subject: `Végleges: első matekóra ${mikor(ora.kezdes)}`, html,
     attachments: [{ filename: 'matekora.ics', content: Buffer.from(naptar).toString('base64'), content_type: 'text/calendar' }],
@@ -114,7 +131,7 @@ async function foglaloLevel(j, visszautalva, ok) {
 // 4) emlékeztető (2 nappal az óra előtt)
 async function emlekeztetoLevel(cimek, t, ora) {
   const hatar = hatarIdo(ora.kezdes);
-  const hely = ora.meet_link ? 'online' : (t.helyszin === 'online' ? 'online' : 'szemelyes');
+  const hely = ora.meet_link ? 'online' : (t.helyszin || 'papa');
   const html = T.sablon({
     elonezet: `Díjmentes lemondás: ${mikor(hatar)}-ig.`, felirat: 'EMLÉKEZTETŐ', cim: 'Két nap múlva matekóra',
     belso: p('Szia!') + p(`Emlékeztető: ${esc(t.nev)} következő órája:`)
@@ -136,6 +153,26 @@ async function lemondasLevel(cimek, t, ora, fizetos, kesoi) {
         : p(kesoi ? '<br>A lemondás 24 órán belül érkezett. Ezúttal nem számolok fel díjat, de a jövőben a 24 órán belül lemondott óra díját ki kell fizetni.' : '<br>A lemondás időben érkezett, díjat nem számolok fel.')),
   });
   await K.level({ from: K.FELADO(), to: cimek, reply_to: K.CIMZETT(), subject: `Óralemondás: ${mikor(ora.kezdes)}${fizetos ? ' (díjköteles)' : ''}`, html });
+}
+
+// 6) a diák a felületén foglalt órát: visszaigazolás neki + a szülőnek, értesítés neked
+async function foglalasLevel(t, ora, hely) {
+  const hatar = hatarIdo(ora.kezdes);
+  const cimek = await tanitvanyCimek(t);
+  const html = T.sablon({
+    elonezet: `Új óra: ${mikor(ora.kezdes)}`, felirat: 'ÓRAFOGLALÁS', cim: 'Lefoglaltad az órát',
+    belso: p('Szia!') + p(`Rögzítettem ${esc(t.nev)} új óráját:`) + doboz(oraAdatok(ora.kezdes, ora.perc, hely, ora.meet_link), '#1F6F64')
+      + p(`<br>Díjmentes lemondás eddig: <b>${esc(mikor(hatar))}</b>. Később lemondott vagy elmulasztott óra díját ki kell fizetni.`),
+    gombUrl: `${ALAP_URL}/feladataim.html#orak`, gombSzoveg: 'Óráim megnyitása',
+  });
+  const ki = [];
+  if (cimek.length) ki.push(K.level({ from: K.FELADO(), to: cimek, reply_to: K.CIMZETT(), subject: `Órafoglalás: ${mikor(ora.kezdes)}`, html }));
+  ki.push(K.level({
+    from: K.FELADO(), to: [K.CIMZETT()], subject: `Új óra (a diák foglalta): ${t.nev} – ${mikor(ora.kezdes)}`,
+    html: K.keret('A diák órát foglalt', K.tabla([['Diák', t.nev], ['Időpont', `${mikor(ora.kezdes)} (${ora.perc} perc)`], ['Helyszín', HELY[hely] || hely], ['Díj', ft(ora.ar)]])
+      + (hely === 'online' && !ora.meet_link ? '<p style="margin-top:12px"><b>Teendő:</b> online óra – adj meg hozzá Meet-linket az adminban.</p>' : '')),
+  }));
+  (await Promise.allSettled(ki)).forEach((x) => { if (x.status === 'rejected') console.error('[foglalas] e-mail:', x.reason && x.reason.message); });
 }
 
 // a diák + szülő címei egy tanítványnál (ismétlés nélkül)
@@ -225,9 +262,120 @@ async function foglaloFizetve(sess) {
   (await Promise.allSettled(ki)).forEach((x) => { if (x.status === 'rejected') console.error('[foglalas] e-mail:', x.reason && x.reason.message); });
 }
 
+// a budapesti idő eltolása (perc) az adott napon, délben
+function bpEltolas(datum) {
+  const [y, m, d] = datum.split('-').map(Number);
+  const t = Date.UTC(y, m - 1, d, 12);
+  const h = Number(new Date(t).toLocaleString('en-GB', { timeZone: 'Europe/Budapest', hour: '2-digit', hourCycle: 'h23' }));
+  return (h - 12) * 60;
+}
+function bpIdo(datum, hhmm) {
+  const [y, m, d] = datum.split('-').map(Number);
+  const [hh, mm] = hhmm.split(':').map(Number);
+  return Date.UTC(y, m - 1, d, hh, mm) - bpEltolas(datum) * 60e3;
+}
+const bpDatum = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Europe/Budapest' });
+const bpNap = (datum) => { const [y, m, d] = datum.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay() || 7; };
+const napLista = (tolMs, napok) => { const l = []; for (let i = 0; i <= napok; i++) { const d = bpDatum(tolMs + i * 864e5); if (!l.includes(d)) l.push(d); } return l; };
+
+// foglalt sávok [kezdés, vége] ms-ban (szünet nélkül), az adott időszakban; kizar: ez a jelentkezés ne számítson
+async function foglaltSavok(tolMs, igMs, kizarJelentkezes) {
+  const tol = new Date(tolMs - 864e5).toISOString(), ig = new Date(igMs + 864e5).toISOString();
+  const enc = encodeURIComponent;
+  const [orak, tartas, tiltas] = await Promise.all([
+    K.supabase(`orak?statusz=in.(tervezett,megtartott)&kezdes=gte.${enc(tol)}&kezdes=lt.${enc(ig)}&select=id,kezdes,perc`, { method: 'GET' }),
+    K.supabase(`jelentkezesek?statusz=eq.megerositesre_var&foglalo_statusz=is.null&token_lejar=gt.${enc(new Date().toISOString())}&elso_ora_kezdes=not.is.null&select=id,elso_ora_kezdes,elso_ora_perc`, { method: 'GET' }),
+    K.supabase('foglalasi_tiltasok?select=*', { method: 'GET' }).catch(() => []),
+  ]);
+  const savok = [];
+  orak.forEach((o) => { const s0 = Date.parse(o.kezdes); savok.push({ s: s0, e: s0 + (o.perc || 60) * 60e3, ok: 'ora', id: o.id }); });
+  tartas.filter((j) => j.id !== kizarJelentkezes).forEach((j) => { const s0 = Date.parse(j.elso_ora_kezdes); savok.push({ s: s0, e: s0 + (j.elso_ora_perc || 60) * 60e3, ok: 'tartas', id: j.id }); });
+  const nyitasok = tiltas.filter((x) => x.tipus === 'nyitas').map((x) => [Date.parse(x.kezdes), Date.parse(x.vege)]);
+  for (const x of tiltas.filter((y) => y.tipus === 'egyszeri')) savok.push({ s: Date.parse(x.kezdes), e: Date.parse(x.vege), ok: 'tiltas', id: x.id });
+  const heti = tiltas.filter((y) => y.tipus === 'heti');
+  for (const d of napLista(tolMs, Math.ceil((igMs - tolMs) / 864e5) + 1)) {
+    for (const x of heti.filter((y) => y.nap === bpNap(d))) {
+      const s0 = bpIdo(d, x.tol), e0 = bpIdo(d, x.ig);
+      if (nyitasok.some(([a, b]) => a <= s0 && b >= e0)) continue; // erre a napra feloldva
+      savok.push({ s: s0, e: e0, ok: 'heti', id: x.id });
+    }
+  }
+  return savok;
+}
+
+// szabad kezdési időpontok helyszín és óra hossza szerint, napokra bontva
+async function szabadIdopontok(hely, perc, opciok) {
+  const o = opciok || {};
+  const most = Date.now();
+  const elso = most + ELORE_MIN_ORA * 3600e3, utolso = most + ELORE_MAX_NAP * 864e5;
+  const savok = await foglaltSavok(most, utolso, o.kizar);
+  const sz = SZUNET_PERC * 60e3, hossz = perc * 60e3;
+  const napok = [];
+  for (const d of napLista(most, ELORE_MAX_NAP + 1)) {
+    const r = HETI_REND[bpNap(d)];
+    if (!r || !r.helyek.includes(hely)) continue;
+    const ny = bpIdo(d, r.tol), zar = bpIdo(d, r.ig);
+    const napSavok = savok.filter((x) => x.e + sz > ny && x.s - sz < zar);
+    const jelolt = new Set();
+    for (let t = ny; t + hossz <= zar; t += RACS_PERC * 60e3) jelolt.add(t);
+    napSavok.forEach((x) => { const t = x.e + sz; if (t >= ny && t + hossz <= zar) jelolt.add(t); });
+    jelolt.add(zar - hossz); // a nap utolsó lehetséges kezdése (pl. szombat 11:15-kor egy 45 perces óra)
+    const idok = [...jelolt].sort((a, b) => a - b)
+      .filter((t) => t >= elso && t <= utolso && t + hossz <= zar && !napSavok.some((x) => t < x.e + sz && t + hossz > x.s - sz));
+    if (idok.length) napok.push({ datum: d, nap: bpNap(d), idok: idok.map((t) => new Date(t).toISOString()) });
+  }
+  return napok;
+}
+async function szabadE(hely, perc, kezdes, opciok) {
+  const t = Date.parse(kezdes); if (!t) return false;
+  const napok = await szabadIdopontok(hely, perc, opciok);
+  return napok.some((n) => n.idok.some((x) => Date.parse(x) === t));
+}
+
+// az óra hossza (perc) és díja az osztályhoz / tanítványhoz tartozó szolgáltatás szerint
+async function percOsztalyra(osztaly) {
+  const id = await szolgaltatasOsztalyra(osztaly);
+  if (id) { const s0 = (await K.supabase(`szolgaltatasok?id=eq.${id}&select=perc`, { method: 'GET' }).catch(() => []))[0]; if (s0 && s0.perc) return s0.perc; }
+  return Number(osztaly) === 8 ? 60 : 45;
+}
+async function tanitvanyAr(t) {
+  let s0 = null;
+  if (t.szolgaltatas_id) s0 = (await K.supabase(`szolgaltatasok?id=eq.${t.szolgaltatas_id}&select=ar,perc`, { method: 'GET' }).catch(() => []))[0] || null;
+  const evf = parseInt(String(t.evfolyam || ''), 10);
+  return { ar: t.egyedi_ar != null ? t.egyedi_ar : (s0 ? s0.ar : null), perc: (s0 && s0.perc) || (evf === 8 ? 60 : 45) };
+}
+
+// a foglaló Stripe-fizetőoldala (a megerősítő oldalról és – szülőnél/nagykorúnál – közvetlenül az űrlapról)
+async function fizetoOldal(j, alap, token) {
+  const c = cimzett(j);
+  const lejar = Math.max(Math.floor(Date.now() / 1000) + 31 * 60, Math.min(Math.floor(Date.parse(j.token_lejar) / 1000), Math.floor(Date.now() / 1000) + 23 * 3600));
+  const sess = await K.stripe('checkout/sessions', {
+    mode: 'payment',
+    locale: 'hu',
+    customer_email: c.email,
+    client_reference_id: `J${j.id}`,
+    'line_items[0][quantity]': '1',
+    'line_items[0][price_data][currency]': 'huf',
+    'line_items[0][price_data][unit_amount]': String(FOGLALO_FT * 100), // a Stripe a HUF-ot két tizedessel kéri
+    'line_items[0][price_data][product_data][name]': 'Foglaló – első matekóra (visszajár)',
+    'line_items[0][price_data][product_data][description]': `${diakNev(j)} · ${mikor(j.elso_ora_kezdes)}. Ha a diák megjelenik, az óra után visszautalom.`,
+    'metadata[program]': PROGRAM,
+    'metadata[jelentkezes_id]': String(j.id),
+    'payment_intent_data[description]': `Foglaló – első óra – ${diakNev(j)}`,
+    'payment_intent_data[metadata][program]': PROGRAM,
+    'payment_intent_data[metadata][jelentkezes_id]': String(j.id),
+    expires_at: String(lejar),
+    success_url: `${alap}/foglalas.html?fizetes=sikeres`,
+    cancel_url: `${alap}/foglalas.html?megszakitva=1&t=${encodeURIComponent(token)}`,
+  });
+  await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ stripe_session_id: sess.id }) }).catch(() => {});
+  return sess.url;
+}
+
 module.exports = {
+  HETI_REND, SZUNET_PERC, ELORE_MIN_ORA, ELORE_MAX_NAP, HELY_ROVID, bpIdo, bpDatum, bpNap, foglaltSavok, szabadIdopontok, szabadE, percOsztalyra, tanitvanyAr, fizetoOldal,
   PROGRAM, FOGLALO_FT, LEMONDASI_HATAR_ORA, DIJ_TOL, MEGEROSITES_ORA, ASZF_URL, HELY,
   ujToken, tokenHash, dijKoteles, hatarIdo, mikor, cimzett, diakNev, keresztnev, ft,
-  megerositoLevel, veglegesLevel, foglaloLevel, emlekeztetoLevel, lemondasLevel, tanitvanyCimek,
+  megerositoLevel, veglegesLevel, foglaloLevel, foglalasLevel, emlekeztetoLevel, lemondasLevel, tanitvanyCimek,
   tanitvanyEsOra, naptarSzinkron, foglaloFizetve,
 };

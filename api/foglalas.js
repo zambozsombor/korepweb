@@ -1,5 +1,6 @@
 /*
  * /api/foglalas – az első óra megerősítése és a foglaló befizetése (a levélben kapott link: /foglalas.html#t=<token>)
+ *   GET  ?hely=online|papa|ugod&osztaly=N → a szabad időpontok (jelentkezési űrlap)
  *   GET  ?t=<token>  → csak lekérdezés (állapotot NEM változtat: a levelezők linkellenőrzése nem erősít meg semmit)
  *   POST { t, aszf: true, elallas: true } → rögzíti a hozzájárulásokat, és visszaadja a Stripe fizetőoldal URL-jét
  * A befizetést a /api/stripe-webhook dolgozza fel (metadata.program = 'foglalo-egyeni').
@@ -35,6 +36,14 @@ module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
   try {
+    if (req.method === 'GET' && req.query && req.query.hely) {
+      // szabad időpontok a jelentkezési űrlaphoz: ?hely=online|papa|ugod&osztaly=4..12
+      const hely = String(req.query.hely);
+      const osztaly = Number(req.query.osztaly);
+      if (!F.HELY_ROVID[hely] || !(osztaly >= 4 && osztaly <= 12)) return res.status(400).json({ ok: false, hiba: 'Hibás kérés.' });
+      const perc = await F.percOsztalyra(osztaly);
+      return res.status(200).json({ ok: true, perc, napok: await F.szabadIdopontok(hely, perc) });
+    }
     if (req.method === 'GET') {
       const j = await keres(req.query && req.query.t);
       if (!j) return res.status(404).json({ ok: false, allapot: 'ervenytelen' });
@@ -57,31 +66,9 @@ module.exports = async function handler(req, res) {
     const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 60) || null;
     await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ megerositve_at: most, megerosito_ip: ip, elallas_beleegyezes_at: most }) });
 
-    const c = F.cimzett(j);
     const alap = elonezet ? origin : 'https://www.papaimatek.hu';
-    // a Stripe-munkamenet 30 perc és 24 óra között járhat le; a link lejártáig, de legalább 31 percig él
-    const lejar = Math.max(Math.floor(Date.now() / 1000) + 31 * 60, Math.min(Math.floor(Date.parse(j.token_lejar) / 1000), Math.floor(Date.now() / 1000) + 23 * 3600));
-    const sess = await K.stripe('checkout/sessions', {
-      mode: 'payment',
-      locale: 'hu',
-      customer_email: c.email,
-      client_reference_id: `J${j.id}`,
-      'line_items[0][quantity]': '1',
-      'line_items[0][price_data][currency]': 'huf',
-      'line_items[0][price_data][unit_amount]': String(F.FOGLALO_FT * 100), // a Stripe a HUF-ot két tizedessel kéri
-      'line_items[0][price_data][product_data][name]': 'Foglaló – első matekóra (visszajár)',
-      'line_items[0][price_data][product_data][description]': `${F.diakNev(j)} · ${F.mikor(j.elso_ora_kezdes)}. Ha a diák megjelenik, az óra után visszautalom.`,
-      'metadata[program]': F.PROGRAM,
-      'metadata[jelentkezes_id]': String(j.id),
-      'payment_intent_data[description]': `Foglaló – első óra – ${F.diakNev(j)}`,
-      'payment_intent_data[metadata][program]': F.PROGRAM,
-      'payment_intent_data[metadata][jelentkezes_id]': String(j.id),
-      expires_at: String(lejar),
-      success_url: `${alap}/foglalas.html?fizetes=sikeres`,
-      cancel_url: `${alap}/foglalas.html?fizetes=megszakitva`,
-    });
-    await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ stripe_session_id: sess.id }) }).catch(() => {});
-    return res.status(200).json({ ok: true, url: sess.url });
+    const url = await F.fizetoOldal(j, alap, b.t);
+    return res.status(200).json({ ok: true, url });
   } catch (e) {
     console.error('[foglalas]', e.message);
     return res.status(502).json({ ok: false, hiba: 'A fizetőoldalt most nem sikerült megnyitni. Próbálja újra pár perc múlva.' });

@@ -68,6 +68,13 @@ main{max-width:920px;margin:0 auto;padding:36px 22px 80px}
 .dlg label{display:block;font:700 14.5px/1.3 var(--sans);margin:12px 0 6px}
 .dlg textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:16px/1.4 var(--sans);resize:vertical;background:#fff}
 .dlg .btns{justify-content:flex-end;margin-top:16px}
+.dlg select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:16px var(--sans);background:#fff}
+.fn{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}
+.fn button{flex:none;min-width:64px;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:7px 8px;font:700 14px/1.2 var(--sans);cursor:pointer;color:var(--ink)}
+.fn button small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.fi{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;max-height:210px;overflow:auto}
+.fi button{background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:9px 4px;font:700 15px var(--sans);cursor:pointer;color:var(--ink)}
+.fn button.on{border-color:var(--patina);background:#F1F7F5}.fi button.on{background:var(--patina);border-color:var(--patina);color:#fff}
 .b.r{background:#B53A27;border-color:#B53A27;color:#fff}
 h2.sec{font-size:22px;margin:30px 0 12px;scroll-margin-top:70px}
 h3.sub{font:800 14px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:18px 0 10px}
@@ -218,7 +225,7 @@ function rajzol() {
 
   h += '<nav class="nav"><a href="#feladatok">Feladatok' + (nyitott.length ? '<span class="cnt">' + nyitott.length + '</span>' : '') + '</a><a href="#orak">Órák</a><a href="#lezart">Lezárt feladatok</a></nav>';
   h += '<h2 class="sec" id="feladatok">Megoldásra váró feladatok</h2><div id="ny"></div>';
-  h += '<h2 class="sec" id="orak">Óráid</h2><h3 class="sub">Következő órák</h3><div id="ko"></div><h3 class="sub" id="korabbi">Korábbi órák</h3><div id="mu"></div>';
+  h += '<h2 class="sec" id="orak">Óráid</h2><div class="btns" style="margin:0 0 10px"><button class="b p" type="button" id="ujOra">+ Új óra foglalása</button></div><h3 class="sub">Következő órák</h3><div id="ko"></div><h3 class="sub" id="korabbi">Korábbi órák</h3><div id="mu"></div>';
   h += '<h2 class="sec" id="lezart">Beadott és lezárt feladatok</h2><div id="tb"></div>';
   $app.innerHTML = h;
   [].forEach.call($app.querySelectorAll('.hero [data-mod], .hero [data-lem]'), function (b) { b.onclick = function () { kerelemAblak(elso, b.hasAttribute('data-lem')); }; });
@@ -229,6 +236,7 @@ function rajzol() {
   if (!tobbi.length) tb.innerHTML = '<div class="ures">Még nincs beadott feladatod.</div>';
   tobbi.forEach(function (k) { tb.appendChild(kartya(k, false)); });
 
+  document.getElementById('ujOra').onclick = foglalasAblak;
   var ko = document.getElementById('ko');
   if (!d.jovobeli.length) ko.innerHTML = '<div class="ures">Nincs beírt következő órád.</div>';
   d.jovobeli.forEach(function (o) { ko.appendChild(oraSor(o, false)); });
@@ -249,6 +257,44 @@ function kerelemSzoveg(o) {
   if (k.statusz === 'elutasitva') return '<div class="kr no">A módosítást most nem tudtam vállalni' + (k.valasz ? ': ' + esc(k.valasz) : '.') + '</div>';
   return k.valasz ? '<div class="kr ok">✓ ' + esc(k.valasz) + '</div>' : '';
 }
+// új óra foglalása a szabad időpontok közül (a helyszíned vagy online)
+function foglalasAblak() {
+  var ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = '<div class="dlg" role="dialog" aria-modal="true"><h3>Új óra foglalása</h3><p class="sub" id="fsub">Szabad időpontok betöltése…</p>'
+    + '<label for="fh">Helyszín</label><select id="fh"></select><label>Nap</label><div class="fn" id="fn"></div><label>Kezdés</label><div class="fi" id="fi"></div>'
+    + '<p class="prog" style="margin:10px 0 0">Díjmentes lemondás legkésőbb 24 órával az óra előtt; később lemondott vagy elmulasztott óra díját ki kell fizetni.</p>'
+    + '<div class="btns"><button class="b" type="button" data-x>Mégse</button><button class="b p" type="button" data-ok disabled>Foglalás</button></div></div>';
+  document.body.appendChild(ov);
+  var zar = function () { ov.remove(); };
+  ov.onclick = function (e) { if (e.target === ov) zar(); };
+  ov.querySelector('[data-x]').onclick = zar;
+  var S = { napok: [], nap: '', ido: '', perc: 60 }, ok = ov.querySelector('[data-ok]'), sel = ov.querySelector('#fh');
+  var TZ = { timeZone: 'Europe/Budapest' }, NR = ['', 'Hétfő', 'Kedd', 'Szerda', 'Csüt.', 'Péntek', 'Szomb.', 'Vas.'];
+  function rajz() {
+    var fn = ov.querySelector('#fn'), fi = ov.querySelector('#fi'); fn.innerHTML = ''; fi.innerHTML = '';
+    if (!S.napok.length) { ov.querySelector('#fsub').textContent = 'Ezen a helyszínen a következő 3 hétben nincs szabad időpont.'; ok.disabled = true; return; }
+    ov.querySelector('#fsub').textContent = S.perc + ' perces óra · ' + (S.ido ? new Date(S.ido).toLocaleString('hu-HU', Object.assign({ month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' }, TZ)) : 'válassz napot és időpontot');
+    S.napok.forEach(function (n) { var b = document.createElement('button'); b.type = 'button'; b.className = n.datum === S.nap ? 'on' : ''; b.innerHTML = NR[n.nap] + '<small>' + new Date(n.idok[0]).toLocaleDateString('hu-HU', Object.assign({ month: 'short', day: 'numeric' }, TZ)) + '</small>'; b.onclick = function () { S.nap = n.datum; S.ido = ''; rajz(); }; fn.appendChild(b); });
+    var nap = S.napok.filter(function (n) { return n.datum === S.nap; })[0] || S.napok[0];
+    nap.idok.forEach(function (iso) { var b = document.createElement('button'); b.type = 'button'; b.className = iso === S.ido ? 'on' : ''; b.textContent = new Date(iso).toLocaleTimeString('hu-HU', Object.assign({ hour: '2-digit', minute: '2-digit' }, TZ)); b.onclick = function () { S.ido = iso; rajz(); }; fi.appendChild(b); });
+    ok.disabled = !S.ido;
+  }
+  function tolt(hely) {
+    ok.disabled = true; ov.querySelector('#fsub').textContent = 'Szabad időpontok betöltése…';
+    api('szabad_idopontok', { hely: hely }).then(function (r) {
+      if (!sel.options.length) r.helyek.forEach(function (h) { sel.add(new Option(h.nev, h.kod)); });
+      sel.value = r.hely; S.napok = r.napok; S.perc = r.perc; S.nap = r.napok.length ? r.napok[0].datum : ''; S.ido = ''; rajz();
+    }, function (e) { ov.querySelector('#fsub').textContent = e.hiba || 'Nem sikerült betölteni.'; });
+  }
+  sel.onchange = function () { tolt(sel.value); };
+  ok.onclick = function () {
+    ok.disabled = true;
+    api('ora_foglalas', { hely: sel.value, kezdes: S.ido }).then(function () { zar(); toast('Lefoglaltad az órát – e-mailben is visszaigazoltam.'); betolt(); },
+      function (e) { toast(e.hiba, true); tolt(sel.value); });
+  };
+  tolt('');
+}
+
 // 24 órás lemondási szabály: díjmentes a kezdés előtt 24 óráig, utána az óra díja fizetendő
 function lemondasInfo(o) {
   if (!o.lemondasi_hatar) return '';

@@ -435,7 +435,7 @@ const M = {
         visszautalas = await K.stripe('refunds', { payment_intent: j.stripe_payment_intent, 'metadata[jelentkezes_id]': String(id), 'metadata[ok]': b.eredmeny });
       } catch (x) {
         if (/charge_already_refunded|already been refunded/i.test(x.message)) visszautalas = { id: 'mar_visszautalva' };
-        else throw hiba(`A Stripe nem fogadta el a visszautalást: ${x.message}. Ha jogosultsági hiba: a Stripe-kulcsnál engedélyezd a Refunds → Write jogot.`);
+        else throw hiba(`A Stripe nem fogadta el a visszautalást: ${x.message}. Ha jogosultsági hiba: a Stripe-kulcsnál (Developers → API keys → Restricted keys) állítsd a „Charges and Refunds” jogot Write-ra.`);
       }
     }
     const most = new Date().toISOString();
@@ -454,6 +454,53 @@ const M = {
       try { await F.foglaloLevel(u, e.vissza, b.eredmeny); ertesites = { kuldve: true }; } catch (x) { ertesites = { kuldve: false, ok: x.message.slice(0, 120) }; }
     }
     return { ok: true, visszautalva: !!visszautalas, ertesites };
+  },
+
+  /* --- szabad idő: heti rend + letiltott sávok --- */
+  async szabad_ido_het(b) {
+    const tol = Date.parse(b.tol) || Date.now();
+    const ig = tol + 7 * 864e5;
+    const [savok, tiltasok, orak, tart] = await Promise.all([
+      F.foglaltSavok(tol, ig),
+      puha('foglalasi_tiltasok?select=*&order=nap,tol,kezdes'),
+      sb(`orak?statusz=in.(tervezett,megtartott)&kezdes=gte.${enc(new Date(tol - 864e5).toISOString())}&kezdes=lt.${enc(new Date(ig + 864e5).toISOString())}&select=id,tanitvanyok(nev)`),
+      puha(`jelentkezesek?statusz=eq.megerositesre_var&select=id,nev,diak_nev`),
+    ]);
+    const nevek = {};
+    orak.forEach((o) => { nevek['ora:' + o.id] = (o.tanitvanyok && o.tanitvanyok.nev) || 'Óra'; });
+    tart.forEach((j) => { nevek['tartas:' + j.id] = 'Foglalás folyamatban: ' + (j.diak_nev || j.nev); });
+    const tm = {}; tiltasok.forEach((x) => { tm[x.id] = x; });
+    return {
+      rend: F.HETI_REND, szunet: F.SZUNET_PERC, elore_min_ora: F.ELORE_MIN_ORA, elore_max_nap: F.ELORE_MAX_NAP,
+      savok: savok.filter((x) => x.e > tol && x.s < ig).map((x) => ({
+        s: new Date(x.s).toISOString(), e: new Date(x.e).toISOString(), ok: x.ok, id: x.id,
+        nev: x.ok === 'ora' || x.ok === 'tartas' ? nevek[x.ok + ':' + x.id] : ((tm[x.id] && tm[x.id].megjegyzes) || (x.ok === 'heti' ? 'Minden héten' : 'Letiltva')),
+      })),
+      nyitasok: tiltasok.filter((x) => x.tipus === 'nyitas' && Date.parse(x.vege) > tol && Date.parse(x.kezdes) < ig),
+      heti: tiltasok.filter((x) => x.tipus === 'heti'),
+    };
+  },
+
+  async tiltas_mentes(b) {
+    const HH = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const sor = { tipus: b.tipus, megjegyzes: szoveg(b.megjegyzes, 200) };
+    if (b.tipus === 'heti') {
+      const nap = egesz(b.nap);
+      if (!(nap >= 1 && nap <= 7) || !HH.test(b.tol || '') || !HH.test(b.ig || '') || b.ig <= b.tol) throw hiba('Hibás heti idősáv.');
+      Object.assign(sor, { nap, tol: b.tol, ig: b.ig });
+    } else if (b.tipus === 'egyszeri' || b.tipus === 'nyitas') {
+      const k = Date.parse(b.kezdes), v = Date.parse(b.vege);
+      if (!k || !v || v <= k) throw hiba('Hibás időszak.');
+      if (v - k > 120 * 864e5) throw hiba('Egyszerre legfeljebb 120 napot tilthatsz le.');
+      Object.assign(sor, { kezdes: new Date(k).toISOString(), vege: new Date(v).toISOString() });
+    } else throw hiba('Ismeretlen típus.');
+    return (await sb('foglalasi_tiltasok', { method: 'POST', body: JSON.stringify(sor) }))[0];
+  },
+
+  async tiltas_torles(b) {
+    const id = uuid(b.id); if (!id) throw hiba('Hiányzó azonosító.');
+    await sb(`foglalasi_tiltasok?id=eq.${id}`, { method: 'DELETE' });
+    return { ok: true };
   },
 
   async jelentkezok_latta() {
