@@ -3,6 +3,7 @@
 const K = require('./_8het-kozos.js');
 const T = require('./_tanitvany-kozos.js');
 const G = require('./_gcal.js');
+const F = require('./_foglalas-kozos.js');
 
 const sb = (ut, o) => K.supabase(ut, o || { method: 'GET' });
 const uuid = (s) => (/^[0-9a-f-]{36}$/i.test(String(s || '')) ? String(s) : null);
@@ -31,7 +32,7 @@ const M = {
   async lista(b, t) {
     const [kiad, orak, ker] = await Promise.all([
       sb(`kiadasok?tanitvany_id=eq.${t.id}&select=*,beadas_fajlok(id,nev,meret,tipus,created_at,tanartol)&order=created_at.desc`),
-      sb(`orak?tanitvany_id=eq.${t.id}&select=id,kezdes,perc,statusz,tema,meet_link,diak_megjegyzes&order=kezdes.desc&limit=300`),
+      sb(`orak?tanitvany_id=eq.${t.id}&select=id,kezdes,perc,statusz,tema,meet_link,diak_megjegyzes,ar,fizetos,kesoi_lemondas&order=kezdes.desc&limit=300`),
       sb(`ora_kerelmek?tanitvany_id=eq.${t.id}&select=id,ora_id,tipus,javaslat,uzenet,statusz,valasz,created_at&order=created_at.desc&limit=100`).catch(() => []),
     ]);
     // óránként a legutóbbi módosítás-kérés (nyitott vagy lezárt, válasszal)
@@ -57,6 +58,10 @@ const M = {
         // lemondani / módosítást kérni csak a még el nem kezdődött, tervezett óránál lehet
         kezelheto: o.statusz === 'tervezett' && Date.parse(o.kezdes) > most,
         kerelem: kerelem[o.id] ? { statusz: kerelem[o.id].statusz, javaslat: kerelem[o.id].javaslat, valasz: kerelem[o.id].valasz } : null,
+        // 24 órás szabály: eddig díjmentes a lemondás; utána (a hatálybalépéstől) az óra díja fizetendő
+        lemondasi_hatar: F.hatarIdo(o.kezdes),
+        lemondasi_dij: F.dijKoteles() ? (o.ar || 0) : 0,
+        dijkoteles: o.statusz === 'lemondott' && !!o.fizetos,
       };
     };
     const lista = orak.filter((o) => o.statusz !== 'elmaradt').map(ora);
@@ -126,8 +131,11 @@ const M = {
     const uzenet = String(b.uzenet || '').trim().slice(0, 1000);
     if (!uzenet) throw hiba('Írd meg röviden, miért mondod le az órát.');
     const most = new Date().toISOString();
+    // 24 órás szabály: a kezdés előtt 24 órán belüli lemondás díjköteles (a hatálybalépéstől, és csak fizetős óránál)
+    const kesoi = Date.parse(o.kezdes) - Date.now() < F.LEMONDASI_HATAR_ORA * 3600e3;
+    const fizetos = kesoi && F.dijKoteles() && (o.ar || 0) > 0;
     // csak akkor mondja le, ha még tervezett (párhuzamos dupla kattintás ellen atomi feltétel)
-    const u = (await sb(`orak?id=eq.${o.id}&statusz=eq.tervezett`, { method: 'PATCH', body: JSON.stringify({ statusz: 'lemondott', fizetos: false, updated_at: most }) }))[0];
+    const u = (await sb(`orak?id=eq.${o.id}&statusz=eq.tervezett`, { method: 'PATCH', body: JSON.stringify({ statusz: 'lemondott', fizetos, kesoi_lemondas: kesoi, lemondva_at: most, updated_at: most }) }))[0];
     if (!u) throw hiba('Ezt az órát már lemondtad.');
     // nyitott módosítás-kérés erre az órára: okafogyott
     await sb(`ora_kerelmek?ora_id=eq.${o.id}&statusz=eq.uj&tipus=eq.modositas`, { method: 'PATCH', body: JSON.stringify({ statusz: 'kesz', valasz: 'Az órát lemondtad.', lezarva_at: most }) }).catch(() => []);
@@ -135,8 +143,13 @@ const M = {
     if (o.naptar_id) {
       try { await G.szinkronOra(u, t); await sb(`orak?id=eq.${o.id}`, { method: 'PATCH', body: JSON.stringify({ naptar_id: null }) }); } catch (e) { console.error('[diak] naptár', e.message); }
     }
-    try { await T.ertesitAdminOra(t, o, 'lemondas', uzenet); } catch (e) { console.error('[diak] értesítő', e.message); }
-    return { ok: true };
+    try { await T.ertesitAdminOra(t, Object.assign({}, o, { fizetos, kesoi_lemondas: kesoi }), 'lemondas', uzenet); } catch (e) { console.error('[diak] értesítő', e.message); }
+    try {
+      const teljes = (await sb(`tanitvanyok?id=eq.${t.id}&select=*`))[0] || t;
+      const cimek = await F.tanitvanyCimek(teljes);
+      if (cimek.length) await F.lemondasLevel(cimek, teljes, o, fizetos, kesoi);
+    } catch (e) { console.error('[diak] lemondás-visszaigazolás', e.message); }
+    return { ok: true, kesoi, fizetos, dij: fizetos ? o.ar : 0 };
   },
 
   async ora_modositas(b, t) {

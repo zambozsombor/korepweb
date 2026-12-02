@@ -15,7 +15,7 @@
 <link rel="canonical" href="https://www.papaimatek.hu/jelentkezes.html">
 <meta name="description" content="Jelentkezés ingyenes, kötelezettségmentes első órára: matek korrepetálás 5–12. osztályosoknak és 8. osztályos felvételi felkészítés, személyesen Pápán vagy online.">
 <meta property="og:title" content="Jelentkezés – ingyenes első matekóra | papaimatek.hu">
-<meta property="og:description" content="Három rövid lépés, kötelezettség nélkül. Az időpontot és a részleteket ezután egyeztetjük.">
+<meta property="og:description" content="Négy rövid lépés. Az első óra ingyenes, az időpontot és a részleteket ezután egyeztetjük.">
 <meta property="og:url" content="https://www.papaimatek.hu/jelentkezes.html">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://www.papaimatek.hu/elonezet.png">
@@ -86,6 +86,16 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 #helyErr{margin-top:8px}
 .idocim{font:800 19px/1.3 var(--serif);margin:26px 0 12px;color:var(--ink)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.chk{display:flex;gap:11px;align-items:flex-start;font-size:16px;line-height:1.45;cursor:pointer;margin:0 0 16px;color:var(--ink)}
+.chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--patina)}
+.chk a{color:var(--patina);font-weight:700}
+.fld>label.chk{display:flex;font-weight:500;font-size:16px;margin:0}
+.grid2{align-items:end}
+.hint{color:var(--muted);font-size:15px;margin:-4px 0 12px}
+.grid2{display:grid;grid-template-columns:140px 1fr;gap:0 12px}
+.szab{background:#F1F7F5;border:1px solid #CFE3DD;border-radius:14px;padding:14px 16px;margin:6px 0 18px;font-size:15.5px;line-height:1.5}
+.szab ul{margin:6px 0 0;padding-left:20px}
+.szab li{margin:0 0 6px}
 .nav-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
 .nav-row .btn-primary{font-size:17px;padding:13px 26px;margin-left:auto}
 .nav-row .btn-primary[disabled]{opacity:.65;cursor:wait;transform:none}
@@ -103,7 +113,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 .jf-ok p{color:var(--muted);font-size:17px;max-width:46ch;margin:0 auto 10px}
 .jf-alt{text-align:center;color:var(--muted);font-size:15px;margin:22px 0 0}
 .jf-alt a{color:var(--patina);font-weight:700}
-@media(max-width:600px){.hely{grid-template-columns:1fr}main{padding:0 14px 70px}.jf{padding:22px 16px 20px;border-radius:18px}.who{grid-template-columns:1fr}.step h2{font-size:23px}.steps li{font-size:13.5px}.day .tm{flex-basis:100%;padding-left:32px}}
+@media(max-width:600px){.grid2{grid-template-columns:142px 1fr}.hely{grid-template-columns:1fr}main{padding:0 14px 70px}.jf{padding:22px 16px 20px;border-radius:18px}.who{grid-template-columns:1fr}.step h2{font-size:23px}.steps li{font-size:13.5px}.day .tm{flex-basis:100%;padding-left:32px}}
 </style>
 </head>
 <body>
@@ -128,13 +138,14 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 <main>
   <div class="page-head jf-intro">
     <span class="pill solo">Jelentkezés</span>
-    <p>Három rövid lépés, kötelezettség nélkül. Az első óra ingyenes – az időpontot ezután egyeztetjük.</p>
+    <p>Négy rövid lépés. Az első óra ingyenes – az időpontot ezután egyeztetjük, a foglaláshoz 2&nbsp;000&nbsp;Ft foglaló kell, amit az óra után visszautalok.</p>
   </div>
 
   <ol class="steps" id="steps" aria-label="A jelentkezés lépései">
     <li class="on"><span class="dot">1</span>Ki jelentkezik?</li>
     <li><span class="dot">2</span>Adatok</li>
     <li><span class="dot">3</span>Hely és időpont</li>
+    <li><span class="dot">4</span>Számlázás</li>
   </ol>
 
   <form class="jf" id="jf" novalidate>
@@ -170,6 +181,27 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
         <label for="f_email" id="l_email">E-mail-cím <span class="req">*</span></label>
         <input type="email" id="f_email" name="email" autocomplete="email" maxlength="160">
         <p class="err-msg">Adj meg egy érvényes e-mail-címet.</p>
+      </div>
+      <div class="fld" data-req="diak_nev" id="w_diak" hidden>
+        <label for="f_diak">A gyermek neve <span class="req">*</span></label>
+        <input type="text" id="f_diak" name="diak_nev" autocomplete="off" maxlength="120">
+        <p class="err-msg">Kérem, adja meg a gyermek nevét.</p>
+      </div>
+      <div id="w_nagy" hidden>
+        <label class="chk"><input type="checkbox" id="f_nagy" name="nagykoru"><span>Elmúltam 18 éves</span></label>
+      </div>
+      <div id="w_szulo" hidden>
+        <p class="hint">18 év alatt a foglalást a szülőd hagyja jóvá: neki küldöm a megerősítő e-mailt.</p>
+        <div class="fld" data-req="szulo_nev">
+          <label for="f_szulo_nev">Szülőd neve <span class="req">*</span></label>
+          <input type="text" id="f_szulo_nev" name="szulo_nev" autocomplete="off" maxlength="120">
+          <p class="err-msg">Add meg a szülőd nevét.</p>
+        </div>
+        <div class="fld" data-req="szulo_email">
+          <label for="f_szulo_email">Szülőd e-mail-címe <span class="req">*</span></label>
+          <input type="email" id="f_szulo_email" name="szulo_email" autocomplete="off" maxlength="160">
+          <p class="err-msg">Add meg a szülőd e-mail-címét (a sajátodtól eltérőt).</p>
+        </div>
       </div>
       <div class="fld" data-req="osztaly">
         <label for="f_osztaly" id="l_osztaly">Osztály <span class="req">*</span></label>
@@ -212,7 +244,46 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
             <span class="bad">A befejezés legyen később, mint a kezdés.</span></div>
       </div>
       <p class="err-msg" id="idoErr">Jelölj be legalább egy napot.</p>
-      <p class="legal">A megadott adatokat kizárólag a kapcsolatfelvételhez és az órák egyeztetéséhez használom. Részletek az <a href="/adatkezeles.html">adatkezelési tájékoztatóban</a>.</p>
+    </section>
+
+    <section class="step" data-step="4" hidden>
+      <h2>Számlázási adatok</h2>
+      <p class="sub">Az órák díjáról erre a névre és címre állítom ki a számlát.</p>
+      <div class="fld" data-req="szamla_nev">
+        <label for="f_szn">Számlázási név <span class="req">*</span></label>
+        <input type="text" id="f_szn" name="szamla_nev" autocomplete="name" maxlength="160">
+        <p class="err-msg">Add meg a számlázási nevet.</p>
+      </div>
+      <div class="grid2">
+        <div class="fld" data-req="szamla_irsz">
+          <label for="f_irsz">Irányítószám <span class="req">*</span></label>
+          <input type="text" id="f_irsz" name="szamla_irsz" autocomplete="postal-code" inputmode="numeric" maxlength="4" placeholder="8500">
+          <p class="err-msg">4 számjegy.</p>
+        </div>
+        <div class="fld" data-req="szamla_varos">
+          <label for="f_varos">Település <span class="req">*</span></label>
+          <input type="text" id="f_varos" name="szamla_varos" autocomplete="address-level2" maxlength="80">
+          <p class="err-msg">Add meg a települést.</p>
+        </div>
+      </div>
+      <div class="fld" data-req="szamla_cim">
+        <label for="f_cim">Utca, házszám <span class="req">*</span></label>
+        <input type="text" id="f_cim" name="szamla_cim" autocomplete="street-address" maxlength="200">
+        <p class="err-msg">Add meg az utcát és a házszámot.</p>
+      </div>
+      <div class="szab">
+        <b>Így működik a foglalás</b>
+        <ul>
+          <li>Az első óra <b>ingyenes</b>. Az időpont egyeztetése után e-mailben küldök egy linket a megerősítéshez és a <b>2&nbsp;000&nbsp;Ft foglaló</b> befizetéséhez (bankkártyával). Ha a diák megjelenik, a foglalót az óra után visszautalom.</li>
+          <li><b>24 órás lemondási szabály:</b> minden óra legkésőbb 24 órával a kezdése előtt mondható le díjmentesen. A később lemondott vagy elmulasztott óra díját ki kell fizetni.</li>
+          <li>18 év alatt a foglalást a szülő hagyja jóvá.</li>
+        </ul>
+      </div>
+      <div class="fld" data-req="aszf">
+        <label class="chk"><input type="checkbox" id="f_aszf" name="aszf"><span>Elolvastam és elfogadom az <a href="/aszf-orak.html" target="_blank" rel="noopener">egyéni órák ÁSZF-jét</a>, köztük a 24 órás lemondási szabályt. <span class="req">*</span></span></label>
+        <p class="err-msg">A jelentkezéshez el kell fogadni a feltételeket.</p>
+      </div>
+      <p class="legal">A megadott adatokat a kapcsolatfelvételhez, az órák egyeztetéséhez és a számlázáshoz használom. Részletek az <a href="/adatkezeles.html">adatkezelési tájékoztatóban</a>.</p>
     </section>
 
     <div class="nav-row" id="navRow" hidden>
@@ -225,6 +296,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
     <div class="tick"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M7 15.5l5.2 5.2L23.5 9.5" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <h2>Köszönöm a jelentkezést!</h2>
     <p>Megkaptam az adatokat. Hamarosan jelentkezem telefonon vagy e-mailben, és egyeztetjük az első, ingyenes óra időpontját.</p>
+    <p id="okMeg">Utána e-mailben küldök egy linket a foglalás megerősítéséhez és a 2&nbsp;000&nbsp;Ft-os, visszajáró foglaló befizetéséhez.</p>
     <p style="margin-top:18px"><a class="btn-ghost" href="/feladatadatbazis.html">Addig is: felvételi feladatbank →</a></p>
   </div>
 
@@ -234,7 +306,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 <section class="pm-social"><div class="pm-social-in"><div class="pm-social-head"><span class="ps-k">KÖZÖSSÉGI MÉDIA</span><div class="ps-title">Kövess minket, hogy ne maradj le!</div><p>Friss felvételi tippek, feladatok és hírek a Facebookon és a TikTokon.</p></div><div class="pm-social-btns"><a class="ps-btn fb" href="https://www.facebook.com/profile.php?id=61594216435905" target="_blank" rel="noopener" aria-label="Facebook-oldal"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.12 5.32H17V2.14A26.1 26.1 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.6H6.6v3.56h3.08V22h3.68v-9.14h3.06l.46-3.56h-3.52V7.05c0-1.03.28-1.73 1.76-1.73z"/></svg><span>Facebook</span></a><a class="ps-btn tt" href="https://www.tiktok.com/@papaimatek.hu" target="_blank" rel="noopener" aria-label="TikTok-oldal"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-2.59-2.59c.27 0 .53.04.78.12v-3.2a5.8 5.8 0 0 0-.78-.05 5.79 5.79 0 1 0 5.79 5.79V9.01a7.35 7.35 0 0 0 4.28 1.37V7.3a4.28 4.28 0 0 1-3.11-1.48z"/></svg><span>TikTok</span></a></div></div></section>
 <footer>
   Zámbó Zsombor — Matematika korrepetálás 5–12. osztályosoknak és felvételi felkészítés · személyesen Pápán és online<br>
-  <a href="aszf.html">ÁSZF</a> · <a href="adatkezeles.html">Adatkezelési tájékoztató</a> · <a href="/jelentkezes.html">Jelentkezési űrlap</a>
+  <a href="aszf-orak.html">ÁSZF (egyéni órák)</a> · <a href="adatkezeles.html">Adatkezelési tájékoztató</a> · <a href="/jelentkezes.html">Jelentkezési űrlap</a>
 </footer>
 
 <script>
@@ -244,7 +316,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
   document.addEventListener('click',function(e){if(!sm.contains(e.target)&&!tg.contains(e.target)){sm.classList.remove('open');tg.classList.remove('open');}});
 })();
 </script>
-<script src="/jelentkezes.js?v=3"></script>
+<script src="/jelentkezes.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=24"></script>
 <script src="/cookie-consent.js?v=2"></script>

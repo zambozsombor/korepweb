@@ -71,6 +71,10 @@
     {
       "path": "/api/marketing-sync",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/ora-cron",
+      "schedule": "0 6 * * *"
     }
   ],
   "functions": {
@@ -78,6 +82,9 @@
       "maxDuration": 60
     },
     "api/admin.js": {
+      "maxDuration": 60
+    },
+    "api/ora-cron.js": {
       "maxDuration": 60
     }
   }

@@ -249,12 +249,20 @@ function kerelemSzoveg(o) {
   if (k.statusz === 'elutasitva') return '<div class="kr no">A módosítást most nem tudtam vállalni' + (k.valasz ? ': ' + esc(k.valasz) : '.') + '</div>';
   return k.valasz ? '<div class="kr ok">✓ ' + esc(k.valasz) + '</div>' : '';
 }
+// 24 órás lemondási szabály: díjmentes a kezdés előtt 24 óráig, utána az óra díja fizetendő
+function lemondasInfo(o) {
+  if (!o.lemondasi_hatar) return '';
+  var kesoi = Date.now() > Date.parse(o.lemondasi_hatar);
+  if (!kesoi) return '<p class="prog" style="margin:0 0 10px">Díjmentesen lemondhatod eddig: <b>' + esc(nap(o.lemondasi_hatar)) + ' ' + esc(ido(o.lemondasi_hatar)) + '</b>.</p>';
+  return '<div style="background:#FBEDE9;border:1px solid #E3B9AE;color:#7E2E1F;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:15px;line-height:1.45"><b>Az óra 24 órán belül kezdődik.</b> '
+    + (o.lemondasi_dij > 0 ? 'Ha most lemondod, az óra díját (' + Number(o.lemondasi_dij).toLocaleString('hu-HU') + ' Ft) ki kell fizetni.' : 'Ezt a lemondást most még nem számolom fel, de a jövőben a 24 órán belül lemondott óra díját ki kell fizetni.') + '</div>';
+}
 function kerelemAblak(o, lemondas) {
   if (!lemondas && o.kerelem && o.kerelem.statusz === 'uj') return toast('Ehhez az órához már kértél módosítást – még válaszra vár.', true);
   var ov = document.createElement('div'); ov.className = 'ov';
   ov.innerHTML = '<div class="dlg" role="dialog" aria-modal="true"><h3>' + (lemondas ? 'Óra lemondása' : 'Időpontmódosítás kérése') + '</h3>'
     + '<p class="sub">' + esc(nap(o.kezdes)) + ' · ' + esc(ido(o.kezdes)) + '</p>'
-    + (lemondas ? '<label for="ku">Miért mondod le? *</label><textarea id="ku" maxlength="1000" placeholder="pl. beteg vagyok / iskolai program"></textarea><p class="prog" style="margin:8px 0 0">A lemondás azonnal érvényes, és e-mailben értesítést kapok róla.</p>'
+    + (lemondas ? lemondasInfo(o) + '<label for="ku">Miért mondod le? *</label><textarea id="ku" maxlength="1000" placeholder="pl. beteg vagyok / iskolai program"></textarea><p class="prog" style="margin:8px 0 0">A lemondás azonnal érvényes, és e-mailben értesítést kapok róla.</p>'
       : '<label for="kj">Mikor lenne jó helyette? *</label><textarea id="kj" maxlength="500" placeholder="pl. csütörtök 16:00 után vagy szombat délelőtt"></textarea><label for="ku">Üzenet (nem kötelező)</label><textarea id="ku" maxlength="1000" style="min-height:60px"></textarea><p class="prog" style="margin:8px 0 0">Amíg nem válaszolok, az óra az eredeti időpontban marad.</p>')
     + '<div class="btns"><button class="b" type="button" data-x>Mégse</button><button class="b ' + (lemondas ? 'r' : 'p') + '" type="button" data-ok>' + (lemondas ? 'Lemondom az órát' : 'Kérés elküldése') + '</button></div></div>';
   document.body.appendChild(ov);
@@ -268,8 +276,8 @@ function kerelemAblak(o, lemondas) {
     if (lemondas && !u) return toast('Írd meg röviden, miért mondod le az órát.', true);
     if (!lemondas && !j) return toast('Írd meg, mikor lenne jó helyette.', true);
     ok.disabled = true;
-    api(lemondas ? 'ora_lemondas' : 'ora_modositas', { ora_id: o.id, uzenet: u, javaslat: j }).then(function () {
-      zar(); toast(lemondas ? 'Az órát lemondtad – értesítést kaptam róla.' : 'Elküldve – hamarosan válaszolok.'); betolt();
+    api(lemondas ? 'ora_lemondas' : 'ora_modositas', { ora_id: o.id, uzenet: u, javaslat: j }).then(function (r) {
+      zar(); toast(lemondas ? (r && r.fizetos ? 'Az órát lemondtad – 24 órán belül, ezért díjköteles.' : 'Az órát lemondtad – értesítést kaptam róla.') : 'Elküldve – hamarosan válaszolok.'); betolt();
     }, function (er) { ok.disabled = false; toast(er.hiba, true); });
   };
 }
@@ -283,7 +291,7 @@ function oraSor(o, mult) {
     + (o.tema ? '<div>' + esc(o.tema) + '</div>' : '') + (o.uzenet && !mult ? '<div class="u">' + esc(o.uzenet) + '</div>' : '')
     + (!mult ? kerelemSzoveg(o) : '')
     + (o.kezelheto ? '<div class="acts">' + (o.kerelem && o.kerelem.statusz === 'uj' ? '' : '<button class="lnk" type="button" data-mod>Időpontmódosítás kérése</button>') + '<button class="lnk r" type="button" data-lem>Lemondás</button></div>' : '') + '</div>'
-    + (lem ? '<span class="tag">Elmarad</span>' : (o.link ? '<a class="mini" href="' + esc(o.link) + '" target="_blank" rel="noopener">Belépés</a>' : ''));
+    + (lem ? '<span class="tag">Elmarad' + (o.dijkoteles ? ' · díjköteles' : '') + '</span>' : (o.link ? '<a class="mini" href="' + esc(o.link) + '" target="_blank" rel="noopener">Belépés</a>' : ''));
   var bm = e.querySelector('[data-mod]'), bl = e.querySelector('[data-lem]');
   if (bm) bm.onclick = function () { kerelemAblak(o, false); };
   if (bl) bl.onclick = function () { kerelemAblak(o, true); };

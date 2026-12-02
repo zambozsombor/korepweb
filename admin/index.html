@@ -336,8 +336,9 @@ function frissit(lusta) {
     var oraTeendo = a.lezaratlan + a.hozzarendelendo.length + (a.kerelmek || []).length + (a.link_nelkul || []).length;
     jel('orak', 'Órák', oraTeendo);
     jel('feladatok', 'Feladatok', (a.beadott || []).length);
-    jel('jelentkezok', 'Jelentkezők', a.uj_jelentkezok ? a.uj_jelentkezok.csoport.length + a.uj_jelentkezok.egyeni.length : 0);
-    var ossz = oraTeendo + (a.beadott || []).length + (a.lejart || []).length + (a.uj_jelentkezok ? a.uj_jelentkezok.csoport.length + a.uj_jelentkezok.egyeni.length : 0);
+    var jelTeendo = (a.uj_jelentkezok ? a.uj_jelentkezok.csoport.length + a.uj_jelentkezok.egyeni.length : 0) + (a.foglalo_lezarando || []).length;
+    jel('jelentkezok', 'Jelentkezők', jelTeendo);
+    var ossz = oraTeendo + (a.beadott || []).length + (a.lejart || []).length + jelTeendo;
     jel('', 'Áttekintés', 0);
     document.title = (ossz ? '(' + ossz + ') ' : '') + 'Admin | papaimatek.hu';
     harang();
@@ -353,6 +354,7 @@ function ertesitesek(a) {
   uj.egyeni.forEach(function (x) { ert.push(['fizetesre_var', 'Új jelentkező (egyéni óra): <b>' + esc(x.nev) + '</b>', '#/jelentkezok']); });
   (a.lejart || []).forEach(function (k) { ert.push(['lemondott', 'Lejárt határidő, még nincs beadva: <b>' + esc((k.tanitvanyok && k.tanitvanyok.nev) || '') + '</b> – ' + esc(k.cim), '#/t/' + k.tanitvany_id, k.hatarido]); });
   (a.kerelmek || []).forEach(function (k) { var o = k.orak || {}; ert.push(['lemondott', (k.tipus === 'lemondas' ? 'Lemondta az órát: ' : 'Időpontmódosítást kér: ') + '<b>' + esc((k.tanitvanyok && k.tanitvanyok.nev) || '') + '</b> – ' + esc(datumIdo(k.eredeti_kezdes || o.kezdes)), '#/orak', k.created_at, k.tipus === 'lemondas' ? 'Lemondás' : 'Módosítás']); });
+  (a.foglalo_lezarando || []).forEach(function (x) { ert.push(['fizetesre_var', 'Első óra lezárása (foglaló): <b>' + esc(x.diak_nev || x.nev) + '</b> – megjelent?', '#/jelentkezok', x.elso_ora_kezdes, 'Foglaló']); });
   if ((a.link_nelkul || []).length) ert.push(['tervezett', '<b>' + a.link_nelkul.length + '</b> online óra a következő 3 napban még óralink nélkül', '#/orak']);
   if (a.lezaratlan) ert.push(['tervezett', '<b>' + a.lezaratlan + '</b> lezáratlan múltbeli óra (megtartva / lemondva?)', '#/orak']);
   if (a.hozzarendelendo.length) ert.push(['tervezett', '<b>' + a.hozzarendelendo.length + '</b> naptárból jött óra vár tanítványra', '#/orak']);
@@ -803,6 +805,42 @@ function vOrak() {
 }
 
 /* --- jelentkezők --- */
+var FOGL = { uj: 'Időpontra vár', megerositesre_var: 'Megerősítésre vár', vegleges: 'Foglaló befizetve', lejart: 'Lejárt a link', lezarva: 'Lezárva', visszautalva: 'Foglaló visszautalva', megtartva: 'Foglaló megtartva' };
+function foglalasCella(x) {
+  var st = x.statusz || 'regi';
+  if (st === 'regi') return '<span class="muted">régi űrlap</span>';
+  var lejart = st === 'megerositesre_var' && x.token_lejar && Date.parse(x.token_lejar) < Date.now();
+  var cimke = x.foglalo_statusz && x.foglalo_statusz !== 'fizetve' ? x.foglalo_statusz : (lejart ? 'lejart' : st);
+  var cls = { uj: 'fizetesre_var', megerositesre_var: 'tervezett', vegleges: 'fizetve', lejart: 'lemondott', visszautalva: 'kesz', megtartva: 'lemondott' }[cimke] || '';
+  var h = '<span class="chip ' + cls + '">' + esc(FOGL[cimke] || cimke) + '</span>';
+  if (x.elso_ora_kezdes) h += '<div style="margin-top:4px">' + datumIdo(x.elso_ora_kezdes) + ' · ' + (x.elso_ora_perc || 60) + ' p</div>';
+  if (st === 'megerositesre_var' && !lejart) h += '<div class="muted">link lejár: ' + datumIdo(x.token_lejar) + '</div>';
+  if (x.megerositve_at && !x.foglalo_statusz) h += '<div class="muted">elfogadta, fizetés folyamatban</div>';
+  if (!x.foglalo_statusz) h += '<div style="margin-top:6px"><button class="btn s p" data-idopont="' + x.id + '">' + (st === 'uj' ? 'Időpont kiküldése' : 'Új időpont / újraküldés') + '</button></div>';
+  if (x.foglalo_statusz === 'fizetve') h += '<div style="margin-top:6px"><button class="btn s p" data-lezar="' + x.id + '">Megjelent? – lezárás</button></div>';
+  return h;
+}
+function idopontAblak(x) {
+  var c = x.ki === 'szulo' || !x.nagykoru ? 'a szülőnek (' + (x.ki === 'szulo' ? x.email : x.szulo_email) + ')' : 'a diáknak (' + x.email + ')';
+  var mezok = [{ n: 'kezdes', l: 'Az első óra időpontja *', t: 'datetime' }, { n: 'perc', l: 'Időtartam (perc)', t: 'number' }, { n: 'meet_link', l: 'Óralink (online órához; a levélben és a diák felületén is látszik)', ph: 'https://meet.google.com/…', w: 1 }];
+  var ov = urlapAblak('Első óra – ' + (x.diak_nev || x.nev), mezok, { kezdes: x.elso_ora_kezdes, perc: x.elso_ora_perc || (String(x.osztaly) === '8' ? 60 : 45), meet_link: x.meet_link }, function (a) {
+    if (!a.kezdes) throw { hiba: 'Add meg az időpontot.' };
+    return api('jelentkezes_idopont', Object.assign(a, { id: x.id })).then(function (r) { toast('Kiküldve: ' + r.kuldve); vJelentkezok(); frissit(); });
+  });
+  ov.querySelector('.body').insertAdjacentHTML('beforeend', '<p class="sm muted" style="margin:12px 0 0">Mentéskor a megerősítő levél ' + esc(c) + ' megy ki, 24 órás linkkel: ÁSZF-elfogadás + ' + ft(2000) + ' foglaló. Fizetés után az adatlap, az óra és a naptárbejegyzés automatikusan elkészül.</p>');
+}
+function foglaloAblak(x) {
+  var ov = dialog('Első óra lezárása – ' + (x.diak_nev || x.nev), '<p class="sm" style="margin:0 0 10px">' + datumIdo(x.elso_ora_kezdes) + ' · foglaló: ' + ft(x.foglalo_osszeg) + '</p>'
+    + '<label class="f w">Mi történt?<select name="e"><option value="megjelent">Megjelent – a foglaló visszamegy</option><option value="lemondta_idoben">24 órán túl lemondta – a foglaló visszamegy</option><option value="nem_jelent_meg">Nem jelent meg – a foglaló marad</option><option value="lemondta_keson">24 órán belül mondta le – a foglaló marad</option></select></label>'
+    + '<label class="f w" style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:10px"><input type="checkbox" name="ert" checked style="width:auto">E-mail a fizetőnek az eredményről</label>',
+    [{ t: 'Mégsem', fn: function (o) { o.remove(); } }, { t: 'Lezárás', cls: 'p', fn: function (o, b) {
+      var e = o.querySelector('[name=e]').value;
+      if (!confirm(/megjelent|idoben/.test(e) ? 'A Stripe most visszautalja a foglalót. Mehet?' : 'A foglaló nálad marad, a fizető e-mailt kap róla. Mehet?')) return;
+      b.disabled = true;
+      api('foglalo_lezaras', { id: x.id, eredmeny: e, ertesit: o.querySelector('[name=ert]').checked }).then(function (r) { o.remove(); toast(r.visszautalva ? 'Foglaló visszautalva' : 'Lezárva'); vJelentkezok(); frissit(); }, function (er) { b.disabled = false; hibaKezel(er); });
+    } }]);
+  return ov;
+}
 function vJelentkezok() {
   $app.innerHTML = '<p class="muted">Betöltés…</p>';
   api('jelentkezok').then(function (j) {
@@ -817,16 +855,21 @@ function vJelentkezok() {
         var sz = [x.szamla_nev, [x.szamla_irsz, x.szamla_varos].filter(Boolean).join(' '), x.szamla_cim].filter(Boolean).join('\n');
         return '<tr><td class="sm">' + datumIdo(mikor(x)) + '</td><td><b>' + esc(x.diak_nev) + '</b><div class="sm muted">' + esc(x.diak_email || '') + '</div></td><td>' + esc(x.szulo_nev || '') + '<div class="sm muted">' + esc(x.email || '') + '<br>' + esc(x.telefon || '') + '</div></td><td>' + (sz ? '<div class="billblock copy sm" onclick="__copy(this.innerText)">' + esc(sz) + '</div>' : '<span class="muted">–</span>') + '</td><td>' + chip(x.statusz) + (x.osszeg ? '<div class="sm muted">' + ft(x.osszeg) + '</div>' : '') + '</td><td>' + (t ? '<a class="btn s" href="#/t/' + t.id + '">Adatlap</a>' : '<button class="btn s p" data-cs="' + x.id + '">Felvétel</button>') + '</td><td><button class="btn s d" data-torol="csoport:' + x.id + '">Törlés</button></td></tr>';
       }).join('') : '<tr><td colspan="7"><div class="empty" style="border:0">Még nincs jelentkezés.</div></td></tr>') + '</table></div>'
-      + '<h2 class="t">Egyéni órára jelentkezők <span class="muted sm">(weboldali űrlap)</span></h2>'
-      + '<div class="tbw"><table class="tb"><tr><th>Mikor</th><th>Név</th><th>Kapcsolat</th><th>Osztály</th><th>Helyszín</th><th>Időpontok</th><th></th><th></th></tr>'
+      + '<h2 class="t">Egyéni órára jelentkezők <span class="muted sm">(weboldali űrlap · foglaló: ' + ft(j.foglalo_ft || 2000) + ')</span></h2>'
+      + '<div class="tbw"><table class="tb"><tr><th>Mikor</th><th>Diák</th><th>Kapcsolat</th><th>Hely, időpontok</th><th>Számlázás</th><th>Első óra / foglaló</th><th></th><th></th></tr>'
       + (j.egyeni.length ? j.egyeni.map(function (x) {
-        var t = emailek[(x.email || '').toLowerCase()];
+        var t = x.tanitvany_id ? { id: x.tanitvany_id } : emailek[(x.email || '').toLowerCase()];
         var idok = Array.isArray(x.idopontok) ? x.idopontok.map(function (i) { return typeof i === 'string' ? i : [i.nap, i.tol, i.ig].filter(Boolean).join(' '); }).join(', ') : (typeof x.idopontok === 'object' && x.idopontok ? JSON.stringify(x.idopontok) : (x.idopontok || ''));
-        return '<tr><td class="sm">' + datumIdo(mikor(x)) + '</td><td><b>' + esc(x.nev) + '</b><div class="sm muted">' + (x.ki === 'szulo' ? 'szülő jelentkezett' : 'diák jelentkezett') + '</div></td><td class="sm">' + esc(x.email || '') + '<br>' + esc(x.telefon || '') + '</td><td>' + esc(x.osztaly || '') + '.</td><td class="sm">' + esc(x.helyszin || '') + '</td><td class="sm">' + esc(idok) + '</td><td>' + (t ? '<a class="btn s" href="#/t/' + t.id + '">Adatlap</a>' : '<button class="btn s p" data-egy="' + x.id + '">Felvétel</button>') + '</td><td><button class="btn s d" data-torol="egyeni:' + x.id + '">Törlés</button></td></tr>';
+        var diak = x.diak_nev || (x.ki === 'diak' ? x.nev : '');
+        var kap = esc(x.nev) + ' <span class="muted">(' + (x.ki === 'szulo' ? 'szülő' : 'diák') + ')</span><br>' + esc(x.email || '') + '<br>' + esc(x.telefon || '')
+          + (x.ki === 'diak' && !x.nagykoru && x.szulo_email ? '<div style="margin-top:4px">Szülő: ' + esc(x.szulo_nev || '') + '<br>' + esc(x.szulo_email) + '</div>' : '')
+          + (x.ki === 'diak' && x.nagykoru ? '<div class="muted">nagykorú</div>' : '');
+        var sz = [x.szamla_nev, [x.szamla_irsz, x.szamla_varos].filter(Boolean).join(' '), x.szamla_cim].filter(Boolean).join('\n');
+        return '<tr><td class="sm">' + datumIdo(mikor(x)) + '</td><td><b>' + esc(diak || '–') + '</b><div class="sm muted">' + esc(x.osztaly || '') + '. osztály</div></td><td class="sm">' + kap + '</td><td class="sm">' + esc(x.helyszin || '') + '<br>' + esc(idok) + '</td><td>' + (sz ? '<div class="billblock copy sm" onclick="__copy(this.innerText)">' + esc(sz) + '</div>' : '<span class="muted">–</span>') + '</td><td class="sm">' + foglalasCella(x) + '</td><td>' + (t ? '<a class="btn s" href="#/t/' + t.id + '">Adatlap</a>' : (!x.statusz || x.statusz === 'regi' ? '<button class="btn s p" data-egy="' + x.id + '">Felvétel</button>' : '')) + '</td><td><button class="btn s d" data-torol="egyeni:' + x.id + '">Törlés</button></td></tr>';
       }).join('') : '<tr><td colspan="8"><div class="empty" style="border:0">Még nincs jelentkezés.</div></td></tr>') + '</table></div>';
     var uj = ST.att && ST.att.uj_jelentkezok ? { cs: ST.att.uj_jelentkezok.csoport.map(function (x) { return x.id; }), egy: ST.att.uj_jelentkezok.egyeni.map(function (x) { return x.id; }) } : { cs: [], egy: [] };
     $app.querySelectorAll('[data-cs]').forEach(function (b) { if (uj.cs.indexOf(Number(b.dataset.cs)) >= 0) b.closest('tr').querySelector('td').insertAdjacentHTML('afterbegin', '<span class="chip lemondott" style="margin-bottom:4px">ÚJ</span><br>'); });
-    $app.querySelectorAll('[data-egy]').forEach(function (b) { if (uj.egy.indexOf(Number(b.dataset.egy)) >= 0) b.closest('tr').querySelector('td').insertAdjacentHTML('afterbegin', '<span class="chip lemondott" style="margin-bottom:4px">ÚJ</span><br>'); });
+    $app.querySelectorAll('[data-torol^="egyeni:"]').forEach(function (b) { if (uj.egy.indexOf(Number(b.dataset.torol.split(':')[1])) >= 0) b.closest('tr').querySelector('td').insertAdjacentHTML('afterbegin', '<span class="chip lemondott" style="margin-bottom:4px">ÚJ</span><br>'); });
     if (uj.cs.length || uj.egy.length) api('jelentkezok_latta').then(function () { return frissit(); }).catch(function () {});
     $app.querySelectorAll('[data-torol]').forEach(function (b) {
       b.onclick = function () {
@@ -845,6 +888,14 @@ function vJelentkezok() {
     $app.querySelectorAll('[data-cs]').forEach(function (b) {
       var x = j.csoport.filter(function (y) { return String(y.id) === b.dataset.cs; })[0];
       b.onclick = function () { ujTanitvany({ nev: x.diak_nev, evfolyam: '8.', diak_email: x.diak_email, szulo_nev: x.szulo_nev, szulo_email: x.email, szulo_telefon: x.telefon, szamla_nev: x.szamla_nev, szamla_irsz: x.szamla_irsz, szamla_varos: x.szamla_varos, szamla_cim: x.szamla_cim, helyszin: 'online', csoport_jelentkezes_id: x.id, megjegyzes: '8 hét – 8 felvételi feladatsor (' + (STATUSZ[x.statusz] || x.statusz) + ')' + (x.megjegyzes ? '\n' + x.megjegyzes : '') }); };
+    });
+    $app.querySelectorAll('[data-idopont]').forEach(function (b) {
+      var x = j.egyeni.filter(function (y) { return String(y.id) === b.dataset.idopont; })[0];
+      b.onclick = function () { idopontAblak(x); };
+    });
+    $app.querySelectorAll('[data-lezar]').forEach(function (b) {
+      var x = j.egyeni.filter(function (y) { return String(y.id) === b.dataset.lezar; })[0];
+      b.onclick = function () { foglaloAblak(x); };
     });
     $app.querySelectorAll('[data-egy]').forEach(function (b) {
       var x = j.egyeni.filter(function (y) { return String(y.id) === b.dataset.egy; })[0];

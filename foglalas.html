@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Első óra megerősítése | papaimatek.hu</title>
+<meta name="theme-color" content="#F6F5EF">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<!--
+  Az első óra megerősítése és a foglaló befizetése (a levélben kapott link: /foglalas.html#t=...).
+  Betöltéskor csak lekérdezés történik (GET): a levelezők linkellenőrzése nem erősít meg semmit.
+  A token a címsor #-része, betöltés után azonnal eltűnik a címsorból. Nincs rajta analitika.
+-->
+<link rel="stylesheet" href="/pm.css?v=20261027s">
+<style>
+.card{max-width:520px;width:100%;background:var(--paper);border:1px solid #DCE0DA;
+        border-radius:24px;padding:32px 26px;box-shadow:0 24px 60px rgba(29,39,51,0.14);}
+.center{text-align:center;}
+.badge{width:72px;height:72px;margin:0 auto 18px;border-radius:50%;display:flex;align-items:center;
+         justify-content:center;font-size:34px;font-weight:800;font-family:'Alegreya Sans',sans-serif;}
+.b-ok{background:var(--patina-soft);color:#164F47;}
+.b-err{background:var(--patina);color:#fff;}
+.b-ask{background:var(--patina);color:#fff;}
+p{margin:0 0 12px;font-size:16px;line-height:1.6;color:var(--ink);}
+.dim{color:var(--muted);font-size:14.5px;}
+.who{background:var(--paper);border:1px solid #DCE0DA;border-radius:14px;padding:14px 16px;margin:16px 0;}
+.who b{color:var(--patina);}
+ul{margin:6px 0 14px;padding-left:20px;font-size:15.5px;line-height:1.6;}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5;margin:16px 0;cursor:pointer;}
+.check input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:var(--patina);}
+button{width:100%;font-family:'Alegreya Sans',sans-serif;font-weight:700;font-size:18.5px;border:none;border-radius:999px;
+         padding:14px 18px;cursor:pointer;background:var(--patina);color:#fff;}
+button:disabled{opacity:.5;cursor:not-allowed;}
+.brand{margin-top:22px;text-align:center;font-family:'Alegreya Sans',sans-serif;font-weight:700;color:var(--muted);font-size:15px;}
+.brand span{color:var(--patina);}
+html,body{min-height:100%}
+body{display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.card{border-radius:20px!important;box-shadow:var(--shadow-lg)!important}
+h1{font-size:28px;margin:0 0 12px}
+button{border-radius:10px!important;color:#fff!important}
+.who b{color:var(--patina)}
+
+.rows{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15.5px}
+.rows span{color:var(--muted)}
+.rule{background:#FBEDE9;border:1px solid #E3B9AE;color:#7E2E1F;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5;margin:14px 0}
+.check a{color:var(--patina);font-weight:700}
+#err{color:#B4432F;font-weight:700}
+</style>
+</head>
+<body>
+<main class="card">
+  <section id="vLoad" class="center"><p class="dim">Egy pillanat, ellenőrzöm a linket…</p></section>
+
+  <section id="vAsk" hidden>
+    <div class="badge b-ask" aria-hidden="true">✓</div>
+    <h1 class="center">Az első óra megerősítése</h1>
+    <p>Kedves <b id="nev"></b>! Kérem, nézze át az adatokat, fogadja el a feltételeket, és fizesse be a foglalót.</p>
+    <div class="who rows">
+      <span>Diák</span><b id="diak"></b>
+      <span>Időpont</span><b id="ido"></b>
+      <span>Helyszín</span><b id="hely"></b>
+      <span>Foglaló</span><b id="fog"></b>
+    </div>
+    <ul>
+      <li>Az első óra <b>ingyenes</b>. A foglalót <b>az óra után visszautalom</b>, ha a diák megjelenik.</li>
+      <li>Meg nem jelenés vagy 24 órán belüli lemondás esetén a foglaló nem jár vissza.</li>
+    </ul>
+    <div class="rule"><b>24 órás lemondási szabály:</b> minden óra legkésőbb 24 órával a kezdése előtt mondható le díjmentesen (ennél az óránál: <b id="hatar"></b>-ig). A később lemondott vagy elmulasztott óra díját ki kell fizetni.</div>
+    <label class="check"><input type="checkbox" id="c1"><span id="c1t"></span></label>
+    <label class="check"><input type="checkbox" id="c2"><span>Kérem, hogy az óra a 14 napos elállási határidő letelte előtt megtörténjen. Tudomásul veszem, hogy a megtartott óra után arra az órára az elállási jog megszűnik.</span></label>
+    <button type="button" id="btn" disabled>Elfogadom, és befizetem a foglalót</button>
+    <p class="dim center" style="margin-top:10px">Bankkártyás fizetés a Stripe biztonságos oldalán.</p>
+    <p class="center" id="err" hidden></p>
+    <p class="dim center">A link érvényes: <span id="lejar"></span>-ig</p>
+  </section>
+
+  <section id="vMsg" class="center" hidden>
+    <div class="badge" id="mBadge" aria-hidden="true"></div>
+    <h1 id="mCim"></h1>
+    <p id="mSz"></p>
+    <p class="dim">Kérdés esetén: <a href="tel:+36302165768">+36 30 216 5768</a> · <a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a></p>
+  </section>
+
+  <div class="brand">Zámbó Zsombor · papaimatek<span>.hu</span></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function show(id) { ['vLoad', 'vAsk', 'vMsg'].forEach(function (v) { $(v).hidden = v !== id; }); }
+  function uzenet(ok, cim, sz) {
+    $('mBadge').className = 'badge ' + (ok ? 'b-ok' : 'b-err'); $('mBadge').textContent = ok ? '✓' : '!';
+    $('mCim').textContent = cim; $('mSz').textContent = sz; show('vMsg');
+  }
+  var fmt = function (x) { return new Date(x).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' }); };
+  var q = new URLSearchParams(location.search);
+  if (q.get('fizetes') === 'sikeres') return uzenet(true, 'Köszönöm, a foglalás végleges!', 'A foglaló megérkezett. Pár percen belül e-mailben küldöm a visszaigazolást a naptárfájllal. Találkozunk az órán!');
+  if (q.get('fizetes') === 'megszakitva') return uzenet(false, 'A fizetés megszakadt', 'Nem történt terhelés. A levélben kapott linkkel újra megpróbálhatja, amíg a link érvényes.');
+
+  var m = /(?:^#|&)t=([A-Za-z0-9_-]+)/.exec(location.hash || '');
+  var token = m ? m[1] : '';
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  if (!token) return uzenet(false, 'Hiányzó vagy hibás link', 'Kérem, nyissa meg újra a levélben kapott linket.');
+
+  var HIBA = {
+    kesz: ['Ez a foglalás már végleges', 'A foglaló befizetése megtörtént, a visszaigazolást e-mailben küldtem.'],
+    lejart: ['A link lejárt', 'Az időpontot felszabadítottam. Ha továbbra is szeretne órát, jelezzen, és új időpontot küldök.'],
+    lezart: ['Ez a link már nem érvényes', 'Ha kérdése van, keressen bátran.'],
+    ervenytelen: ['Ez a link nem érvényes', 'Kérem, nyissa meg újra a levélben kapott linket.']
+  };
+  function allapotHiba(a) { var h = HIBA[a] || HIBA.ervenytelen; uzenet(a === 'kesz', h[0], h[1]); }
+
+  fetch('/api/foglalas?t=' + encodeURIComponent(token))
+    .then(function (r) { return r.json().catch(function () { return {}; }); })
+    .then(function (j) {
+      var d = j && j.adat;
+      if (!d) return allapotHiba((j && j.allapot) || 'ervenytelen');
+      if (d.allapot !== 'nyitott') return allapotHiba(d.allapot);
+      $('nev').textContent = d.cimzett || '';
+      $('diak').textContent = d.diak + (d.osztaly ? ' (' + d.osztaly + '. osztály)' : '');
+      $('ido').textContent = fmt(d.kezdes) + ', ' + d.perc + ' perc';
+      $('hely').textContent = d.helyszin || '–';
+      $('fog').textContent = Number(d.foglalo).toLocaleString('hu-HU') + ' Ft (visszajár)';
+      $('hatar').textContent = fmt(d.lemondasi_hatar);
+      $('lejar').textContent = fmt(d.lejar);
+      $('c1t').innerHTML = (d.szulo ? 'A diák szülője / törvényes képviselője vagyok, és a nevében elfogadom' : 'Elfogadom') + ' az <a href="/aszf-orak.html" target="_blank" rel="noopener">egyéni órák ÁSZF-jét</a>, köztük a 24 órás lemondási szabályt és a foglaló feltételeit.';
+      show('vAsk');
+    })
+    .catch(function () { uzenet(false, 'Hiba történt', 'Nem sikerült kapcsolódni. Próbálja újra pár perc múlva.'); });
+
+  var c1 = $('c1'), c2 = $('c2'), btn = $('btn');
+  var upd = function () { btn.disabled = !(c1.checked && c2.checked); };
+  c1.addEventListener('change', upd); c2.addEventListener('change', upd);
+  btn.addEventListener('click', function () {
+    btn.disabled = true; btn.textContent = 'Fizetőoldal megnyitása…'; $('err').hidden = true;
+    fetch('/api/foglalas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token, aszf: c1.checked, elallas: c2.checked }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (j) {
+        if (j && j.ok && j.url) { location.href = j.url; return; }
+        if (j && j.allapot && j.allapot !== 'nyitott') return allapotHiba(j.allapot);
+        throw new Error((j && j.hiba) || 'Hiba');
+      })
+      .catch(function (e) {
+        btn.disabled = false; btn.textContent = 'Elfogadom, és befizetem a foglalót';
+        $('err').textContent = e.message && e.message !== 'Hiba' ? e.message : 'Nem sikerült megnyitni a fizetőoldalt. Próbálja újra.'; $('err').hidden = false;
+      });
+  });
+})();
+</script>
+</body>
+</html>

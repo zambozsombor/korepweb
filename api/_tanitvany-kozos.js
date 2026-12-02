@@ -147,14 +147,15 @@ async function ertesitAdminOra(t, ora, tipus, uzenet, javaslat) {
   const mikor = new Date(ora.kezdes).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' });
   const lem = tipus === 'lemondas';
   const html = sablon({
-    elonezet: `${t.nev} ${lem ? 'lemondta' : 'módosítást kér'}: ${mikor}`,
+    elonezet: `${t.nev} ${lem ? 'lemondta' : 'módosítást kér'}: ${mikor}${lem && ora.kesoi_lemondas ? ' (24 órán belül)' : ''}`,
     felirat: lem ? 'ÓRALEMONDÁS' : 'IDŐPONTMÓDOSÍTÁS',
     cim: lem ? `${t.nev} lemondta az órát` : `${t.nev} időpontmódosítást kér`,
     belso: p(`<b>Óra:</b> ${K.esc(mikor)}`) + (javaslat ? doboz(`<b>Javasolt időpont:</b><br>${K.esc(javaslat).replace(/\n/g, '<br>')}`, '#C9A227') : '') + (uzenet ? doboz(`<b>Üzenet:</b><br>${K.esc(uzenet).replace(/\n/g, '<br>')}`) : '')
-      + p(lem ? 'Az óra az adminban automatikusan „lemondott” lett (díjmentes), és kikerült a naptárból. Ha mégis fizetős, jelöld az óránál.' : 'Az óra időpontját az adminban módosíthatod – a kérés ezzel automatikusan lezárul.'),
+      + (lem && ora.kesoi_lemondas ? doboz(ora.fizetos ? `<b>24 órán belüli lemondás – díjköteles</b> (${Number(ora.ar || 0).toLocaleString('hu-HU')} Ft). A díj a tanítvány egyenlegén szerepel; ha elengeded, az óránál vedd ki a „fizetős” jelölést.` : '<b>24 órán belüli lemondás</b> – most még díjmentes (a szabály hatálybalépése előtt, vagy ingyenes óra).', '#C8432F') : '')
+      + p(lem ? (ora.fizetos ? 'Az óra az adminban „lemondott, fizetős” lett, és kikerült a naptárból.' : 'Az óra az adminban automatikusan „lemondott” lett (díjmentes), és kikerült a naptárból. Ha mégis fizetős, jelöld az óránál.') : 'Az óra időpontját az adminban módosíthatod – a kérés ezzel automatikusan lezárul.'),
     gombUrl: `${ALAP_URL}/admin/#/orak`, gombSzoveg: 'Megnyitás az adminban', labjegyzet: 'Automatikus értesítő a papaimatek.hu admin felületéről.',
   });
-  await K.level({ from: K.FELADO(), to: [K.CIMZETT()], subject: `${lem ? 'Óralemondás' : 'Időpontmódosítás'}: ${t.nev} – ${mikor}`, html });
+  await K.level({ from: K.FELADO(), to: [K.CIMZETT()], subject: `${lem ? 'Óralemondás' : 'Időpontmódosítás'}${lem && ora.kesoi_lemondas ? ' (24 órán belül)' : ''}: ${t.nev} – ${mikor}`, html });
 }
 
 // válasz a diák időpontmódosítás-kérésére

@@ -1,6 +1,7 @@
 /*
  * POST /api/stripe-webhook – a Stripe értesítései a fizetés eredményéről
  * Stripe → Developers → Webhooks → végpont: https://www.papaimatek.hu/api/stripe-webhook
+ * Két program: a „8 hét” csoportos felkészítő és az egyéni órák első órájának foglalója (metadata.program).
  * Események: checkout.session.completed, checkout.session.async_payment_succeeded,
  *   checkout.session.async_payment_failed, checkout.session.expired
  *
@@ -11,6 +12,7 @@
  */
 const crypto = require('crypto');
 const K = require('./_8het-kozos');
+const F = require('./_foglalas-kozos');
 
 /* nyers kérés-törzs (az aláírás-ellenőrzéshez); ha a futtatókörnyezet már beolvasta, null */
 function nyersTorzs(req) {
@@ -112,6 +114,16 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ ok: true, figyelmen_kivul: true });
   }
   const sess = ev.data && ev.data.object;
+  // egyéni órák: az első óra foglalója
+  if (sess && sess.object === 'checkout.session' && sess.metadata && sess.metadata.program === F.PROGRAM) {
+    try {
+      if ((ev.type === 'checkout.session.completed' && sess.payment_status === 'paid') || ev.type === 'checkout.session.async_payment_succeeded') await F.foglaloFizetve(sess);
+    } catch (e) {
+      console.error('[stripe-webhook] foglaló', e.message);
+      return res.status(500).json({ ok: false });
+    }
+    return res.status(200).json({ ok: true });
+  }
   if (!sess || sess.object !== 'checkout.session' || !sess.metadata || sess.metadata.program !== K.PROGRAM) return res.status(200).json({ ok: true });
 
   try {

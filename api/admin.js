@@ -3,6 +3,7 @@
 const K = require('./_8het-kozos.js');
 const T = require('./_tanitvany-kozos.js');
 const G = require('./_gcal.js');
+const F = require('./_foglalas-kozos.js');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://duiskdduecldmkuylckb.supabase.co';
 const ALAP_URL = 'https://www.papaimatek.hu';
 
@@ -111,6 +112,8 @@ const M = {
       puha('jelentkezesek?select=id,nev&order=id.desc&limit=200'),
       puha('ora_kerelmek?statusz=eq.uj&select=*,orak(*),tanitvanyok(nev)&order=created_at'),
     ]);
+    // első órák, amelyek már elmúltak, de a foglalót még nem zártad le
+    const foglaloLezarando = await puha(`jelentkezesek?foglalo_statusz=eq.fizetve&elso_ora_kezdes=lt.${enc(new Date(Date.now() - 1800e3).toISOString())}&select=id,nev,diak_nev,elso_ora_kezdes&order=elso_ora_kezdes`);
     const lat = (latott[0] && latott[0].ertek) || { cs: 0, egy: 0 };
     const ujCs = csMax.filter((x) => x.teszt !== true && x.id > (lat.cs || 0));
     const ujEgy = egyMax.filter((x) => x.id > (lat.egy || 0));
@@ -122,7 +125,7 @@ const M = {
       tanitvanyok: tan.map((t) => Object.assign({}, t, { _e: e[t.id] || { dij: 0, fizetve: 0, egyenleg: 0, orak_szama: 0, megtartott: 0 } })),
       kovetkezo_orak: orak.filter((o) => o.statusz === 'tervezett' && Date.parse(o.kezdes) >= most - 3600e3 && Date.parse(o.kezdes) <= het),
       hozzarendelendo: orak.filter((o) => !o.tanitvany_id),
-      beadott, lejart, uj_jelentkezok: { csoport: ujCs, egyeni: ujEgy }, kerelmek,
+      beadott, lejart, uj_jelentkezok: { csoport: ujCs, egyeni: ujEgy }, kerelmek, foglalo_lezarando: foglaloLezarando,
       // online óra a következő 3 napban, amihez még nincs link
       link_nelkul: orak.filter((o) => o.statusz === 'tervezett' && !o.meet_link && o.tanitvany_id && Date.parse(o.kezdes) > most && Date.parse(o.kezdes) < most + 3 * 864e5
         && (tan.find((t) => t.id === o.tanitvany_id) || {}).helyszin === 'online'),
@@ -327,7 +330,8 @@ const M = {
       puha('jelentkezesek?select=*&order=id.desc'),
       sb('tanitvanyok?select=id,nev,csoport_jelentkezes_id,diak_email,szulo_email'),
     ]);
-    return { csoport: cs, egyeni: egy, tanitvanyok: tan };
+    egy.forEach((x) => { delete x.token_hash; });
+    return { csoport: cs, egyeni: egy, tanitvanyok: tan, foglalo_ft: F.FOGLALO_FT };
   },
 
   // minden eddigi weboldali jelentkezőt felvesz tanítványnak (a teszt-jelentkezéseket és a már felvetteket kihagyja)
@@ -383,6 +387,73 @@ const M = {
     sorok.forEach((r) => { if (!r.statusz) r.statusz = 'aktiv'; });
     if (sorok.length) await sb('tanitvanyok', { method: 'POST', body: JSON.stringify(sorok) });
     return { felveve: uj.length, osszes_8het: cs.length, osszes_egyeni: egy.length, teszt: tesztDb, mar_felvett: marVolt };
+  },
+
+  // egyéni jelentkezés: az első óra időpontjának kiküldése megerősítésre (szülőnek / nagykorú diáknak), 24 órás linkkel
+  async jelentkezes_idopont(b) {
+    const id = egesz(b.id); if (!id) throw hiba('Hiányzó azonosító.');
+    const j = (await sb(`jelentkezesek?id=eq.${id}&select=*`))[0];
+    if (!j) throw hiba('Nincs ilyen jelentkezés.');
+    if (j.foglalo_statusz) throw hiba('Ez a foglalás már végleges. Az időpontot az Órák között módosíthatod.');
+    const kezdes = b.kezdes ? new Date(b.kezdes) : null;
+    if (!kezdes || isNaN(kezdes)) throw hiba('Add meg az időpontot.');
+    if (kezdes.getTime() < Date.now() + 2 * 3600e3) throw hiba('Az első óra legalább 2 órával későbbi legyen.');
+    const perc = egesz(b.perc) || 60;
+    const meet = szoveg(b.meet_link, 300);
+    if (meet && !/^https:\/\/\S+$/i.test(meet)) throw hiba('Az óralink https://-sel kezdődjön.');
+    const c = F.cimzett(j);
+    if (!c.email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) throw hiba('Ennél a jelentkezésnél nincs érvényes (szülői) e-mail-cím.');
+    const token = F.ujToken();
+    // a link 24 óráig él, de legkésőbb 1 órával az óra előtt lejár
+    const lejar = new Date(Math.min(Date.now() + F.MEGEROSITES_ORA * 3600e3, kezdes.getTime() - 3600e3)).toISOString();
+    const u = (await sb(`jelentkezesek?id=eq.${id}&foglalo_statusz=is.null`, { method: 'PATCH', body: JSON.stringify({
+      statusz: 'megerositesre_var', elso_ora_kezdes: kezdes.toISOString(), elso_ora_perc: perc, meet_link: meet,
+      token_hash: F.tokenHash(token), token_lejar: lejar,
+    }) }))[0];
+    if (!u) throw hiba('Ez a foglalás közben véglegessé vált.');
+    const cim = await F.megerositoLevel(u, token);
+    return { kuldve: cim, lejar };
+  },
+
+  // az első óra után: a foglaló visszautalása vagy megtartása + az óra státusza
+  async foglalo_lezaras(b) {
+    const id = egesz(b.id); if (!id) throw hiba('Hiányzó azonosító.');
+    const EREDMENY = {
+      megjelent: { vissza: true, ora: 'megtartott' },
+      lemondta_idoben: { vissza: true, ora: 'lemondott', kesoi: false },
+      nem_jelent_meg: { vissza: false, ora: 'elmaradt' },
+      lemondta_keson: { vissza: false, ora: 'lemondott', kesoi: true },
+    };
+    const e = EREDMENY[b.eredmeny]; if (!e) throw hiba('Ismeretlen eredmény.');
+    const j = (await sb(`jelentkezesek?id=eq.${id}&select=*`))[0];
+    if (!j) throw hiba('Nincs ilyen jelentkezés.');
+    if (j.foglalo_statusz !== 'fizetve') throw hiba('Ennél a jelentkezésnél nincs lezáratlan foglaló.');
+    let visszautalas = null;
+    if (e.vissza) {
+      if (!j.stripe_payment_intent) throw hiba('Hiányzik a Stripe-fizetés azonosítója – a visszautalást a Stripe felületén indítsd.');
+      try {
+        visszautalas = await K.stripe('refunds', { payment_intent: j.stripe_payment_intent, 'metadata[jelentkezes_id]': String(id), 'metadata[ok]': b.eredmeny });
+      } catch (x) {
+        if (/charge_already_refunded|already been refunded/i.test(x.message)) visszautalas = { id: 'mar_visszautalva' };
+        else throw hiba(`A Stripe nem fogadta el a visszautalást: ${x.message}. Ha jogosultsági hiba: a Stripe-kulcsnál engedélyezd a Refunds → Write jogot.`);
+      }
+    }
+    const most = new Date().toISOString();
+    const u = (await sb(`jelentkezesek?id=eq.${id}&foglalo_statusz=eq.fizetve`, { method: 'PATCH', body: JSON.stringify({
+      foglalo_statusz: e.vissza ? 'visszautalva' : 'megtartva', foglalo_lezarva_at: most, statusz: 'lezarva',
+    }) }))[0];
+    if (!u) throw hiba('Ezt a foglalót közben már lezártad.');
+    if (j.ora_id) {
+      const ora = { statusz: e.ora, fizetos: false, updated_at: most };
+      if (e.ora === 'lemondott') Object.assign(ora, { lemondva_at: most, kesoi_lemondas: !!e.kesoi });
+      await sb(`orak?id=eq.${j.ora_id}`, { method: 'PATCH', body: JSON.stringify(ora) });
+      await F.naptarSzinkron(j.ora_id).catch((x) => console.error('[admin] naptár', x.message));
+    }
+    let ertesites = null;
+    if (b.ertesit !== false) {
+      try { await F.foglaloLevel(u, e.vissza, b.eredmeny); ertesites = { kuldve: true }; } catch (x) { ertesites = { kuldve: false, ok: x.message.slice(0, 120) }; }
+    }
+    return { ok: true, visszautalva: !!visszautalas, ertesites };
   },
 
   async jelentkezok_latta() {
