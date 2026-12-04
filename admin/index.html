@@ -480,13 +480,20 @@ function vTanitvany(id) {
       + '<dt>Számlázás</dt><dd>' + (szamla ? '<div class="billblock copy" onclick="__copy(this.innerText)">' + esc(szamla) + '</div>' : '<span class="muted">–</span>') + '</dd>'
       + (t.megjegyzes ? '<dt>Megjegyzés</dt><dd style="white-space:pre-line">' + esc(t.megjegyzes) + '</dd>' : '') + '</dl></div>'
       + '<div class="card" id="fiok"></div></div>'
-      + '<h2 class="t">Órák</h2><div id="orak"></div>'
+      + '<div class="row" style="margin-top:26px"><h2 class="t" style="margin:0">Órák</h2><span class="sp"></span><button class="btn d s" id="orakTorol">Összes jövőbeli óra törlése</button></div><div id="orak"></div>'
       + '<h2 class="t">Befizetések</h2><div id="bef"></div>'
       + '<h2 class="t">Kiadott feladatok</h2><div id="kiad"></div>'
       + '<div style="margin-top:30px"><button class="btn d s" id="torol">Tanítvány törlése</button></div>';
 
     document.getElementById('szerk').onclick = function () { urlapAblak('Adatok szerkesztése', tanMezok(), t, function (a) { a.id = t.id; return api('tanitvany_mentes', a).then(ujra); }); };
     document.getElementById('ujora').onclick = function () { oraAblak({ kezdes: null }, t.id, ujra); };
+    document.getElementById('orakTorol').onclick = function (ev) {
+      var most = Date.now(), db = x.orak.filter(function (o) { return o.statusz === 'tervezett' && Date.parse(o.kezdes) >= most; }).length;
+      if (!db) return toast('Nincs jövőbeli tervezett órája.');
+      if (!confirm(t.nev + ': törlöd mind a(z) ' + db + ' jövőbeli, tervezett óráját (az ismétlődőket is)? A megtartott és múltbeli órák megmaradnak. Ez nem vonható vissza.')) return;
+      ev.target.disabled = true;
+      api('ora_torles_tanitvany', { tanitvany_id: t.id }).then(function (r) { toast('Törölve: ' + r.db + ' óra'); ujra(); }, function (er) { ev.target.disabled = false; hibaKezel(er); });
+    };
     document.getElementById('ujbef').onclick = function () {
       var javasolt = e.egyenleg < 0 ? -e.egyenleg : null;
       urlapAblak('Új befizetés – ' + t.nev, befMezok, { datum: new Date().toISOString().slice(0, 10), osszeg: javasolt, mod: 'keszpenz' }, function (a) { a.tanitvany_id = t.id; return api('befizetes_mentes', a).then(ujra); });

@@ -255,6 +255,15 @@ const M = {
     return Object.assign({}, k, { _ertesites: ertesites });
   },
 
+  // egy tanítvány összes jövőbeli, még tervezett órájának törlése (a megtartott / múltbeli órák a számlázás miatt maradnak)
+  async ora_torles_tanitvany(b) {
+    const id = uuid(b.tanitvany_id); if (!id) throw hiba('Hiányzó azonosító.');
+    const felt = `orak?tanitvany_id=eq.${id}&statusz=eq.tervezett&kezdes=gte.${enc(new Date().toISOString())}`;
+    await naptarbolTorol(`${felt}&naptar_id=not.is.null&select=naptar_id`);
+    const torolt = await sb(felt, { method: 'DELETE' });
+    return { ok: true, db: (torolt || []).length };
+  },
+
   async ora_egy(b) {
     const id = uuid(b.id); if (!id) throw hiba('Hiányzó azonosító.');
     const o = (await sb(`orak?id=eq.${id}&select=*,tanitvanyok(nev)`))[0];
