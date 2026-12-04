@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <!--
-  Az első óra megerősítése és a foglaló befizetése (a levélben kapott link: /foglalas.html#t=...).
+  A foglalás e-mailes megerősítése (a levélben kapott link: /foglalas.html#t=...). Foglaló nincs.
   Betöltéskor csak lekérdezés történik (GET): a levelezők linkellenőrzése nem erősít meg semmit.
   A token a címsor #-része, betöltés után azonnal eltűnik a címsorból. Nincs rajta analitika.
 -->
@@ -60,23 +60,18 @@ button{border-radius:10px!important;color:#fff!important}
 
   <section id="vAsk" hidden>
     <div class="badge b-ask" aria-hidden="true">✓</div>
-    <h1 class="center">Az első óra megerősítése</h1>
-    <p>Kedves <b id="nev"></b>! Kérem, nézze át az adatokat, fogadja el a feltételeket, és fizesse be a foglalót.</p>
+    <h1 class="center" id="aCim">A foglalás megerősítése</h1>
+    <p>Kedves <b id="nev"></b>! Kérem, nézze át az adatokat, és erősítse meg a foglalást.</p>
     <div class="who rows">
       <span>Diák</span><b id="diak"></b>
       <span>Időpont</span><b id="ido"></b>
       <span>Helyszín</span><b id="hely"></b>
-      <span>Foglaló</span><b id="fog"></b>
+      <span>Díj</span><b id="fog"></b>
     </div>
-    <ul>
-      <li>Az első óra <b>ingyenes</b>. A foglalót <b>az óra után visszautalom</b>, ha a diák megjelenik.</li>
-      <li>Meg nem jelenés vagy 24 órán belüli lemondás esetén a foglaló nem jár vissza.</li>
-    </ul>
     <div class="rule"><b>24 órás lemondási szabály:</b> minden óra legkésőbb 24 órával a kezdése előtt mondható le díjmentesen (ennél az óránál: <b id="hatar"></b>-ig). A később lemondott vagy elmulasztott óra díját ki kell fizetni.</div>
     <label class="check"><input type="checkbox" id="c1"><span id="c1t"></span></label>
     <label class="check"><input type="checkbox" id="c2"><span>Kérem, hogy az óra a 14 napos elállási határidő letelte előtt megtörténjen. Tudomásul veszem, hogy a megtartott óra után arra az órára az elállási jog megszűnik.</span></label>
-    <button type="button" id="btn" disabled>Elfogadom, és befizetem a foglalót</button>
-    <p class="dim center" style="margin-top:10px">Bankkártyás fizetés a Stripe biztonságos oldalán.</p>
+    <button type="button" id="btn" disabled>Megerősítem a foglalást</button>
     <p class="center" id="err" hidden></p>
     <p class="dim center">A link érvényes: <span id="lejar"></span>-ig</p>
   </section>
@@ -102,18 +97,15 @@ button{border-radius:10px!important;color:#fff!important}
   }
   var fmt = function (x) { return new Date(x).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' }); };
   var q = new URLSearchParams(location.search);
-  if (q.get('fizetes') === 'sikeres') return uzenet(true, 'Köszönöm, a foglalás végleges!', 'A foglaló megérkezett. Pár percen belül e-mailben küldöm a visszaigazolást a naptárfájllal. Találkozunk az órán!');
-  if (q.get('fizetes') === 'megszakitva') return uzenet(false, 'A fizetés megszakadt', 'Nem történt terhelés. A levélben kapott linkkel újra megpróbálhatja, amíg a link érvényes.');
 
   var m = /(?:^#|&)t=([A-Za-z0-9_-]+)/.exec(location.hash || '');
   var token = m ? m[1] : (/^[A-Za-z0-9_-]+$/.test(q.get('t') || '') ? q.get('t') : '');
-  var megszakitva = q.get('megszakitva') === '1';
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   if (!token) return uzenet(false, 'Hiányzó vagy hibás link', 'Kérem, nyissa meg újra a levélben kapott linket.');
 
   var HIBA = {
-    kesz: ['Ez a foglalás már végleges', 'A foglaló befizetése megtörtént, a visszaigazolást e-mailben küldtem.'],
-    lejart: ['A link lejárt', 'Az időpontot felszabadítottam. Ha továbbra is szeretne órát, jelezzen, és új időpontot küldök.'],
+    kesz: ['Ez a foglalás már végleges', 'A megerősítés megtörtént, a visszaigazolást e-mailben küldtem.'],
+    lejart: ['A link lejárt', 'Az időpontot felszabadítottam. Új időpontot a papaimatek.hu/jelentkezes.html oldalon foglalhat.'],
     lezart: ['Ez a link már nem érvényes', 'Ha kérdése van, keressen bátran.'],
     ervenytelen: ['Ez a link nem érvényes', 'Kérem, nyissa meg újra a levélben kapott linket.']
   };
@@ -129,11 +121,11 @@ button{border-radius:10px!important;color:#fff!important}
       $('diak').textContent = d.diak + (d.osztaly ? ' (' + d.osztaly + '. osztály)' : '');
       $('ido').textContent = fmt(d.kezdes) + ', ' + d.perc + ' perc';
       $('hely').textContent = d.helyszin || '–';
-      $('fog').textContent = Number(d.foglalo).toLocaleString('hu-HU') + ' Ft (visszajár)';
+      $('fog').textContent = d.visszatero ? 'a szokásos óradíj' : 'ingyenes első óra';
+      $('aCim').textContent = d.visszatero ? 'Az óra megerősítése' : 'Az első óra megerősítése';
       $('hatar').textContent = fmt(d.lemondasi_hatar);
       $('lejar').textContent = fmt(d.lejar);
-      $('c1t').innerHTML = (d.szulo ? 'A diák szülője / törvényes képviselője vagyok, és a nevében elfogadom' : 'Elfogadom') + ' az <a href="/aszf-orak.html" target="_blank" rel="noopener">egyéni órák ÁSZF-jét</a>, köztük a 24 órás lemondási szabályt és a foglaló feltételeit.';
-      if (megszakitva) { $('err').textContent = 'A fizetés megszakadt, nem történt terhelés. Az időpont még foglalva van – itt újra megpróbálhatja.'; $('err').hidden = false; }
+      $('c1t').innerHTML = (d.szulo ? 'A diák szülője / törvényes képviselője vagyok, és a nevében elfogadom' : 'Elfogadom') + ' az <a href="/aszf-orak.html" target="_blank" rel="noopener">egyéni órák ÁSZF-jét</a>, köztük a 24 órás lemondási szabályt.';
       show('vAsk');
     })
     .catch(function () { uzenet(false, 'Hiba történt', 'Nem sikerült kapcsolódni. Próbálja újra pár perc múlva.'); });
@@ -142,17 +134,17 @@ button{border-radius:10px!important;color:#fff!important}
   var upd = function () { btn.disabled = !(c1.checked && c2.checked); };
   c1.addEventListener('change', upd); c2.addEventListener('change', upd);
   btn.addEventListener('click', function () {
-    btn.disabled = true; btn.textContent = 'Fizetőoldal megnyitása…'; $('err').hidden = true;
+    btn.disabled = true; btn.textContent = 'Megerősítés…'; $('err').hidden = true;
     fetch('/api/foglalas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token, aszf: c1.checked, elallas: c2.checked }) })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (j) {
-        if (j && j.ok && j.url) { location.href = j.url; return; }
+        if (j && j.ok) return uzenet(true, 'Köszönöm, a foglalás végleges!', 'Pár percen belül e-mailben küldöm a visszaigazolást a naptárfájllal. Találkozunk az órán!');
         if (j && j.allapot && j.allapot !== 'nyitott') return allapotHiba(j.allapot);
         throw new Error((j && j.hiba) || 'Hiba');
       })
       .catch(function (e) {
-        btn.disabled = false; btn.textContent = 'Elfogadom, és befizetem a foglalót';
-        $('err').textContent = e.message && e.message !== 'Hiba' ? e.message : 'Nem sikerült megnyitni a fizetőoldalt. Próbálja újra.'; $('err').hidden = false;
+        btn.disabled = false; btn.textContent = 'Megerősítem a foglalást';
+        $('err').textContent = e.message && e.message !== 'Hiba' ? e.message : 'Nem sikerült rögzíteni a megerősítést. Próbálja újra.'; $('err').hidden = false;
       });
   });
 })();

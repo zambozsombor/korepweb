@@ -1,6 +1,6 @@
-/* Jelentkezés 4 lépésben (papaimatek.hu/jelentkezes.html): ki · adatok · hely és szabad időpont · számlázás + feltételek
+/* Jelentkezés (papaimatek.hu/jelentkezes.html): új vagy visszatérő + ki · adatok · hely és szabad időpont · (új jelentkezőnél) számlázás + feltételek
    A szabad időpontok: GET /api/foglalas?hely=…&osztaly=… ; a beküldés: POST /api/jelentkezes
-   Szülő / nagykorú diák → a válaszban kapott Stripe-oldalra megy (foglaló); 18 év alatti diák → a szülő kap e-mailt. */
+   Foglaló nincs: a megerősítő linket e-mailben kapja a szülő (18 év alatt) vagy a nagykorú diák. */
 (function () {
   var form = document.getElementById('jf');
   if (!form) return;
@@ -8,7 +8,7 @@
   var $all = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var steps = $all('.step', form), dots = $all('#steps li');
   var navRow = $('#navRow'), bBack = $('#bBack'), bNext = $('#bNext'), alertBox = $('#jfAlert');
-  var start = Date.now(), lepes = 1, ki = '';
+  var start = Date.now(), lepes = 1, ki = '', vissza = false;
   var SL = { kulcs: '', napok: [], nap: '', ido: '', perc: 0 };
 
   var SZOVEG = {
@@ -19,9 +19,11 @@
   var NAPROV = ['', 'Hétfő', 'Kedd', 'Szerda', 'Csüt.', 'Péntek', 'Szomb.', 'Vas.'];
   var HELYN = { online: 'online, Google Meeten', papa: 'személyesen, Pápán', ugod: 'személyesen, Ugodon' };
   var TZ = { timeZone: 'Europe/Budapest' };
+  var esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var ora = function (iso) { return new Date(iso).toLocaleTimeString('hu-HU', Object.assign({ hour: '2-digit', minute: '2-digit' }, TZ)); };
   var napSz = function (iso) { return new Date(iso).toLocaleDateString('hu-HU', Object.assign({ month: 'long', day: 'numeric', weekday: 'long' }, TZ)); };
-  var direkt = function () { return ki === 'szulo' || (ki === 'diak' && form.elements.nagykoru.checked); };
+  var sajat = function () { return ki === 'szulo' || (ki === 'diak' && form.elements.nagykoru.checked); };
+  var utolso = function () { return vissza ? 3 : 4; };
   var helyErtek = function () { return (form.querySelector('input[name=helyszin]:checked') || {}).value || ''; };
 
   function mutat(n) {
@@ -29,11 +31,8 @@
     steps.forEach(function (s) { s.hidden = Number(s.dataset.step) !== n; });
     dots.forEach(function (li, i) { li.classList.toggle('on', i + 1 === n); li.classList.toggle('done', i + 1 < n); li.toggleAttribute('aria-current', i + 1 === n); });
     navRow.hidden = n === 1;
-    bNext.textContent = n === 4 ? (direkt() ? 'Tovább a fizetéshez (2 000 Ft foglaló)' : 'Foglalás elküldése') : 'Tovább';
-    if (n === 4) {
-      $('#w_elallas').hidden = !direkt();
-      if (!mezo('szamla_nev')) form.elements.szamla_nev.value = direkt() ? mezo('nev') : mezo('szulo_nev');
-    }
+    bNext.textContent = n === utolso() ? 'Foglalás elküldése' : 'Tovább';
+    if (n === 4 && !mezo('szamla_nev')) form.elements.szamla_nev.value = sajat() ? mezo('nev') : mezo('szulo_nev');
     if (n === 3 && helyErtek()) betolt();
     alertBox.classList.remove('on');
     var top = $('#steps').getBoundingClientRect().top + window.scrollY - 90;
@@ -42,11 +41,21 @@
     if ((n === 2 || n === 4) && f) setTimeout(function () { f.focus({ preventScroll: true }); }, 50);
   }
 
-  /* 1. lépés: ki jelentkezik */
-  $all('.who button').forEach(function (b) {
+  /* 1. lépés: új vagy visszatérő, majd ki jelentkezik */
+  function tipus(v) {
+    vissza = v === 'vissza';
+    $all('.tipus button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.tipus === v)); });
+    $('#dot4').hidden = vissza;
+    $('#w_tel').hidden = vissza; $('#h_vissza').hidden = !vissza;
+    $('#s3cim').textContent = vissza ? 'Hol és mikor legyen az óra?' : 'Hol és mikor legyen az első óra?';
+    var w = $('#w_ki'), elso = w.hidden; w.hidden = false;
+    if (elso) setTimeout(function () { w.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 30);
+  }
+  $all('.tipus button').forEach(function (b) { b.addEventListener('click', function () { tipus(b.dataset.tipus); }); });
+  $all('.who button[data-ki]').forEach(function (b) {
     b.addEventListener('click', function () {
       ki = b.dataset.ki;
-      $all('.who button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      $all('.who button[data-ki]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
       var t = SZOVEG[ki];
       $('#s2cim').textContent = t.cim; $('#s2sub').textContent = t.sub;
       $('#l_nev').innerHTML = t.nev + REQ; $('#l_tel').innerHTML = t.tel + REQ; $('#l_email').innerHTML = t.email + REQ; $('#l_osztaly').innerHTML = t.osztaly + REQ;
@@ -119,8 +128,7 @@
     szamla_irsz: function (v) { return /^\d{4}$/.test(v); },
     szamla_varos: function (v) { return v.length >= 2; },
     szamla_cim: function (v) { return v.length >= 3; },
-    aszf: function () { return form.elements.aszf.checked; },
-    elallas: function () { return form.elements.elallas.checked; }
+    aszf: function () { return form.elements.aszf.checked; }
   };
   function mezo(name) { return String(form.elements[name].value || '').trim(); }
   function ellenoriz(fld) { var k = fld.dataset.req, good = SZABALY[k](mezo(k)); fld.classList.toggle('invalid', !good); return good; }
@@ -146,19 +154,20 @@
       if (!hely) { $('#hely').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       $('#idoErr').style.display = SL.ido ? 'none' : 'block';
       if (!SL.ido) return;
+      if (vissza) return kuld();
       mutat(4);
     }
   });
 
   function kuld() {
     var data = {
-      ki: ki, nev: mezo('nev'), telefon: mezo('telefon'), email: mezo('email'), osztaly: Number(mezo('osztaly')),
+      ki: ki, visszatero: vissza, nev: mezo('nev'), telefon: vissza ? '' : mezo('telefon'), email: mezo('email'), osztaly: Number(mezo('osztaly')),
       helyszin: helyErtek(), kezdes: SL.ido, weboldal: mezo('weboldal'), eltelt_ms: Date.now() - start,
       forras: document.referrer ? document.referrer.slice(0, 200) : '',
       diak_nev: ki === 'szulo' ? mezo('diak_nev') : '', nagykoru: ki === 'diak' && form.elements.nagykoru.checked,
       szulo_nev: mezo('szulo_nev'), szulo_email: mezo('szulo_email'),
-      szamla_nev: mezo('szamla_nev'), szamla_irsz: mezo('szamla_irsz'), szamla_varos: mezo('szamla_varos'), szamla_cim: mezo('szamla_cim'),
-      aszf: form.elements.aszf.checked, elallas: direkt() && form.elements.elallas.checked
+      szamla_nev: vissza ? '' : mezo('szamla_nev'), szamla_irsz: vissza ? '' : mezo('szamla_irsz'), szamla_varos: vissza ? '' : mezo('szamla_varos'), szamla_cim: vissza ? '' : mezo('szamla_cim'),
+      aszf: !vissza && form.elements.aszf.checked
     };
     var gombSz = bNext.textContent;
     bNext.disabled = true; bNext.textContent = 'Küldés…';
@@ -167,12 +176,14 @@
       .then(function (res) {
         if (res.j && res.j.foglalt) { var e = new Error(res.j.hiba); e.foglalt = true; throw e; }
         if (!res.ok || !res.j.ok) throw new Error(res.j.hiba || 'hiba');
-        try { if (window.gtag) gtag('event', 'generate_lead', { form: 'jelentkezes', ki: ki, osztaly: data.osztaly }); } catch (e) {}
-        if (res.j.url) { bNext.textContent = 'Fizetőoldal megnyitása…'; location.href = res.j.url; return; }
+        try { if (window.gtag) gtag('event', 'generate_lead', { form: 'jelentkezes', ki: ki, osztaly: data.osztaly, visszatero: vissza }); } catch (e) {}
         form.style.display = 'none';
         dots.forEach(function (li) { li.classList.remove('on'); li.classList.add('done'); });
-        $('#okIdo').innerHTML = 'Az első órád időpontját 24 órára lefoglaltam: <b>' + napSz(data.kezdes) + ', ' + ora(data.kezdes) + '</b> (' + HELYN[data.helyszin] + ').';
-        $('#okMeg').textContent = 'A foglalást a szüleid erősítik meg: ' + data.szulo_email + ' címre most küldtem egy e-mailt. Ha 24 órán belül megerősítik és befizetik a 2 000 Ft-os, visszajáró foglalót, az óra végleges.';
+        var cim = res.j.cimzett || data.email;
+        $('#okIdo').innerHTML = (ki === 'szulo' ? 'Az óra' : (vissza ? 'Az órád' : 'Az első órád')) + ' időpontját 24 órára lefoglaltam: <b>' + napSz(data.kezdes) + ', ' + ora(data.kezdes) + '</b> (' + HELYN[data.helyszin] + ').';
+        $('#okMeg').innerHTML = ki === 'diak' && !data.nagykoru
+          ? 'A foglalást a szüleid erősítik meg: a(z) <b>' + esc(cim) + '</b> címre most küldtem egy e-mailt. Ha 24 órán belül megerősítik, az óra végleges.'
+          : 'Most küldtem egy megerősítő e-mailt a(z) <b>' + esc(cim) + '</b> címre. ' + (ki === 'szulo' ? 'Kérem, 24 órán belül kattintson a benne lévő gombra, és az óra végleges. Ha nem találja, nézze meg a Spam / Promóciók mappát is.' : 'Kattints 24 órán belül a benne lévő gombra, és az óra végleges. Ha nem találod, nézd meg a Spam / Promóciók mappát is.');
         var ok = $('#jfOk'); ok.classList.add('on'); ok.focus();
       })
       .catch(function (err) {
@@ -185,5 +196,10 @@
   }
 
   /* ?ki=szulo | diak – közvetlen ugrás a 2. lépésre */
-  try { var pre = new URLSearchParams(location.search).get('ki'); var b = pre && $('.who button[data-ki="' + pre.replace(/[^a-z]/g, '') + '"]'); if (b) b.click(); } catch (e) {}
+  try {
+    var qs = new URLSearchParams(location.search), pt = qs.get('tipus'), pre = qs.get('ki');
+    if (pt === 'vissza' || pt === 'uj') tipus(pt);
+    var b = pre && $('.who button[data-ki="' + pre.replace(/[^a-z]/g, '') + '"]');
+    if (b) { if (!pt) tipus('uj'); b.click(); }
+  } catch (e) {}
 })();

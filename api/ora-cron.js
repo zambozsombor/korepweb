@@ -52,12 +52,12 @@ module.exports = async function handler(req, res) {
 
     // 2) lejárt megerősítő linkek
     const lejart = await K.supabase(`jelentkezesek?statusz=eq.megerositesre_var&foglalo_statusz=is.null&token_lejar=lt.${enc(new Date().toISOString())}&select=id,nev,diak_nev,elso_ora_kezdes,megerositve_at`, { method: 'GET' });
-    for (const j of lejart) ki.lejart.push(`${F.diakNev(j)} – ${j.elso_ora_kezdes ? F.mikor(j.elso_ora_kezdes) : '?'}${j.megerositve_at ? ' (elfogadta, de nem fizetett)' : ''}`);
+    for (const j of lejart) ki.lejart.push(`${F.diakNev(j)} – ${j.elso_ora_kezdes ? F.mikor(j.elso_ora_kezdes) : '?'}`);
     if (!proba && lejart.length) {
       await K.supabase(`jelentkezesek?id=in.(${lejart.map((j) => j.id).join(',')})&statusz=eq.megerositesre_var&foglalo_statusz=is.null`, { method: 'PATCH', body: JSON.stringify({ statusz: 'lejart', token_hash: null }) });
       await K.level({
-        from: K.FELADO(), to: [K.CIMZETT()], subject: `Lejárt megerősítés: ${lejart.length} első óra felszabadult`,
-        html: K.keret('Lejárt megerősítő linkek', `<p>Ezeknél nem érkezett megerősítés és foglaló, az időpont felszabadult:</p><ul>${ki.lejart.map((x) => `<li>${K.esc(x)}</li>`).join('')}</ul><p>Új időpontot az admin Jelentkezők fülén küldhetsz.</p>`),
+        from: K.FELADO(), to: [K.CIMZETT()], subject: `Lejárt megerősítés: ${lejart.length} időpont felszabadult`,
+        html: K.keret('Lejárt megerősítő linkek', `<p>Ezeknél nem érkezett megerősítés, az időpont felszabadult:</p><ul>${ki.lejart.map((x) => `<li>${K.esc(x)}</li>`).join('')}</ul><p>Új időpontot az admin Jelentkezők fülén küldhetsz.</p>`),
       }).catch((e) => ki.hibak.push(`összefoglaló: ${e.message.slice(0, 160)}`));
     }
   } catch (e) {

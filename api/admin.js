@@ -394,7 +394,7 @@ const M = {
     const id = egesz(b.id); if (!id) throw hiba('Hiányzó azonosító.');
     const j = (await sb(`jelentkezesek?id=eq.${id}&select=*`))[0];
     if (!j) throw hiba('Nincs ilyen jelentkezés.');
-    if (j.foglalo_statusz) throw hiba('Ez a foglalás már végleges. Az időpontot az Órák között módosíthatod.');
+    if (j.foglalo_statusz || j.statusz === 'vegleges') throw hiba('Ez a foglalás már végleges. Az időpontot az Órák között módosíthatod.');
     const kezdes = b.kezdes ? new Date(b.kezdes) : null;
     if (!kezdes || isNaN(kezdes)) throw hiba('Add meg az időpontot.');
     if (kezdes.getTime() < Date.now() + 2 * 3600e3) throw hiba('Az első óra legalább 2 órával későbbi legyen.');
@@ -406,7 +406,7 @@ const M = {
     const token = F.ujToken();
     // a link 24 óráig él, de legkésőbb 1 órával az óra előtt lejár
     const lejar = new Date(Math.min(Date.now() + F.MEGEROSITES_ORA * 3600e3, kezdes.getTime() - 3600e3)).toISOString();
-    const u = (await sb(`jelentkezesek?id=eq.${id}&foglalo_statusz=is.null`, { method: 'PATCH', body: JSON.stringify({
+    const u = (await sb(`jelentkezesek?id=eq.${id}&foglalo_statusz=is.null&statusz=neq.vegleges`, { method: 'PATCH', body: JSON.stringify({
       statusz: 'megerositesre_var', elso_ora_kezdes: kezdes.toISOString(), elso_ora_perc: perc, meet_link: meet,
       token_hash: F.tokenHash(token), token_lejar: lejar,
     }) }))[0];

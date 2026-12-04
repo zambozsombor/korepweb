@@ -150,21 +150,32 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 <main>
   <div class="page-head jf-intro">
     <span class="pill solo">Jelentkezés</span>
-    <p>Négy rövid lépés: válaszd ki a szabad időpontot, és foglald le. Az első óra ingyenes – a foglaláshoz 2&nbsp;000&nbsp;Ft foglaló kell, amit az óra után visszautalok.</p>
+    <p>Válaszd ki a szabad időpontot, és foglald le. Az első óra ingyenes. A foglalást e-mailben kell megerősíteni – 18 év alatt a szülőnek.</p>
   </div>
 
   <ol class="steps" id="steps" aria-label="A jelentkezés lépései">
-    <li class="on"><span class="dot">1</span>Ki jelentkezik?</li>
+    <li class="on"><span class="dot">1</span>Kezdés</li>
     <li><span class="dot">2</span>Adatok</li>
     <li><span class="dot">3</span>Hely és időpont</li>
-    <li><span class="dot">4</span>Számlázás</li>
+    <li id="dot4"><span class="dot">4</span>Számlázás</li>
   </ol>
 
   <form class="jf" id="jf" novalidate>
     <div class="jf-alert" id="jfAlert" role="alert"></div>
 
     <section class="step" data-step="1">
-      <h2>Ki jelentkezik?</h2>
+      <h2>Jártál már nálam órán?</h2>
+      <p class="sub">Új jelentkezőként az első óra ingyenes.</p>
+      <div class="who tipus">
+        <button type="button" data-tipus="uj" aria-pressed="false">
+          <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1F6F64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9-4.3-4.1 5.9-.8z"/></svg></span>
+          <b>Először jelentkezem</b><span>az első óra ingyenes</span></button>
+        <button type="button" data-tipus="vissza" aria-pressed="false">
+          <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1F6F64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4.5h4.5"/><path d="M12 8v4.5l3 2"/></svg></span>
+          <b>Már jártam órára</b><span>új időpontot foglalok</span></button>
+      </div>
+      <div id="w_ki" hidden>
+      <h2 style="margin-top:26px">Ki foglal?</h2>
       <p class="sub">Válaszd ki, és máris léphetsz tovább.</p>
       <div class="who">
         <button type="button" data-ki="szulo" aria-pressed="false">
@@ -174,17 +185,19 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
           <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1F6F64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2.5A6.5 6.5 0 0 1 11.5 12h1A6.5 6.5 0 0 1 19 18.5V21"/></svg></span>
           <b>Diákként</b><span>a saját nevemben jelentkezem</span></button>
       </div>
+      </div>
     </section>
 
     <section class="step" data-step="2" hidden>
       <h2 id="s2cim">Adatok</h2>
       <p class="sub" id="s2sub">A kapcsolattartáshoz.</p>
+      <p class="hint" id="h_vissza" hidden>Azt az e-mail-címet add meg, amelyet eddig is használtál – ez alapján talállak meg a nyilvántartásban.</p>
       <div class="fld" data-req="nev">
         <label for="f_nev" id="l_nev">Név <span class="req">*</span></label>
         <input type="text" id="f_nev" name="nev" autocomplete="name" maxlength="120">
         <p class="err-msg">Kérlek, add meg a nevet.</p>
       </div>
-      <div class="fld" data-req="telefon">
+      <div class="fld" data-req="telefon" id="w_tel">
         <label for="f_tel" id="l_tel">Telefonszám <span class="req">*</span></label>
         <input type="tel" id="f_tel" name="telefon" autocomplete="tel" inputmode="tel" maxlength="40" placeholder="+36 30 123 4567">
         <p class="err-msg">Adj meg egy telefonszámot (legalább 8 számjegy).</p>
@@ -224,7 +237,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
     </section>
 
     <section class="step" data-step="3" hidden>
-      <h2>Hol és mikor legyen az első óra?</h2>
+      <h2 id="s3cim">Hol és mikor legyen az első óra?</h2>
       <p class="sub" style="margin-bottom:12px">Válaszd ki a helyszínt, majd egy szabad időpontot.</p>
       <div class="hely hely3" id="hely">
         <label class="hopt"><input type="radio" name="helyszin" value="online"><span><b>Online</b><small>Google Meeten</small></span></label>
@@ -270,14 +283,10 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
       <div class="szab">
         <b>Így működik a foglalás</b>
         <ul>
-          <li>Az első óra <b>ingyenes</b>. A foglaláshoz <b>2&nbsp;000&nbsp;Ft foglalót</b> kell fizetni bankkártyával: szülőként vagy nagykorúként rögtön a következő oldalon, 18 év alatti diáknál a szülő e-mailben kapja a linket. Ha a diák megjelenik, a foglalót az óra után visszautalom.</li>
+          <li>Az első óra <b>ingyenes</b>. A foglalást e-mailben kell megerősíteni: 18 év alatt a szülő kapja a megerősítő linket, egyébként te magad. Ha 24 órán belül nincs megerősítés, az időpont felszabadul.</li>
           <li><b>24 órás lemondási szabály:</b> minden óra legkésőbb 24 órával a kezdése előtt mondható le díjmentesen. A később lemondott vagy elmulasztott óra díját ki kell fizetni.</li>
           <li>18 év alatt a foglalást a szülő hagyja jóvá.</li>
         </ul>
-      </div>
-      <div class="fld" data-req="elallas" id="w_elallas" hidden>
-        <label class="chk"><input type="checkbox" id="f_elallas" name="elallas"><span>Kérem, hogy az óra a 14 napos elállási határidő letelte előtt megtörténjen. Tudomásul veszem, hogy a megtartott óra után arra az órára az elállási jog megszűnik. <span class="req">*</span></span></label>
-        <p class="err-msg">A foglaláshoz ezt is be kell jelölni.</p>
       </div>
       <div class="fld" data-req="aszf">
         <label class="chk"><input type="checkbox" id="f_aszf" name="aszf"><span>Elolvastam és elfogadom az <a href="/aszf-orak.html" target="_blank" rel="noopener">egyéni órák ÁSZF-jét</a>, köztük a 24 órás lemondási szabályt. <span class="req">*</span></span></label>
@@ -316,7 +325,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
   document.addEventListener('click',function(e){if(!sm.contains(e.target)&&!tg.contains(e.target)){sm.classList.remove('open');tg.classList.remove('open');}});
 })();
 </script>
-<script src="/jelentkezes.js?v=5"></script>
+<script src="/jelentkezes.js?v=6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=24"></script>
 <script src="/cookie-consent.js?v=2"></script>

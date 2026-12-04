@@ -1,18 +1,18 @@
 /*
- * Vercel serverless függvény: POST /api/jelentkezes – jelentkezés az első (ingyenes) órára, választott pontos időponttal
- *   - szülő vagy nagykorú diák: az ÁSZF és az elállási nyilatkozat elfogadása után azonnal a foglaló fizetőoldalára megy
- *     (az időpont 40 percig foglalt); a válasz: { ok, url }
- *   - 18 év alatti diák: az időpont 24 órára foglalt, a szülő e-mailben kapja a megerősítő + fizető linket; a válasz: { ok, szulo }
- * A befizetést a /api/stripe-webhook dolgozza fel (tanítvány, első óra, naptár, visszaigazolás).
+ * Vercel serverless függvény: POST /api/jelentkezes – órafoglalás választott pontos időponttal, foglaló nélkül
+ *   - új jelentkező: az első óra ingyenes; számlázási adatok és ÁSZF kell
+ *   - visszatérő („már jártam órára”): rövid űrlap, e-mail alapján a meglévő tanítványhoz kötjük; az óra fizetős
+ * Mindig e-mailes megerősítés kell: 18 év alatt a szülőtől (visszatérőnél a nyilvántartott szülői címre),
+ * nagykorú diáknál tőle magától. Az időpont 24 óráig foglalt; a linket a /api/foglalas dolgozza fel.
+ * A válasz: { ok, cimzett, szulo }
  *
- * Környezeti változók: SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, JELENTKEZES_FROM, (JELENTKEZES_TO), STRIPE_SECRET_KEY
+ * Környezeti változók: SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, JELENTKEZES_FROM, (JELENTKEZES_TO)
  */
 const K = require('./_8het-kozos');
 const F = require('./_foglalas-kozos');
 const ENGEDETT = ['https://www.papaimatek.hu', 'https://papaimatek.hu'];
 const KI = { szulo: 'szülő (a gyermeke nevében)', diak: 'diák (a saját nevében)' };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const DIREKT_TARTAS_PERC = 40; // szülőnél / nagykorúnál ennyi ideig foglalt az időpont a fizetésig
 
 const str = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max) : '');
 const esc = K.esc;
@@ -30,6 +30,7 @@ function ellenoriz(b) {
     forras: str(b.forras, 200),
     diak_nev: str(b.diak_nev, 120),
     nagykoru: b.nagykoru === true,
+    visszatero: b.visszatero === true,
     szulo_nev: str(b.szulo_nev, 120),
     szulo_email: str(b.szulo_email, 160),
     szamla_nev: str(b.szamla_nev, 160),
@@ -39,11 +40,10 @@ function ellenoriz(b) {
   };
   if (d.ki === 'szulo') { d.nagykoru = false; d.szulo_nev = d.nev; d.szulo_email = d.email; }
   if (d.ki === 'diak') { d.diak_nev = d.nev; if (d.nagykoru) { d.szulo_nev = ''; d.szulo_email = ''; } }
-  d.direkt = d.ki === 'szulo' || d.nagykoru; // ő maga a megrendelő → rögtön fizethet
   const hibak = [];
   if (!KI[d.ki]) hibak.push('ki jelentkezik');
   if (d.nev.length < 2) hibak.push('név');
-  if (d.telefon.replace(/\D/g, '').length < 8) hibak.push('telefonszám');
+  if (!d.visszatero && d.telefon.replace(/\D/g, '').length < 8) hibak.push('telefonszám');
   if (!EMAIL.test(d.email)) hibak.push('e-mail-cím');
   if (d.osztaly < 4 || d.osztaly > 12) hibak.push('osztály');
   if (!F.HELY_ROVID[d.helyszin]) hibak.push('helyszín');
@@ -54,42 +54,44 @@ function ellenoriz(b) {
     if (!EMAIL.test(d.szulo_email)) hibak.push('a szülő e-mail-címe');
     else if (d.szulo_email.toLowerCase() === d.email.toLowerCase()) hibak.push('a szülő e-mail-címe (a sajátodtól eltérő legyen)');
   }
-  if (d.szamla_nev.length < 2) hibak.push('számlázási név');
-  if (!/^\d{4}$/.test(d.szamla_irsz)) hibak.push('irányítószám');
-  if (d.szamla_varos.length < 2) hibak.push('település');
-  if (d.szamla_cim.length < 3) hibak.push('utca, házszám');
-  if (b.aszf !== true) hibak.push('a feltételek elfogadása');
-  if (d.direkt && b.elallas !== true) hibak.push('a 14 napon belüli kezdés kérése');
+  if (!d.visszatero) {
+    if (d.szamla_nev.length < 2) hibak.push('számlázási név');
+    if (!/^\d{4}$/.test(d.szamla_irsz)) hibak.push('irányítószám');
+    if (d.szamla_varos.length < 2) hibak.push('település');
+    if (d.szamla_cim.length < 3) hibak.push('utca, házszám');
+    if (b.aszf !== true) hibak.push('a feltételek elfogadása');
+  } else { d.szamla_nev = ''; d.szamla_irsz = ''; d.szamla_varos = ''; d.szamla_cim = ''; }
   return { d, hibak };
 }
 
 function sorok(d) {
-  const s = [['Jelentkező', KI[d.ki]], [d.ki === 'szulo' ? 'Szülő neve' : 'Diák neve', d.nev]];
+  const s = [['Típus', d.visszatero ? `visszatérő diák${d.tan ? ` (adatlap: ${d.tan.nev})` : ' – NINCS meglévő adatlap ezzel az e-mail-címmel'}` : 'új jelentkező (ingyenes első óra)'],
+    ['Jelentkező', KI[d.ki]], [d.ki === 'szulo' ? 'Szülő neve' : 'Diák neve', d.nev]];
   if (d.ki === 'szulo') s.push(['A gyermek neve', d.diak_nev]);
-  s.push(['Telefon', d.telefon], ['E-mail', d.email]);
+  if (d.telefon) s.push(['Telefon', d.telefon]);
+  s.push(['E-mail', d.email]);
   if (d.ki === 'diak') s.push(d.nagykoru ? ['Életkor', 'nagykorú (18+)'] : ['Szülő', `${d.szulo_nev} <${d.szulo_email}>`]);
   s.push(
     [d.ki === 'szulo' ? 'A gyermek osztálya' : 'Osztály', `${d.osztaly}. osztály`],
-    ['Első óra', `${F.mikor(d.kezdes)} (${d.perc} perc)`],
+    [d.visszatero ? 'Óra' : 'Első óra', `${F.mikor(d.kezdes)} (${d.perc} perc)`],
     ['Helyszín', F.HELY[d.helyszin]],
-    ['Számlázás', `${d.szamla_nev}, ${d.szamla_irsz} ${d.szamla_varos}, ${d.szamla_cim}`],
   );
+  if (d.szamla_nev) s.push(['Számlázás', `${d.szamla_nev}, ${d.szamla_irsz} ${d.szamla_varos}, ${d.szamla_cim}`]);
   return s;
 }
 
 function ertesitoLevel(d) {
   const s = sorok(d);
   const td = 'border-bottom:1px solid #E6E9E2';
-  const allapot = d.direkt ? 'A jelentkező most a foglaló fizetőoldalán van. Ha fizet, „✅ Első óra végleges” levelet kapsz; ha nem, az időpont 40 perc múlva felszabadul.'
-    : `A szülő (${d.szulo_email}) megkapta a megerősítő linket; az időpont 24 óráig foglalt.`;
+  const allapot = `${d.cimzett.szulo ? 'A szülő' : 'A diák'} (${d.cimzett.email}) megkapta a megerősítő linket; az időpont 24 óráig foglalt. Megerősítéskor „✅ … megerősítve” levelet kapsz.`;
   return {
     from: K.FELADO(), to: [K.CIMZETT()], reply_to: d.email,
-    subject: `Új jelentkezés: ${d.diak_nev || d.nev} – ${F.mikor(d.kezdes)} (${F.HELY_ROVID[d.helyszin]})`,
+    subject: `${d.visszatero ? 'Új órafoglalás (visszatérő)' : 'Új jelentkezés'}: ${d.diak_nev || d.nev} – ${F.mikor(d.kezdes)} (${F.HELY_ROVID[d.helyszin]})`,
     html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1D2733">
 <h2 style="margin:0 0 12px;color:#1F6F64">Új jelentkezés – papaimatek.hu</h2>
 <table cellpadding="7" style="border-collapse:collapse">${s.map(([k, v]) => `<tr><td style="vertical-align:top;color:#5B6672;white-space:nowrap;${td}"><b>${esc(k)}</b></td><td style="${td}">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>
 <p style="margin-top:16px">${esc(allapot)}</p>
-<p><a href="tel:${esc(d.telefon.replace(/[^\d+]/g, ''))}">Hívás: ${esc(d.telefon)}</a> · Ha válaszolsz erre a levélre, a jelentkezőnek megy.</p></div>`,
+<p>${d.telefon ? `<a href="tel:${esc(d.telefon.replace(/[^\d+]/g, ''))}">Hívás: ${esc(d.telefon)}</a> · ` : ''}Ha válaszolsz erre a levélre, a jelentkezőnek megy.</p></div>`,
     text: `${s.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${allapot}`,
   };
 }
@@ -99,8 +101,8 @@ function diakLevel(d) {
   return {
     from: K.FELADO(), to: [d.email], reply_to: K.CIMZETT(), subject: 'Megkaptam a jelentkezést – papaimatek.hu',
     html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1D2733;line-height:1.55"><p>Szia ${esc(F.keresztnev(d.nev))}!</p>
-<p>Köszönöm, hogy jelentkeztél. Az első órád időpontját 24 órára lefoglaltam: <b>${esc(F.mikor(d.kezdes))}</b> (${esc(F.HELY[d.helyszin])}).</p>
-<p>A foglalást a szüleid erősítik meg: ${esc(d.szulo_nev)} (${esc(d.szulo_email)}) most kapott tőlem egy e-mailt. Ha 24 órán belül nem erősítik meg, az időpont felszabadul.</p>
+<p>${d.visszatero ? 'Köszönöm a foglalást.' : 'Köszönöm, hogy jelentkeztél.'} Az ${d.visszatero ? 'órád' : 'első órád'} időpontját 24 órára lefoglaltam: <b>${esc(F.mikor(d.kezdes))}</b> (${esc(F.HELY[d.helyszin])}).</p>
+<p>A foglalást a szüleid erősítik meg: ${esc(d.cimzett.nev || 'a szülőd')} (${esc(d.cimzett.email)}) most kapott tőlem egy e-mailt. Ha 24 órán belül nem erősítik meg, az időpont felszabadul.</p>
 <p>Üdvözlettel:<br>Zámbó Zsombor<br>+36 30 216 5768 · papaimatek.hu</p></div>`,
   };
 }
@@ -126,20 +128,24 @@ module.exports = async function handler(req, res) {
     d.kezdes = new Date(Date.parse(d.kezdes)).toISOString();
     if (!(await F.szabadE(d.helyszin, d.perc, d.kezdes))) return res.status(409).json({ ok: false, foglalt: true, hiba: 'Ez az időpont közben foglalt lett. Kérlek, válassz másikat.' });
 
+    // visszatérő: a meglévő adatlap; kiskorúnál a megerősítés a nyilvántartott szülői címre megy
+    if (d.visszatero) {
+      d.tan = await F.tanitvanyKeres([d.email, d.szulo_email], d.diak_nev || d.nev);
+      if (d.tan && d.ki === 'diak' && !d.nagykoru && d.tan.szulo_email) { d.szulo_email = d.tan.szulo_email; d.szulo_nev = d.tan.szulo_nev || d.szulo_nev; }
+    }
     const most = new Date();
     const token = F.ujToken();
-    const lejar = d.direkt
-      ? new Date(most.getTime() + DIREKT_TARTAS_PERC * 60e3)
-      : new Date(Math.min(most.getTime() + F.MEGEROSITES_ORA * 3600e3, Date.parse(d.kezdes) - 3600e3));
-    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 60) || null;
+    const lejar = new Date(Math.min(most.getTime() + F.MEGEROSITES_ORA * 3600e3, Date.parse(d.kezdes) - 3600e3));
     const sor = {
       ki: d.ki, nev: d.nev, telefon: d.telefon, email: d.email, osztaly: d.osztaly, helyszin: d.helyszin, idopontok: [], forras: d.forras || null,
       diak_nev: d.diak_nev, nagykoru: d.nagykoru, szulo_nev: d.szulo_nev || null, szulo_email: d.szulo_email || null,
-      szamla_nev: d.szamla_nev, szamla_irsz: d.szamla_irsz, szamla_varos: d.szamla_varos, szamla_cim: d.szamla_cim,
-      aszf_elfogadva_at: most.toISOString(), statusz: 'megerositesre_var',
+      szamla_nev: d.szamla_nev || null, szamla_irsz: d.szamla_irsz || null, szamla_varos: d.szamla_varos || null, szamla_cim: d.szamla_cim || null,
+      aszf_elfogadva_at: d.visszatero ? null : most.toISOString(), statusz: 'megerositesre_var',
       elso_ora_kezdes: d.kezdes, elso_ora_perc: d.perc, token_hash: F.tokenHash(token), token_lejar: lejar.toISOString(),
     };
-    if (d.direkt) Object.assign(sor, { megerositve_at: most.toISOString(), megerosito_ip: ip, elallas_beleegyezes_at: most.toISOString() });
+    // a visszatero oszlop csak akkor kerül a sorba, ha igaz (így az SQL-migráció előtt is működnek az új jelentkezések)
+    if (d.visszatero) Object.assign(sor, { visszatero: true, tanitvany_id: d.tan ? d.tan.id : null });
+    d.cimzett = F.cimzett(sor);
     const j = (await K.supabase('jelentkezesek', { method: 'POST', body: JSON.stringify(sor) }))[0];
 
     // párhuzamos foglalás ellen: ha közben valaki más (korábbi azonosítóval) ugyanide foglalt, ez visszalép
@@ -150,14 +156,13 @@ module.exports = async function handler(req, res) {
       return res.status(409).json({ ok: false, foglalt: true, hiba: 'Ezt az időpontot közben valaki lefoglalta. Kérlek, válassz másikat.' });
     }
 
-    await K.level(ertesitoLevel(d)).catch((e) => console.error('[jelentkezes] értesítő:', e.message));
-    if (d.direkt) {
-      const url = await F.fizetoOldal(j, elonezet ? origin : 'https://www.papaimatek.hu', token);
-      return res.status(200).json({ ok: true, url });
-    }
     await F.megerositoLevel(j, token);
-    await K.level(diakLevel(d)).catch((e) => console.error('[jelentkezes] diák-visszaigazolás:', e.message));
-    return res.status(200).json({ ok: true, szulo: d.szulo_email });
+    await K.level(ertesitoLevel(d)).catch((e) => console.error('[jelentkezes] értesítő:', e.message));
+    if (d.ki === 'diak' && !d.nagykoru) await K.level(diakLevel(d)).catch((e) => console.error('[jelentkezes] diák-visszaigazolás:', e.message));
+    // a nyilvántartott (nem a jelentkező által beírt) szülői címet csak takarva mutatjuk
+    const beirt = [d.email, str(b.szulo_email, 160)].map((x) => x.toLowerCase());
+    const cim = beirt.includes(String(d.cimzett.email).toLowerCase()) ? d.cimzett.email : String(d.cimzett.email).replace(/^(.{2})[^@]*(@.*)$/, '$1…$2');
+    return res.status(200).json({ ok: true, cimzett: cim, szulo: d.cimzett.szulo });
   } catch (e) {
     console.error('[jelentkezes]', e.message);
     return res.status(502).json({ ok: false, hiba: 'A jelentkezést most nem sikerült elküldeni.' });

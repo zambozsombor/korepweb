@@ -1,9 +1,9 @@
 /*
- * /api/foglalas – az első óra megerősítése és a foglaló befizetése (a levélben kapott link: /foglalas.html#t=<token>)
+ * /api/foglalas – a foglalás e-mailes megerősítése (a levélben kapott link: /foglalas.html#t=<token>), foglaló nélkül
  *   GET  ?hely=online|papa|ugod&osztaly=N → a szabad időpontok (jelentkezési űrlap)
  *   GET  ?t=<token>  → csak lekérdezés (állapotot NEM változtat: a levelezők linkellenőrzése nem erősít meg semmit)
- *   POST { t, aszf: true, elallas: true } → rögzíti a hozzájárulásokat, és visszaadja a Stripe fizetőoldal URL-jét
- * A befizetést a /api/stripe-webhook dolgozza fel (metadata.program = 'foglalo-egyeni').
+ *   POST { t, aszf: true, elallas: true } → rögzíti a hozzájárulásokat, és véglegesíti a foglalást
+ *     (tanítványi adatlap / meglévő adatlap, óra, naptár, visszaigazoló levél)
  */
 const K = require('./_8het-kozos');
 const F = require('./_foglalas-kozos');
@@ -17,7 +17,7 @@ async function keres(token) {
 
 function allapot(j) {
   if (!j) return 'ervenytelen';
-  if (j.foglalo_statusz) return 'kesz';
+  if (j.foglalo_statusz || j.statusz === 'vegleges') return 'kesz';
   if (j.statusz !== 'megerositesre_var') return 'lezart';
   if (!j.token_lejar || Date.parse(j.token_lejar) < Date.now()) return 'lejart';
   return 'nyitott';
@@ -28,7 +28,7 @@ function osszegzes(j) {
   return {
     allapot: allapot(j), cimzett: c.nev, szulo: c.szulo, diak: F.diakNev(j), osztaly: j.osztaly,
     kezdes: j.elso_ora_kezdes, perc: j.elso_ora_perc || 60, helyszin: F.HELY[j.helyszin] || j.helyszin,
-    lejar: j.token_lejar, foglalo: F.FOGLALO_FT, lemondasi_hatar: j.elso_ora_kezdes ? F.hatarIdo(j.elso_ora_kezdes) : null,
+    lejar: j.token_lejar, visszatero: !!j.visszatero, lemondasi_hatar: j.elso_ora_kezdes ? F.hatarIdo(j.elso_ora_kezdes) : null,
   };
 }
 
@@ -59,18 +59,16 @@ module.exports = async function handler(req, res) {
 
     const j = await keres(b.t);
     const a = allapot(j);
-    if (a !== 'nyitott') return res.status(409).json({ ok: false, allapot: a, hiba: a === 'kesz' ? 'Ezt a foglalást már megerősítették.' : (a === 'lejart' ? 'A link lejárt. Kérem, jelezzen, és új időpontot küldök.' : 'A link érvénytelen.') });
+    if (a !== 'nyitott') return res.status(409).json({ ok: false, allapot: a, hiba: a === 'kesz' ? 'Ezt a foglalást már megerősítették.' : (a === 'lejart' ? 'A link lejárt. Kérem, foglaljon új időpontot, vagy jelezzen.' : 'A link érvénytelen.') });
     if (b.aszf !== true || b.elallas !== true) return res.status(400).json({ ok: false, hiba: 'A folytatáshoz mindkét nyilatkozatot be kell jelölni.' });
 
     const most = new Date().toISOString();
     const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 60) || null;
-    await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ megerositve_at: most, megerosito_ip: ip, elallas_beleegyezes_at: most }) });
-
-    const alap = elonezet ? origin : 'https://www.papaimatek.hu';
-    const url = await F.fizetoOldal(j, alap, b.t);
-    return res.status(200).json({ ok: true, url });
+    await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ megerositve_at: most, megerosito_ip: ip, elallas_beleegyezes_at: most, aszf_elfogadva_at: j.aszf_elfogadva_at || most }) });
+    const kesz = await F.veglegesit(Object.assign({}, j, { megerositve_at: most }));
+    return res.status(200).json({ ok: true, kesz });
   } catch (e) {
     console.error('[foglalas]', e.message);
-    return res.status(502).json({ ok: false, hiba: 'A fizetőoldalt most nem sikerült megnyitni. Próbálja újra pár perc múlva.' });
+    return res.status(502).json({ ok: false, hiba: 'A megerősítést most nem sikerült rögzíteni. Próbálja újra pár perc múlva.' });
   }
 };
