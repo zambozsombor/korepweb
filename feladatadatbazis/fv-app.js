@@ -301,51 +301,6 @@
     h.appendChild(c);
     await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
   }
-  /* ---------- az aktuális feladat: kis lebegő címke a nézegető sarkában (mindig látszik), kattintásra a feladat elejére ugrik ---------- */
-  const visszaBtn = document.createElement('button');
-  visszaBtn.type = 'button'; visszaBtn.className = 'tvissza'; visszaBtn.hidden = true;
-  $('#viewer').appendChild(visszaBtn);
-  let sav = null; // { tol, ig, n } – a feladat a #pages tartalmában (px)
-  function kovetkezo(f, d) {
-    const p0 = f[d]; const k = (p) => p[0] * 1e5 + (p[1] || 0);
-    let nx = null;
-    (DB[f.v.g] || D()).feladatok.forEach((t) => {
-      if (t.v !== f.v || t === f) return;
-      const p = t[d]; if (!p || !p[0]) return;
-      if (k(p) > k(p0) + 1 && (!nx || k(p) < k(nx))) nx = p;
-    });
-    return nx;
-  }
-  function jelol(f, pos) {
-    pagesEl.querySelectorAll('.tmark').forEach((x) => x.remove());
-    sav = null; visszaBtn.hidden = true;
-    if (f._full || !pos || !pos[0]) return;
-    const sc = shown.scale; const h0 = shown.holders[pos[0] - 1]; if (!h0) return;
-    // a feladat elejét jelölő zöld csík (mint korábban)
-    const mk = document.createElement('div'); mk.className = 'tmark'; mk.style.top = `${Math.max(0, (pos[1] || 0) * sc - 4)}px`; h0.appendChild(mk);
-    const nx = kovetkezo(f, st.doc); const hN = nx && shown.holders[nx[0] - 1];
-    const tol = h0.offsetTop + (pos[1] || 0) * sc;
-    const ig = hN ? hN.offsetTop + nx[1] * sc : h0.offsetTop + h0.offsetHeight;
-    sav = { tol, ig, n: f.n };
-    visszaBtn.hidden = false;
-    savFigyel();
-  }
-  function savFigyel() {
-    if (!sav || !pagesEl.querySelector('.tmark')) { visszaBtn.hidden = true; return; }
-    const fent = pagesEl.scrollTop, lent = fent + pagesEl.clientHeight;
-    const felett = sav.ig < fent + 40; const alatt = sav.tol > lent - 40;
-    const kint = felett || alatt;
-    visszaBtn.classList.toggle('kint', kint);
-    visszaBtn.innerHTML = `<b>${sav.n}. feladat</b>${kint ? `<span>${felett ? '↑' : '↓'} vissza</span>` : ''}`;
-    visszaBtn.title = `Ugrás a(z) ${sav.n}. feladat elejére`;
-    visszaBtn.style.top = `${pagesEl.offsetTop + 10}px`;
-  }
-  let savRaf = 0;
-  pagesEl.addEventListener('scroll', () => { if (!savRaf) savRaf = requestAnimationFrame(() => { savRaf = 0; savFigyel(); }); }, { passive: true });
-  visszaBtn.addEventListener('click', () => {
-    if (!sav) return;
-    pagesEl.scrollTo({ top: sav.tol - 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  });
   async function show(keep) {
     const f = st.aktiv; if (!f) return;
     const v = f.v;
@@ -365,7 +320,8 @@
     if (zoom > 1 && (keep == null || pagesEl.scrollLeft === 0)) pagesEl.scrollLeft = Math.min(pagesEl.scrollWidth - pagesEl.clientWidth, Math.round(shown.width * 0.07));
     if (zoom === 1) pagesEl.scrollLeft = 0;
     // a feladat elejét jelölő zöld csík (mint a korábbi nézegetőben)
-    jelol(f, pos);
+    pagesEl.querySelectorAll('.tmark').forEach((x) => x.remove());
+    if (!f._full) { const mk = document.createElement('div'); mk.className = 'tmark'; mk.style.top = `${Math.max(0, (pos[1] || 0) * shown.scale - 4)}px`; h.appendChild(mk); }
     $('#vDl').href = url; $('#vDl').setAttribute('download', (url.split('/').pop() || 'feladat.pdf'));
     if (!shown.observing) { shown.observing = true; requestAnimationFrame(() => shown.holders.forEach((x) => shown.obs.observe(x))); }
     $('#vOpen').href = `${url}#page=${pos[0] || 1}`;
@@ -373,6 +329,17 @@
     const L = st.lista || []; const i = L.findIndex((x) => x.id === f.id);
     [L[i + 1], L[i - 1]].forEach((x) => { if (x) pre.push(x.v.fl); });
     setTimeout(() => pre.filter(Boolean).forEach((u) => getDoc(u).catch(() => {})), 300);
+  }
+  // a bal oldali listában az épp megnyitott feladat kiemelése, és ha kell, odagörgetés (csak a listán belül)
+  function jelolLista(f) {
+    let cel = null;
+    document.querySelectorAll('.results button').forEach((b) => {
+      if (b.dataset.id === f.id) { b.setAttribute('aria-current', 'true'); cel = b; } else b.removeAttribute('aria-current');
+    });
+    const ol = $('#results');
+    if (!cel || !ol || ol.scrollHeight <= ol.clientHeight + 2) return;
+    const r = ol.getBoundingClientRect(), c = cel.getBoundingClientRect();
+    if (c.top < r.top || c.bottom > r.bottom) ol.scrollTop += c.top - r.top - (ol.clientHeight - c.height) / 2;
   }
   function open(f, keepDoc) {
     st.aktiv = f;
@@ -382,7 +349,7 @@
     $('#vCim').textContent = `${f.v.datum} – ${fordNev(f.v)}, ${f._full ? 'teljes feladatsor' : `${f.n}. feladat`}`;
     const parts = f._full ? [GR[st.g].nev, `${f.v.n} feladat`] : [f.tema, GR[st.g].nev];
     $('#vMeta').innerHTML = parts.filter(Boolean).map(esc).join(' <i>·</i> ');
-    document.querySelectorAll('.results button').forEach((b) => b.toggleAttribute('aria-current', b.dataset.id === f.id));
+    jelolLista(f);
     document.body.classList.add('viewing');
     if (st.mod === 'vizsga' && aktualisVizsga() === f.v) syncFel();
     pg.paint(); writeUrl(); show();
