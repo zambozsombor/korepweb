@@ -146,7 +146,11 @@ module.exports = async function handler(req, res) {
     // a visszatero oszlop csak akkor kerül a sorba, ha igaz (így az SQL-migráció előtt is működnek az új jelentkezések)
     if (d.visszatero) Object.assign(sor, { visszatero: true, tanitvany_id: d.tan ? d.tan.id : null });
     d.cimzett = F.cimzett(sor);
-    const j = (await K.supabase('jelentkezesek', { method: 'POST', body: JSON.stringify(sor) }))[0];
+    let j;
+    try { j = (await K.supabase('jelentkezesek', { method: 'POST', body: JSON.stringify(sor) }))[0]; } catch (e) {
+      if (/visszatero/.test(e.message)) console.error('[jelentkezes] HIÁNYZIK A visszatero OSZLOP – futtasd le a 2026-12-foglalo-nelkul.sql-t!');
+      throw e;
+    }
 
     // párhuzamos foglalás ellen: ha közben valaki más (korábbi azonosítóval) ugyanide foglalt, ez visszalép
     const t0 = Date.parse(d.kezdes), t1 = t0 + d.perc * 60e3, sz = F.SZUNET_PERC * 60e3;
@@ -156,7 +160,12 @@ module.exports = async function handler(req, res) {
       return res.status(409).json({ ok: false, foglalt: true, hiba: 'Ezt az időpontot közben valaki lefoglalta. Kérlek, válassz másikat.' });
     }
 
-    await F.megerositoLevel(j, token);
+    try { await F.megerositoLevel(j, token); } catch (e) {
+      // ha a megerősítő levél nem ment ki, az időpontot nem tartjuk le
+      console.error('[jelentkezes] megerősítő levél:', e.message);
+      await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ statusz: 'lejart', token_hash: null }) }).catch(() => {});
+      return res.status(502).json({ ok: false, hiba: 'Nem sikerült elküldeni a megerősítő e-mailt. Ellenőrizd a megadott e-mail-címeket, és próbáld újra.' });
+    }
     await K.level(ertesitoLevel(d)).catch((e) => console.error('[jelentkezes] értesítő:', e.message));
     if (d.ki === 'diak' && !d.nagykoru) await K.level(diakLevel(d)).catch((e) => console.error('[jelentkezes] diák-visszaigazolás:', e.message));
     // a nyilvántartott (nem a jelentkező által beírt) szülői címet csak takarva mutatjuk
