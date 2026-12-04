@@ -264,6 +264,16 @@ const M = {
     return { ok: true, db: (torolt || []).length };
   },
 
+  // több óra törlése egyszerre (pl. egy állandó óra hátralévő alkalmai); csak tervezett órát töröl
+  async ora_torles_tobb(b) {
+    const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(uuid).filter(Boolean))].slice(0, 200);
+    if (!ids.length) throw hiba('Nincs kijelölt óra.');
+    const felt = `orak?id=in.(${ids.join(',')})&statusz=eq.tervezett`;
+    await naptarbolTorol(`${felt}&naptar_id=not.is.null&select=naptar_id`);
+    const torolt = await sb(felt, { method: 'DELETE' });
+    return { ok: true, db: (torolt || []).length };
+  },
+
   async ora_egy(b) {
     const id = uuid(b.id); if (!id) throw hiba('Hiányzó azonosító.');
     const o = (await sb(`orak?id=eq.${id}&select=*,tanitvanyok(nev)`))[0];
@@ -481,16 +491,21 @@ const M = {
       puha('foglalasi_tiltasok?select=*&order=nap,tol,kezdes'),
       sb(`orak?statusz=in.(tervezett,megtartott)&kezdes=gte.${enc(new Date(tol - 864e5).toISOString())}&kezdes=lt.${enc(new Date(ig + 864e5).toISOString())}&select=*,tanitvanyok(nev)`),
       puha(`jelentkezesek?statusz=eq.megerositesre_var&select=id,nev,diak_nev`),
-      // az állandó (ismétlődő) órák: a sorozatok még hátralévő alkalmai
-      puha(`orak?sorozat_id=not.is.null&statusz=eq.tervezett&kezdes=gte.${enc(new Date().toISOString())}&select=id,sorozat_id,kezdes,perc,tanitvany_id,tanitvanyok(nev)&order=kezdes`),
+      // az állandó órák: a még hátralévő tervezett órák (sorozatként vagy egyenként felvéve)
+      puha(`orak?statusz=eq.tervezett&tanitvany_id=not.is.null&kezdes=gte.${enc(new Date().toISOString())}&select=id,sorozat_id,kezdes,perc,tanitvany_id,tanitvanyok(nev)&order=kezdes`),
     ]);
     const nevek = {}, oraMap = {};
     orak.forEach((o) => { nevek['ora:' + o.id] = (o.tanitvanyok && o.tanitvanyok.nev) || 'Óra'; oraMap[o.id] = o; });
+    // csoportosítás: azonos sorozat, vagy azonos diák + hét napja + kezdési idő (budapesti idő szerint)
     const sor = {};
     sorOrak.forEach((o) => {
-      const x = sor[o.sorozat_id] || (sor[o.sorozat_id] = { sorozat_id: o.sorozat_id, nev: (o.tanitvanyok && o.tanitvanyok.nev) || '–', tanitvany_id: o.tanitvany_id, kovetkezo: o, db: 0, utolso: o.kezdes });
-      x.db++; x.utolso = o.kezdes;
+      const t = new Date(o.kezdes);
+      const minta = `${o.tanitvany_id}|${t.toLocaleDateString('en-GB', { timeZone: 'Europe/Budapest', weekday: 'short' })}|${t.toLocaleTimeString('en-GB', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' })}`;
+      const kulcs = o.sorozat_id || minta;
+      const x = sor[kulcs] || (sor[kulcs] = { kulcs, nev: (o.tanitvanyok && o.tanitvanyok.nev) || '–', tanitvany_id: o.tanitvany_id, kovetkezo: o, db: 0, utolso: o.kezdes, ids: [] });
+      x.db++; x.utolso = o.kezdes; x.ids.push(o.id);
     });
+    Object.keys(sor).forEach((k) => { if (sor[k].db < 3) delete sor[k]; }); // 1–2 alkalom nem állandó óra
     tart.forEach((j) => { nevek['tartas:' + j.id] = 'Foglalás folyamatban: ' + (j.diak_nev || j.nev); });
     const tm = {}; tiltasok.forEach((x) => { tm[x.id] = x; });
     return {
