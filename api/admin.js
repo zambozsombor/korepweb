@@ -726,6 +726,7 @@ const M = {
   },
 
   async fiok_osszekapcs(b) {
+    if (!b._belso) throw hiba('A diákfelület még nincs kiadva, ezért most nem kötök össze fiókot.');
     const id = uuid(b.id), uid = uuid(b.user_id);
     if (!id || !uid) throw hiba('Hiányzó azonosító.');
     const marVan = await sb(`tanitvanyok?user_id=eq.${uid}&id=neq.${id}&select=nev`);
@@ -744,6 +745,7 @@ const M = {
   },
 
   async fiok_meghivo(b) {
+    throw hiba('A diákfelület még nincs kiadva, ezért most nem küldök meghívót és nem kötök össze fiókot.');
     const id = uuid(b.id); const email = szoveg(b.email, 160);
     if (!id || !email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw hiba('Érvényes e-mail-cím kell.');
     const meglevo = await sb(`profiles?email=ilike.${enc(email)}&select=id`);
@@ -781,7 +783,7 @@ const M = {
     // értesítő a diáknak: új feladatnál és ha javítandóra állítod
     const tipus = !id ? 'uj' : (k.statusz === 'javitando' && regi && regi.statusz !== 'javitando' ? 'javitando' : (k.statusz === 'kesz' && regi && regi.statusz !== 'kesz' && b.ertesit ? 'kesz' : null));
     let ertesites = null;
-    if (tipus && b.ertesit !== false) {
+    if (tipus && b.ertesit !== false && false) { // a diákfelület még nincs kiadva: a diák nem kap e-mailt a feladatokról
       const t = (await sb(`tanitvanyok?id=eq.${k.tanitvany_id}&select=nev,user_id,diak_email`))[0];
       const tanariFajl = (await sb(`beadas_fajlok?kiadas_id=eq.${k.id}&tanartol=is.true&select=id`)).length;
       try { ertesites = await T.ertesitDiak(t, Object.assign({}, k, { _tanari: tanariFajl }), tipus); } catch (e) { ertesites = { kuldve: false, ok: e.message.slice(0, 120) }; }

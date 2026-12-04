@@ -1,5 +1,7 @@
 /* Diák API – a bejelentkezett diák csak a saját tanítványi adatlapjához tartozó feladatokat és fájlokat éri el.
    POST /api/diak { muvelet, ... } + Authorization: Bearer <token> */
+// a teljes diákfelület (Feladataim: feladatok, órák, lemondás, kérések) még nincs kiadva – később külön projekt
+const DIAK_FELULET = false;
 // a diák saját órafoglalása (Feladataim) egyelőre KI van kapcsolva – később, szülői jóváhagyással jön (külön projekt)
 const DIAK_FOGLALAS = false;
 const FOGLALAS_KI = 'Új órát egyelőre a papaimatek.hu/jelentkezes.html oldalon („Már jártam órára”) vagy telefonon foglalhatsz.';
@@ -219,6 +221,8 @@ module.exports = async function handler(req, res) {
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = null; } }
   if (!b || typeof b !== 'object') return res.status(400).json({ ok: false, hiba: 'Hibás kérés.' });
   try {
+    // a diákfelület még nincs kiadva: semmilyen művelet nem érhető el
+    if (!DIAK_FELULET) return res.status(403).json({ ok: false, zarva: true, hiba: 'A diákfelület még nem érhető el.' });
     const u = await T.felhasznalo(req);
     if (!u) return res.status(401).json({ ok: false, hiba: 'Lépj be a fiókodba.' });
     const t = (await sb(`tanitvanyok?user_id=eq.${u.id}&select=id,nev,user_id,evfolyam,helyszin,meet_link`))[0];
