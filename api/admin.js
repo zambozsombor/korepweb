@@ -552,7 +552,21 @@ const M = {
       if (v - k > 120 * 864e5) throw hiba('Egyszerre legfeljebb 120 napot tilthatsz le.');
       Object.assign(sor, { kezdes: new Date(k).toISOString(), vege: new Date(v).toISOString() });
     } else throw hiba('Ismeretlen típus.');
-    return (await sb('foglalasi_tiltasok', { method: 'POST', body: JSON.stringify(sor) }))[0];
+    // egyszeri tiltás: a beleeső tervezett órák törlődnek (e-mail nem megy ki senkinek; a Google Naptárból is kikerülnek)
+    let erintett = [];
+    if (sor.tipus === 'egyszeri') {
+      const orak = await puha(`orak?statusz=eq.tervezett&kezdes=gte.${enc(new Date(Date.parse(sor.kezdes) - 4 * 3600e3).toISOString())}&kezdes=lt.${enc(sor.vege)}&select=id,kezdes,perc,tanitvanyok(nev)&order=kezdes`);
+      erintett = orak.filter((o) => Date.parse(o.kezdes) + (o.perc || 60) * 60e3 > Date.parse(sor.kezdes));
+      if (b.ellenoriz) return { erintett: erintett.map((o) => ({ id: o.id, kezdes: o.kezdes, nev: (o.tanitvanyok && o.tanitvanyok.nev) || 'óra' })) };
+    }
+    const t = (await sb('foglalasi_tiltasok', { method: 'POST', body: JSON.stringify(sor) }))[0];
+    let torolt = 0;
+    if (erintett.length && b.orak_torlese) {
+      const felt = `orak?id=in.(${erintett.map((o) => o.id).join(',')})&statusz=eq.tervezett`;
+      await naptarbolTorol(`${felt}&naptar_id=not.is.null&select=naptar_id`);
+      torolt = ((await sb(felt, { method: 'DELETE' })) || []).length;
+    }
+    return Object.assign({}, t, { _torolt_orak: torolt });
   },
 
   // heti tiltás megjegyzésének (pl. kinek az állandó órája) módosítása

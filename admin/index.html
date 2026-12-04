@@ -995,7 +995,7 @@ function sziUj(i, a, b, megse) {
       var adat = tp === 'heti' ? { tipus: 'heti', nap: i + 1, tol: ketJegy(Math.floor(a / 60)) + ':' + ketJegy(a % 60), ig: ketJegy(Math.floor(b / 60)) + ':' + ketJegy(b % 60), megjegyzes: mj }
         : { tipus: 'egyszeri', kezdes: percbol(dt, a).toISOString(), vege: percbol(dt, b).toISOString(), megjegyzes: mj };
       btn.disabled = true;
-      api('tiltas_mentes', adat).then(function () { o.remove(); toast('Letiltva'); vSzabadIdo(); }, function (e) { btn.disabled = false; hibaKezel(e); });
+      tiltasMent(adat).then(function () { o.remove(); vSzabadIdo(); }, function (e) { btn.disabled = false; hibaKezel(e); });
     } }]);
   ov.addEventListener('mousedown', function (e) { if (e.target === ov && megse) megse(); });
   function idok(o) {
@@ -1004,6 +1004,18 @@ function sziUj(i, a, b, megse) {
     if (!(t1 > t0)) { toast('A „Eddig” legyen később, mint az „Ettől”.', true); return null; }
     return [t0, t1];
   }
+}
+
+// tiltás mentése: egyszeri tiltásnál előbb megmutatja, mely órák esnek bele – ezek törlődnek (e-mail nem megy ki)
+function tiltasMent(adat) {
+  if (adat.tipus !== 'egyszeri') return api('tiltas_mentes', adat).then(function (r) { toast('Letiltva'); return r; });
+  return api('tiltas_mentes', Object.assign({ ellenoriz: true }, adat)).then(function (e) {
+    var l = (e && e.erintett) || [];
+    if (l.length && !confirm('Ebbe az időszakba ' + l.length + ' óra esik, ezek törlődnek (a naptárból is, e-mailt senki nem kap):\n\n'
+      + l.slice(0, 15).map(function (o) { var k = new Date(o.kezdes); return '• ' + o.nev + ' – ' + k.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' }) + ' ' + hhmm(k); }).join('\n')
+      + (l.length > 15 ? '\n…' : '') + '\n\nMehet?')) throw { hiba: 'Nem tiltottam le.' };
+    return api('tiltas_mentes', Object.assign({ orak_torlese: true }, adat));
+  }).then(function (r) { toast('Letiltva' + (r && r._torolt_orak ? ' · ' + r._torolt_orak + ' óra törölve' : '')); frissit(); return r; });
 }
 
 // több napos / tetszőleges időszak letiltása (pl. szabadság, vizsgaidőszak)
@@ -1019,7 +1031,7 @@ function idoszakAblak() {
       var k = new Date(g('d0') + 'T' + (g('t0') || '00:00')), v = new Date(g('d1') + 'T' + (g('t1') || '23:59'));
       if (isNaN(k) || isNaN(v) || v <= k) return toast('Ellenőrizd a dátumokat.', true);
       btn.disabled = true;
-      api('tiltas_mentes', { tipus: 'egyszeri', kezdes: k.toISOString(), vege: v.toISOString(), megjegyzes: g('mj') }).then(function () { o.remove(); toast('Letiltva'); vSzabadIdo(); }, function (e) { btn.disabled = false; hibaKezel(e); });
+      tiltasMent({ tipus: 'egyszeri', kezdes: k.toISOString(), vege: v.toISOString(), megjegyzes: g('mj') }).then(function () { o.remove(); vSzabadIdo(); }, function (e) { btn.disabled = false; hibaKezel(e); });
     } }]);
 }
 
