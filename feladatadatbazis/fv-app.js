@@ -301,11 +301,11 @@
     h.appendChild(c);
     await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
   }
-  /* ---------- a kiválasztott feladat kiemelése: sáv a feladat elejétől a következő feladat elejéig + „vissza” gomb ---------- */
+  /* ---------- az aktuális feladat: kis lebegő címke a nézegető sarkában (mindig látszik), kattintásra a feladat elejére ugrik ---------- */
   const visszaBtn = document.createElement('button');
   visszaBtn.type = 'button'; visszaBtn.className = 'tvissza'; visszaBtn.hidden = true;
   $('#viewer').appendChild(visszaBtn);
-  let sav = null; // { elso, utolso, n }
+  let sav = null; // { tol, ig, n } – a feladat a #pages tartalmában (px)
   function kovetkezo(f, d) {
     const p0 = f[d]; const k = (p) => p[0] * 1e5 + (p[1] || 0);
     let nx = null;
@@ -317,45 +317,34 @@
     return nx;
   }
   function jelol(f, pos) {
-    pagesEl.querySelectorAll('.tmark,.tband').forEach((x) => x.remove());
+    pagesEl.querySelectorAll('.tmark').forEach((x) => x.remove());
     sav = null; visszaBtn.hidden = true;
     if (f._full || !pos || !pos[0]) return;
-    const sc = shown.scale; const nx = kovetkezo(f, st.doc);
-    const vegLap = nx ? nx[0] : pos[0];
-    const elemek = [];
-    for (let p = pos[0]; p <= vegLap; p++) {
-      const h = shown.holders[p - 1]; if (!h) break;
-      const lapMag = parseFloat(h.style.height) || h.clientHeight;
-      const tol = p === pos[0] ? Math.max(0, (pos[1] || 0) * sc - 8) : 0;
-      let ig = nx && p === nx[0] ? nx[1] * sc - 10 : lapMag;
-      if (ig - tol < 24) continue; // a következő feladat a lap tetején kezdődik: ezt a lapot nem jelöljük
-      const b = document.createElement('div');
-      b.className = 'tband'; b.style.top = `${tol}px`; b.style.height = `${ig - tol}px`;
-      if (p === pos[0]) { b.classList.add('elso'); if (tol < 26) b.classList.add('fent'); const c = document.createElement('span'); c.className = 'tcimke'; c.textContent = `${f.n}. feladat`; b.appendChild(c); }
-      h.appendChild(b); elemek.push(b);
-    }
-    if (!elemek.length) return;
-    elemek[elemek.length - 1].classList.add('utolso');
-    sav = { elso: elemek[0], utolso: elemek[elemek.length - 1], n: f.n };
+    const sc = shown.scale; const h0 = shown.holders[pos[0] - 1]; if (!h0) return;
+    // a feladat elejét jelölő zöld csík (mint korábban)
+    const mk = document.createElement('div'); mk.className = 'tmark'; mk.style.top = `${Math.max(0, (pos[1] || 0) * sc - 4)}px`; h0.appendChild(mk);
+    const nx = kovetkezo(f, st.doc); const hN = nx && shown.holders[nx[0] - 1];
+    const tol = h0.offsetTop + (pos[1] || 0) * sc;
+    const ig = hN ? hN.offsetTop + nx[1] * sc : h0.offsetTop + h0.offsetHeight;
+    sav = { tol, ig, n: f.n };
+    visszaBtn.hidden = false;
     savFigyel();
   }
   function savFigyel() {
-    if (!sav || !sav.elso.isConnected) { visszaBtn.hidden = true; return; }
-    const r = pagesEl.getBoundingClientRect();
-    const a = sav.elso.getBoundingClientRect(); const z = sav.utolso.getBoundingClientRect();
-    const felett = z.bottom < r.top + 40; const alatt = a.top > r.bottom - 40;
-    visszaBtn.hidden = !(felett || alatt);
-    if (!visszaBtn.hidden) {
-      visszaBtn.textContent = `${felett ? '↑' : '↓'} Vissza a(z) ${sav.n}. feladathoz`;
-      visszaBtn.style.top = `${pagesEl.offsetTop + 12}px`;
-    }
+    if (!sav || !pagesEl.querySelector('.tmark')) { visszaBtn.hidden = true; return; }
+    const fent = pagesEl.scrollTop, lent = fent + pagesEl.clientHeight;
+    const felett = sav.ig < fent + 40; const alatt = sav.tol > lent - 40;
+    const kint = felett || alatt;
+    visszaBtn.classList.toggle('kint', kint);
+    visszaBtn.innerHTML = `<b>${sav.n}. feladat</b>${kint ? `<span>${felett ? '↑' : '↓'} vissza</span>` : ''}`;
+    visszaBtn.title = `Ugrás a(z) ${sav.n}. feladat elejére`;
+    visszaBtn.style.top = `${pagesEl.offsetTop + 10}px`;
   }
   let savRaf = 0;
   pagesEl.addEventListener('scroll', () => { if (!savRaf) savRaf = requestAnimationFrame(() => { savRaf = 0; savFigyel(); }); }, { passive: true });
   visszaBtn.addEventListener('click', () => {
     if (!sav) return;
-    const h = sav.elso.parentElement;
-    pagesEl.scrollTo({ top: h.offsetTop + sav.elso.offsetTop - 32, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    pagesEl.scrollTo({ top: sav.tol - 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
   async function show(keep) {
     const f = st.aktiv; if (!f) return;
@@ -371,7 +360,7 @@
     if (!h) return;
     await renderPage(shown.pdf, h, shown.scale, shown.token);
     if (shown.holders[pos[0]]) renderPage(shown.pdf, shown.holders[pos[0]], shown.scale, shown.token);
-    pagesEl.scrollTop = keep != null ? keep * shown.scale : h.offsetTop + (pos[1] || 0) * shown.scale - (f._full ? 10 : 40); // a „N. feladat” címke is látsszon
+    pagesEl.scrollTop = keep != null ? keep * shown.scale : h.offsetTop + (pos[1] || 0) * shown.scale - 10;
     // nagyításnál a lap bal margója után kezdődjön a nézet (a feladat sorszáma és szövege látsszon)
     if (zoom > 1 && (keep == null || pagesEl.scrollLeft === 0)) pagesEl.scrollLeft = Math.min(pagesEl.scrollWidth - pagesEl.clientWidth, Math.round(shown.width * 0.07));
     if (zoom === 1) pagesEl.scrollLeft = 0;
