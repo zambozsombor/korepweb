@@ -523,6 +523,14 @@ const M = {
     return (await sb('foglalasi_tiltasok', { method: 'POST', body: JSON.stringify(sor) }))[0];
   },
 
+  // heti tiltás megjegyzésének (pl. kinek az állandó órája) módosítása
+  async tiltas_megjegyzes(b) {
+    const id = uuid(b.id); if (!id) throw hiba('Hiányzó azonosító.');
+    const t = (await sb(`foglalasi_tiltasok?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ megjegyzes: szoveg(b.megjegyzes, 200) }) }))[0];
+    if (!t) throw hiba('Nincs ilyen tiltás.');
+    return t;
+  },
+
   async tiltas_torles(b) {
     const id = uuid(b.id); if (!id) throw hiba('Hiányzó azonosító.');
     await sb(`foglalasi_tiltasok?id=eq.${id}`, { method: 'DELETE' });
