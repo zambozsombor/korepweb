@@ -182,6 +182,20 @@ const M = {
   },
 
   async ora_mentes(b) {
+    // ütközésfigyelés: ha az új / áttett óra (vagy sorozat valamelyik alkalma) más órával fedi egymást,
+    // a mentés megáll, és a felület megkérdezi, hogy mégis mentse-e (b.utkozes_ok)
+    const utkozes = async (sorok, sajatId) => {
+      if (b.utkozes_ok || !sorok.length) return;
+      const ido = sorok.map((r) => [Date.parse(r.kezdes), Date.parse(r.kezdes) + (r.perc || 60) * 60e3]);
+      const tol = Math.min(...ido.map((x) => x[0])) - 4 * 3600e3, ig = Math.max(...ido.map((x) => x[1]));
+      const mas = await puha(`orak?statusz=in.(tervezett,megtartott)&kezdes=gte.${enc(new Date(tol).toISOString())}&kezdes=lt.${enc(new Date(ig).toISOString())}&select=id,kezdes,perc,tanitvanyok(nev)`);
+      const utk = [];
+      mas.filter((o) => o.id !== sajatId).forEach((o) => {
+        const s0 = Date.parse(o.kezdes), e0 = s0 + (o.perc || 60) * 60e3;
+        if (ido.some(([a, z]) => a < e0 && z > s0)) utk.push(`${(o.tanitvanyok && o.tanitvanyok.nev) || 'óra'} – ${new Date(s0).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' })}`);
+      });
+      if (utk.length) { const e = hiba(`Ütközik ${utk.length} másik órával: ${utk.slice(0, 5).join('; ')}${utk.length > 5 ? ' …' : ''}`); e.utkozes = true; throw e; }
+    };
     const d = szur(b, ORA);
     if ('tanitvany_id' in d) d.tanitvany_id = uuid(d.tanitvany_id);
     const id = uuid(b.id);
@@ -213,6 +227,7 @@ const M = {
           sorok.push(Object.assign({}, d, { kezdes: k.toISOString(), sorozat_id: sorozat, updated_at: new Date().toISOString() }));
         }
         if (!sorok.length) throw hiba('Az ismétlési beállítással egy alkalom sem jön ki.');
+        await utkozes(sorok);
         const ki = await sb('orak', { method: 'POST', body: JSON.stringify(sorok) });
         const nap = await naptarba(ki.map((o) => o.id));
         return Object.assign({}, ki[0], { _db: ki.length, _naptar: nap });
@@ -226,7 +241,9 @@ const M = {
       if (tid) { const a = await oraAr(tid); if (a.ar != null) d.ar = a.ar; else delete d.ar; } else delete d.ar;
     }
     d.updated_at = new Date().toISOString();
-    const elotte = id && d.kezdes ? (await sb(`orak?id=eq.${id}&select=kezdes`))[0] : null;
+    const elotte = id && d.kezdes ? (await sb(`orak?id=eq.${id}&select=kezdes,perc`))[0] : null;
+    if (!id) await utkozes([d]);
+    else if (elotte && (Date.parse(elotte.kezdes) !== Date.parse(d.kezdes) || (d.perc && d.perc !== elotte.perc))) await utkozes([{ kezdes: d.kezdes, perc: d.perc || elotte.perc }], id);
     const ora = id
       ? (await sb(`orak?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(d) }))[0]
       : (await sb('orak', { method: 'POST', body: JSON.stringify(d) }))[0];
@@ -829,6 +846,6 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ ok: true, adat, hibak: HIBAK.length ? HIBAK : undefined });
   } catch (e) {
     console.error('[admin]', b.muvelet, e.message);
-    return res.status(e.sajat ? 400 : 500).json({ ok: false, hiba: e.sajat ? e.message : 'Szerverhiba: ' + e.message.slice(0, 200) });
+    return res.status(e.utkozes ? 409 : (e.sajat ? 400 : 500)).json({ ok: false, utkozes: !!e.utkozes, hiba: e.sajat ? e.message : 'Szerverhiba: ' + e.message.slice(0, 200) });
   }
 };

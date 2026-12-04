@@ -225,7 +225,7 @@ function rajzol() {
 
   h += '<nav class="nav"><a href="#feladatok">Feladatok' + (nyitott.length ? '<span class="cnt">' + nyitott.length + '</span>' : '') + '</a><a href="#orak">Órák</a><a href="#lezart">Lezárt feladatok</a></nav>';
   h += '<h2 class="sec" id="feladatok">Megoldásra váró feladatok</h2><div id="ny"></div>';
-  h += '<h2 class="sec" id="orak">Óráid</h2><div class="btns" style="margin:0 0 10px"><button class="b p" type="button" id="ujOra">+ Új óra foglalása</button></div><h3 class="sub">Következő órák</h3><div id="ko"></div><h3 class="sub" id="korabbi">Korábbi órák</h3><div id="mu"></div>';
+  h += '<h2 class="sec" id="orak">Óráid</h2><p class="sub" style="margin:0 0 10px">Új órát a <a href="/jelentkezes.html?tipus=vissza">jelentkezési oldalon</a> („Már jártam órára”) foglalhatsz.</p><h3 class="sub">Következő órák</h3><div id="ko"></div><h3 class="sub" id="korabbi">Korábbi órák</h3><div id="mu"></div>';
   h += '<h2 class="sec" id="lezart">Beadott és lezárt feladatok</h2><div id="tb"></div>';
   $app.innerHTML = h;
   [].forEach.call($app.querySelectorAll('.hero [data-mod], .hero [data-lem]'), function (b) { b.onclick = function () { kerelemAblak(elso, b.hasAttribute('data-lem')); }; });
@@ -236,7 +236,7 @@ function rajzol() {
   if (!tobbi.length) tb.innerHTML = '<div class="ures">Még nincs beadott feladatod.</div>';
   tobbi.forEach(function (k) { tb.appendChild(kartya(k, false)); });
 
-  document.getElementById('ujOra').onclick = foglalasAblak;
+  var ujOraGomb = document.getElementById('ujOra'); if (ujOraGomb) ujOraGomb.onclick = foglalasAblak; // a diák saját foglalása egyelőre ki van kapcsolva
   var ko = document.getElementById('ko');
   if (!d.jovobeli.length) ko.innerHTML = '<div class="ures">Nincs beírt következő órád.</div>';
   d.jovobeli.forEach(function (o) { ko.appendChild(oraSor(o, false)); });

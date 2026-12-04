@@ -193,7 +193,15 @@ function api(muvelet, adat) {
     var tok = r.data.session && r.data.session.access_token;
     if (!tok) throw { kod: 401, hiba: 'Nem vagy bejelentkezve.' };
     return fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(Object.assign({ muvelet: muvelet }, adat || {})) })
-      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) { if (!res.ok || !j.ok) throw { kod: res.status, hiba: j.hiba || ('Hiba (' + res.status + ')') }; if (j.hibak) { console.warn(j.hibak); toast('Adatbázis-hiba: ' + j.hibak.join(' | '), true); } return j.adat; }); });
+      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) { if (!res.ok || !j.ok) throw { kod: res.status, utkozes: !!j.utkozes, hiba: j.hiba || ('Hiba (' + res.status + ')') }; if (j.hibak) { console.warn(j.hibak); toast('Adatbázis-hiba: ' + j.hibak.join(' | '), true); } return j.adat; }); });
+  });
+}
+// óra mentése ütközésfigyeléssel: ütközésnél rákérdez, és csak jóváhagyás után menti mégis
+function oraMent(a) {
+  return api('ora_mentes', a).catch(function (e) {
+    if (!(e && e.utkozes)) throw e;
+    if (!confirm(e.hiba + '\n\nMégis mentsem?')) throw { hiba: 'Nem mentettem (ütközés).' };
+    return api('ora_mentes', Object.assign({}, a, { utkozes_ok: true }));
   });
 }
 function hibaKezel(e) { console.error(e); if (e && e.kod === 403) return gate('Ehhez a fiókhoz nincs admin jogosultság.'); toast((e && e.hiba) || 'Hiba történt', true); }
@@ -309,7 +317,7 @@ function oraAblak(ora, tanId, utana) {
     if (uj && !a.tanitvany_id) throw { hiba: 'Válassz tanítványt.' };
     if (uj && a.ism) a.ismetles = { gyakorisag: a.ism, ig: a.ism_ig, db: a.ism_db };
     delete a.ism; delete a.ism_ig; delete a.ism_db;
-    return api('ora_mentes', a).then(function (r) { naptarJelzes(r); if (r && r._db > 1) toast(r._db + ' óra felvéve'); utana(); });
+    return oraMent(a).then(function (r) { naptarJelzes(r); if (r && r._db > 1) toast(r._db + ' óra felvéve'); utana(); });
   }, torles.length ? torles : null);
   // lemondott/elmaradt státusznál alapból díjmentes, megtartottnál fizetős (a jelölő ezután kézzel átírható)
   var stSel = dlg.querySelector('[name=statusz]'), fzt = dlg.querySelector('[name=fizetos]');
@@ -1009,7 +1017,7 @@ function ujOraAblak(e) {
       var o = { tanitvany_id: tid, kezdes: a.kezdes, perc: a.perc, statusz: 'tervezett', jegyzet: a.jegyzet || null };
       if (a.elso) Object.assign(o, { ar: 0, fizetos: false, tema: 'Első óra (ingyenes)' }); else o.fizetos = true;
       if (a.ism) o.ismetles = { gyakorisag: a.ism, ig: a.ism_ig, db: a.ism_db };
-      return api('ora_mentes', o);
+      return oraMent(o);
     }).then(function (r) {
       naptarJelzes(r); if (r && r._db > 1) toast(r._db + ' óra felvéve');
       return e.tiltas_id ? api('tiltas_torles', { id: e.tiltas_id }) : null;

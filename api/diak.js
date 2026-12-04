@@ -1,5 +1,8 @@
 /* Diák API – a bejelentkezett diák csak a saját tanítványi adatlapjához tartozó feladatokat és fájlokat éri el.
    POST /api/diak { muvelet, ... } + Authorization: Bearer <token> */
+// a diák saját órafoglalása (Feladataim) egyelőre KI van kapcsolva – később, szülői jóváhagyással jön (külön projekt)
+const DIAK_FOGLALAS = false;
+const FOGLALAS_KI = 'Új órát egyelőre a papaimatek.hu/jelentkezes.html oldalon („Már jártam órára”) vagy telefonon foglalhatsz.';
 const K = require('./_8het-kozos.js');
 const T = require('./_tanitvany-kozos.js');
 const G = require('./_gcal.js');
@@ -157,6 +160,7 @@ const M = {
 
   // szabad időpontok a diák saját óraíhoz (a helyszíne + online)
   async szabad_idopontok(b, t) {
+    if (!DIAK_FOGLALAS) throw hiba(FOGLALAS_KI);
     const helyek = [...new Set([F.HELY_ROVID[t.helyszin] ? t.helyszin : null, 'online'].filter(Boolean))];
     const hely = helyek.includes(b.hely) ? b.hely : helyek[0];
     const { perc } = await F.tanitvanyAr(Object.assign({}, t, await tanitvanyAdat(t)));
@@ -164,6 +168,7 @@ const M = {
   },
 
   async ora_foglalas(b, t) {
+    if (!DIAK_FOGLALAS) throw hiba(FOGLALAS_KI);
     const teljes = Object.assign({}, t, await tanitvanyAdat(t));
     const helyek = [F.HELY_ROVID[t.helyszin] ? t.helyszin : null, 'online'].filter(Boolean);
     if (!helyek.includes(b.hely)) throw hiba('Ezen a helyszínen nem foglalhatsz órát.');
