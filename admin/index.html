@@ -62,8 +62,16 @@ table.tb{width:100%;border-collapse:collapse;background:var(--paper);border:1px 
 .szi .b{position:absolute;left:3px;right:3px;border-radius:7px;padding:3px 6px;font:600 11.5px/1.25 var(--sans);overflow:hidden;cursor:pointer;box-sizing:border-box}
 .szi .b.ora{background:#E6ECF5;color:#2B4A73;border:1px solid #B9C9E2}
 .szi .b.tartas{background:var(--ochre-soft);color:#6E4E12;border:1px solid #E2CC97}
-.szi .b.heti{background:repeating-linear-gradient(135deg,#F7E1DC 0,#F7E1DC 6px,#F2D2CB 6px,#F2D2CB 12px);color:#8A2E1F;border:1px solid #E3B9AE}
-.szi .b.egyszeri{background:#F7E1DC;color:#8A2E1F;border:1px solid #E3B9AE}
+.szi .b.heti,.szi .b.egyszeri{left:0;right:0;border-radius:0;color:#7A2214;border:0;border-left:5px solid #C8432F;border-top:1px solid #E3A597;border-bottom:1px solid #E3A597;padding-left:7px;z-index:1}
+.szi .b.heti{background:repeating-linear-gradient(135deg,#F4C9C0 0,#F4C9C0 7px,#EFB8AD 7px,#EFB8AD 14px)}
+.szi .b.egyszeri{background:#F4C9C0}
+.szi .b .tag{display:inline-block;background:#C8432F;color:#fff;border-radius:4px;padding:0 5px;margin-right:4px;font-size:10.5px;letter-spacing:.02em}
+.szi .b.ora{cursor:pointer}
+.szi .b.ora:hover{box-shadow:0 0 0 2px #2B4A73}
+.szi .fej.tilt{background:#FBE7E3}
+.szi .fej .tb2{display:inline-block;margin-top:4px;background:#C8432F;color:#fff;border-radius:999px;padding:2px 8px;font:700 11px var(--sans)}
+.szi .nap.tilt{background-color:#FCEDEA}
+.szi-sor td .btn{margin:2px 4px 2px 0}
 .szi .b.nyitas{background:transparent;border:2px dashed #2E8B6E;color:#1E6B53;z-index:2}
 .szi .sel{position:absolute;left:3px;right:3px;background:rgba(200,67,47,.25);border:2px solid #C8432F;border-radius:7px;pointer-events:none;font:700 11.5px var(--sans);color:#8A2E1F;padding:2px 6px}
 .szi-jel{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:10px 0 14px}
@@ -841,21 +849,35 @@ function vSzabadIdo() {
 function sziRajz(d) {
   var vege = napDatum(6);
   var h = '<div class="row"><h1 class="t" style="margin:0">Szabad idő</h1><span class="sp"></span>'
-    + '<button class="btn s" id="szPrev">‹ Előző hét</button><b>' + esc(SZI.tol.toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })) + ' – ' + esc(vege.toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })) + '</b><button class="btn s" id="szNext">Következő hét ›</button><button class="btn s" id="szMa">Ma</button></div>'
-    + '<p class="sm muted" style="margin:10px 0 0">A jelentkezők és a tanítványok a nem szürke, üres helyekre foglalhatnak (' + d.elore_min_ora + ' órától ' + d.elore_max_nap + ' napig előre, órák között ' + d.szunet + ' perc szünettel). <b>Letiltás:</b> húzd végig az egeret egy üres sávon. <b>Feloldás:</b> kattints a piros sávra.</p>'
-    + '<div class="szi-jel"><span><i style="background:#E6ECF5;border:1px solid #B9C9E2"></i>Óra</span><span><i style="background:var(--ochre-soft)"></i>Foglalás folyamatban</span><span><i style="background:#F7E1DC"></i>Letiltva (egyszer)</span><span><i style="background:repeating-linear-gradient(135deg,#F7E1DC 0,#F7E1DC 3px,#F2D2CB 3px,#F2D2CB 6px)"></i>Letiltva minden héten</span><span><i style="border:2px dashed #2E8B6E"></i>Ezen a héten feloldva</span><span><i style="background:#EEEEE8"></i>Nincs óra (heti rend)</span></div>'
+    + '<button class="btn s" id="szPrev">‹ Előző hét</button><b>' + esc(SZI.tol.toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })) + ' – ' + esc(vege.toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })) + '</b><button class="btn s" id="szNext">Következő hét ›</button><button class="btn s" id="szMa">Ma</button><button class="btn p s" id="szUjOra">+ Új állandó óra</button></div>'
+    + '<p class="sm muted" style="margin:10px 0 0">A jelentkezők és a tanítványok a nem szürke, üres helyekre foglalhatnak (' + d.elore_min_ora + ' órától ' + d.elore_max_nap + ' napig előre, órák között ' + d.szunet + ' perc szünettel). <b>Letiltás vagy új óra:</b> húzd végig az egeret egy üres sávon. <b>Feloldás:</b> kattints a piros sávra. <b>Óra szerkesztése / törlése:</b> kattints a kék órára.</p>'
+    + '<div class="szi-jel"><span><i style="background:#E6ECF5;border:1px solid #B9C9E2"></i>Óra</span><span><i style="background:var(--ochre-soft)"></i>Foglalás folyamatban</span><span><i style="background:#F4C9C0;border-left:4px solid #C8432F"></i>Letiltva (egyszer)</span><span><i style="background:repeating-linear-gradient(135deg,#F4C9C0 0,#F4C9C0 3px,#EFB8AD 3px,#EFB8AD 6px);border-left:4px solid #C8432F"></i>Letiltva minden héten</span><span><i style="border:2px dashed #2E8B6E"></i>Ezen a héten feloldva</span><span><i style="background:#EEEEE8"></i>Nincs óra (heti rend)</span></div>'
     + '<div class="szi-w"><div class="szi"><div class="fej"></div>';
+  var egeszTilt = {}; // nap indexe → az egész nyitvatartást lefedő tiltás
   for (var i = 0; i < 7; i++) {
     var r = d.rend[i + 1], dt = napDatum(i);
-    h += '<div class="fej">' + NAPN[i] + ' <small>' + esc(dt.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })) + (r ? ' · ' + r.helyek.map(function (x) { return HELYN[x]; }).join(', ') : ' · zárva') + '</small>' + (r ? '<button data-egesz="' + i + '">Egész nap letiltása</button>' : '') + '</div>';
+    if (r) {
+      var t1 = r.tol.split(':'), t2 = r.ig.split(':'), ny = percbol(dt, t1[0] * 60 + +t1[1]).getTime(), zr = percbol(dt, t2[0] * 60 + +t2[1]).getTime();
+      d.savok.forEach(function (x) { if ((x.ok === 'heti' || x.ok === 'egyszeri') && Date.parse(x.s) <= ny && Date.parse(x.e) >= zr) egeszTilt[i] = { x: x, s0: Date.parse(x.s), e0: Date.parse(x.e) }; });
+    }
+    var et = egeszTilt[i];
+    h += '<div class="fej' + (et ? ' tilt' : '') + '">' + NAPN[i] + ' <small>' + esc(dt.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })) + (r ? ' · ' + r.helyek.map(function (x) { return HELYN[x]; }).join(', ') : ' · zárva') + '</small>'
+      + (et ? '<span class="tb2">⛔ Egész nap letiltva</span><br><button data-felold="' + i + '">Feloldás</button>' : (r ? '<button data-egesz="' + i + '">Egész nap letiltása</button>' : '')) + '</div>';
   }
   var mag = (SZ_H1 - SZ_H0) * 4 * SZ_PX;
   h += '<div class="ora-oszl" style="height:' + mag + 'px">';
   for (var o = SZ_H0; o <= SZ_H1; o++) h += '<div style="top:' + ((o - SZ_H0) * 4 * SZ_PX) + 'px">' + o + ':00</div>';
   h += '</div>';
-  for (i = 0; i < 7; i++) h += '<div class="nap" data-nap="' + i + '" style="height:' + mag + 'px"></div>';
+  for (i = 0; i < 7; i++) h += '<div class="nap' + (egeszTilt[i] ? ' tilt' : '') + '" data-nap="' + i + '" style="height:' + mag + 'px"></div>';
   h += '</div></div>';
-  h += '<h2 class="t">Minden héten letiltott sávok</h2><div class="tbw"><table class="tb"><tr><th>Nap</th><th>Idő</th><th>Megjegyzés</th><th></th></tr>'
+  // állandó (ismétlődő) órák
+  h += '<h2 class="t">Állandó órák <span class="muted sm">(ismétlődő órasorozatok, a még hátralévő alkalmak)</span></h2><div class="tbw"><table class="tb szi-sor"><tr><th>Tanítvány</th><th>Mikor</th><th>Hátralévő alkalmak</th><th></th></tr>'
+    + (d.sorozatok.length ? d.sorozatok.sort(function (a, b) { var x = new Date(a.kovetkezo.kezdes), y = new Date(b.kovetkezo.kezdes); return ((x.getDay() + 6) % 7) - ((y.getDay() + 6) % 7) || hhmm(x).localeCompare(hhmm(y)); }).map(function (x) {
+      var k = new Date(x.kovetkezo.kezdes);
+      return '<tr><td><b>' + esc(x.nev) + '</b></td><td>' + NAPN[(k.getDay() + 6) % 7] + ' ' + hhmm(k) + ' · ' + (x.kovetkezo.perc || 60) + ' perc<div class="sm muted">következő: ' + esc(k.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })) + '</div></td><td>' + x.db + ' alkalom<div class="sm muted">utolsó: ' + esc(new Date(x.utolso).toLocaleDateString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric' })) + '</div></td>'
+        + '<td><button class="btn s" data-sor-szerk="' + x.sorozat_id + '">Következő szerkesztése</button><button class="btn s d" data-sor-torol="' + x.sorozat_id + '">Hátralévők törlése</button></td></tr>';
+    }).join('') : '<tr><td colspan="4"><div class="empty" style="border:0">Nincs ismétlődő óra. A „+ Új állandó óra” gombbal vagy a naptárban egy sáv kijelölésével vehetsz fel.</div></td></tr>') + '</table></div>';
+  h += '<h2 class="t">Minden héten letiltott sávok</h2><p class="sm muted" style="margin:-4px 0 8px">Ha egy ilyen sáv valójában egy állandó órád, vedd fel inkább órasorozatként (+ Új állandó óra), és töröld innen a tiltást – így az óra a diák felületén és a naptárban is megjelenik.</p><div class="tbw"><table class="tb"><tr><th>Nap</th><th>Idő</th><th>Megjegyzés</th><th></th></tr>'
     + (d.heti.length ? d.heti.map(function (x) { return '<tr><td>' + NAPN[x.nap - 1] + '</td><td>' + esc(x.tol) + '–' + esc(x.ig) + '</td><td>' + esc(x.megjegyzes || '') + '</td><td><button class="btn s d" data-tt="' + x.id + '">Törlés</button></td></tr>'; }).join('') : '<tr><td colspan="4"><div class="empty" style="border:0">Nincs ilyen.</div></td></tr>') + '</table></div>';
   $app.innerHTML = h;
   var px = function (perc) { return (perc - SZ_H0 * 60) / 15 * SZ_PX; };
@@ -871,9 +893,12 @@ function sziRajz(d) {
       var a = Math.max(SZ_H0 * 60, (s0 - nap0) / 60e3), b = Math.min(SZ_H1 * 60, (e0 - nap0) / 60e3);
       if (b <= a) return;
       var el = document.createElement('div'); el.className = 'b ' + cls; el.style.top = px(a) + 'px'; el.style.height = Math.max(14, px(b) - px(a) - 1) + 'px';
-      el.title = hhmm(new Date(s0)) + '–' + hhmm(new Date(e0)) + ' · ' + cim; el.innerHTML = '<b>' + hhmm(new Date(s0)) + '</b> ' + esc(cim);
+      el.title = hhmm(new Date(s0)) + '–' + hhmm(new Date(e0)) + ' · ' + cim;
+      var tilt = cls === 'heti' || cls === 'egyszeri', o0 = cls === 'ora' && d.orak[adat.id];
+      el.innerHTML = tilt ? '<span class="tag">LETILTVA</span><b>' + hhmm(new Date(s0)) + '–' + hhmm(new Date(e0)) + '</b> ' + esc(cim)
+        : '<b>' + hhmm(new Date(s0)) + '</b> ' + esc(cim) + (o0 && o0.sorozat_id ? ' <span title="állandó óra">↻</span>' : '');
       el.onpointerdown = function (ev) { ev.stopPropagation(); };
-      el.onclick = function () { sziKatt(adat, s0, e0); };
+      el.onclick = function () { sziKatt(adat, s0, e0, d); };
       col.appendChild(el);
     };
     d.savok.forEach(function (x) { var s0 = Date.parse(x.s), e0 = Date.parse(x.e); if (e0 > nap0 && s0 < nap1) doboz(s0, e0, x.ok, x.nev || '', x); });
@@ -888,15 +913,26 @@ function sziRajz(d) {
   document.getElementById('szPrev').onclick = function () { SZI.tol.setDate(SZI.tol.getDate() - 7); vSzabadIdo(); };
   document.getElementById('szNext').onclick = function () { SZI.tol.setDate(SZI.tol.getDate() + 7); vSzabadIdo(); };
   document.getElementById('szMa').onclick = function () { SZI.tol = hetElso(new Date()); vSzabadIdo(); };
+  document.getElementById('szUjOra').onclick = function () { oraAblak({ kezdes: null, ism: 'het', statusz: 'tervezett', fizetos: true }, null, vSzabadIdo); };
+  $app.querySelectorAll('[data-felold]').forEach(function (b) { b.onclick = function () { var et = egeszTilt[Number(b.dataset.felold)]; sziKatt(et.x, et.s0, et.e0, d); }; });
+  $app.querySelectorAll('[data-sor-szerk]').forEach(function (b) { b.onclick = function () { var x = d.sorozatok.filter(function (y) { return y.sorozat_id === b.dataset.sorSzerk; })[0]; oraTeljes(x.kovetkezo.id, function (o) { oraAblak(o, null, vSzabadIdo); }); }; });
+  $app.querySelectorAll('[data-sor-torol]').forEach(function (b) { b.onclick = function () {
+    var x = d.sorozatok.filter(function (y) { return y.sorozat_id === b.dataset.sorTorol; })[0];
+    if (!confirm(x.nev + ' állandó órája: törlöd mind a(z) ' + x.db + ' hátralévő alkalmat? A már megtartott órák megmaradnak.')) return;
+    b.disabled = true;
+    api('ora_torles', { id: x.kovetkezo.id, kovetkezok: true }).then(function (r) { toast('Törölve: ' + ((r.db || 0) + 1) + ' óra'); frissit(); vSzabadIdo(); }, function (e) { b.disabled = false; hibaKezel(e); });
+  }; });
   $app.querySelectorAll('[data-egesz]').forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.egesz), r = d.rend[i + 1], t1 = r.tol.split(':'), t2 = r.ig.split(':'); sziUj(i, t1[0] * 60 + +t1[1], t2[0] * 60 + +t2[1]); }; });
   $app.querySelectorAll('[data-tt]').forEach(function (b) { b.onclick = function () { if (!confirm('Törlöd ezt a heti tiltást? Ettől kezdve ez a sáv minden héten foglalható.')) return; api('tiltas_torles', { id: b.dataset.tt }).then(function () { toast('Törölve'); vSzabadIdo(); }, hibaKezel); }; });
 }
 function sziUj(i, a, b, megse) {
   var dt = napDatum(i), cim = NAPN[i] + ' ' + dt.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' }) + ', ' + ketJegy(Math.floor(a / 60)) + ':' + ketJegy(a % 60) + '–' + ketJegy(Math.floor(b / 60)) + ':' + ketJegy(b % 60);
-  var ov = dialog('Letiltás – ' + cim, '<label class="f w" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="radio" name="tp" value="egyszeri" checked style="width:auto">Csak ezen a napon</label>'
+  var ov = dialog('Kijelölve: ' + cim, '<p class="sm muted" style="margin:0 0 8px">Letiltod ezt a sávot, vagy órát veszel fel ide (alapból hetente ismétlődő, ez az ablakban átállítható).</p><label class="f w" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="radio" name="tp" value="egyszeri" checked style="width:auto">Csak ezen a napon</label>'
     + '<label class="f w" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="radio" name="tp" value="heti" style="width:auto">Minden héten (' + NAPN[i].toLowerCase() + ')</label>'
     + '<label class="f w">Megjegyzés (csak te látod)<input name="mj" placeholder="pl. egyetem, orvos, állandó óra"></label>',
-    [{ t: 'Mégsem', fn: function (o) { o.remove(); if (megse) megse(); } }, { t: 'Letiltás', cls: 'p', fn: function (o, btn) {
+    [{ t: 'Mégsem', fn: function (o) { o.remove(); if (megse) megse(); } },
+     { t: 'Új óra ide…', fn: function (o) { o.remove(); if (megse) megse(); oraAblak({ kezdes: percbol(dt, a).toISOString(), perc: b - a, ism: 'het', statusz: 'tervezett', fizetos: true }, null, vSzabadIdo); } },
+     { t: 'Letiltás', cls: 'p', fn: function (o, btn) {
       var tp = o.querySelector('[name=tp]:checked').value, mj = o.querySelector('[name=mj]').value;
       var adat = tp === 'heti' ? { tipus: 'heti', nap: i + 1, tol: ketJegy(Math.floor(a / 60)) + ':' + ketJegy(a % 60), ig: ketJegy(Math.floor(b / 60)) + ':' + ketJegy(b % 60), megjegyzes: mj }
         : { tipus: 'egyszeri', kezdes: percbol(dt, a).toISOString(), vege: percbol(dt, b).toISOString(), megjegyzes: mj };
@@ -905,9 +941,10 @@ function sziUj(i, a, b, megse) {
     } }]);
   ov.addEventListener('mousedown', function (e) { if (e.target === ov && megse) megse(); });
 }
-function sziKatt(x, s0, e0) {
+function oraTeljes(id, fn) { api('ora_egy', { id: id }).then(fn, hibaKezel); }
+function sziKatt(x, s0, e0, d) {
   var ido = hhmm(new Date(s0)) + '–' + hhmm(new Date(e0));
-  if (x.ok === 'ora') return toast('Óra ' + ido + ' – az Órák fülön módosíthatod.');
+  if (x.ok === 'ora') { var o = d && d.orak[x.id]; return o ? oraAblak(o, null, vSzabadIdo) : oraTeljes(x.id, function (o2) { oraAblak(o2, null, vSzabadIdo); }); }
   if (x.ok === 'tartas') return toast('Folyamatban lévő foglalás ' + ido + ' – a Jelentkezők fülön látod.');
   if (x.ok === 'egyszeri' || x.ok === 'nyitas') {
     if (!confirm(x.ok === 'nyitas' ? 'Visszaállítod a heti tiltást erre a napra (' + ido + ')?' : 'Feloldod ezt a tiltást (' + ido + ')? Ha a tiltás több napos, az egész időszak feloldódik.')) return;

@@ -255,6 +255,13 @@ const M = {
     return Object.assign({}, k, { _ertesites: ertesites });
   },
 
+  async ora_egy(b) {
+    const id = uuid(b.id); if (!id) throw hiba('Hiányzó azonosító.');
+    const o = (await sb(`orak?id=eq.${id}&select=*,tanitvanyok(nev)`))[0];
+    if (!o) throw hiba('Nincs ilyen óra.');
+    return o;
+  },
+
   async ora_torles(b) {
     const id = uuid(b.id); if (!id) throw hiba('Hiányzó azonosító.');
     if (b.kovetkezok) {
@@ -460,14 +467,21 @@ const M = {
   async szabad_ido_het(b) {
     const tol = Date.parse(b.tol) || Date.now();
     const ig = tol + 7 * 864e5;
-    const [savok, tiltasok, orak, tart] = await Promise.all([
+    const [savok, tiltasok, orak, tart, sorOrak] = await Promise.all([
       F.foglaltSavok(tol, ig),
       puha('foglalasi_tiltasok?select=*&order=nap,tol,kezdes'),
-      sb(`orak?statusz=in.(tervezett,megtartott)&kezdes=gte.${enc(new Date(tol - 864e5).toISOString())}&kezdes=lt.${enc(new Date(ig + 864e5).toISOString())}&select=id,tanitvanyok(nev)`),
+      sb(`orak?statusz=in.(tervezett,megtartott)&kezdes=gte.${enc(new Date(tol - 864e5).toISOString())}&kezdes=lt.${enc(new Date(ig + 864e5).toISOString())}&select=*,tanitvanyok(nev)`),
       puha(`jelentkezesek?statusz=eq.megerositesre_var&select=id,nev,diak_nev`),
+      // az állandó (ismétlődő) órák: a sorozatok még hátralévő alkalmai
+      puha(`orak?sorozat_id=not.is.null&statusz=eq.tervezett&kezdes=gte.${enc(new Date().toISOString())}&select=id,sorozat_id,kezdes,perc,tanitvany_id,tanitvanyok(nev)&order=kezdes`),
     ]);
-    const nevek = {};
-    orak.forEach((o) => { nevek['ora:' + o.id] = (o.tanitvanyok && o.tanitvanyok.nev) || 'Óra'; });
+    const nevek = {}, oraMap = {};
+    orak.forEach((o) => { nevek['ora:' + o.id] = (o.tanitvanyok && o.tanitvanyok.nev) || 'Óra'; oraMap[o.id] = o; });
+    const sor = {};
+    sorOrak.forEach((o) => {
+      const x = sor[o.sorozat_id] || (sor[o.sorozat_id] = { sorozat_id: o.sorozat_id, nev: (o.tanitvanyok && o.tanitvanyok.nev) || '–', tanitvany_id: o.tanitvany_id, kovetkezo: o, db: 0, utolso: o.kezdes });
+      x.db++; x.utolso = o.kezdes;
+    });
     tart.forEach((j) => { nevek['tartas:' + j.id] = 'Foglalás folyamatban: ' + (j.diak_nev || j.nev); });
     const tm = {}; tiltasok.forEach((x) => { tm[x.id] = x; });
     return {
@@ -478,6 +492,8 @@ const M = {
       })),
       nyitasok: tiltasok.filter((x) => x.tipus === 'nyitas' && Date.parse(x.vege) > tol && Date.parse(x.kezdes) < ig),
       heti: tiltasok.filter((x) => x.tipus === 'heti'),
+      orak: oraMap,
+      sorozatok: Object.values(sor),
     };
   },
 
