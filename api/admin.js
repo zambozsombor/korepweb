@@ -486,8 +486,9 @@ const M = {
     const tm = {}; tiltasok.forEach((x) => { tm[x.id] = x; });
     return {
       rend: F.HETI_REND, szunet: F.SZUNET_PERC, elore_min_ora: F.ELORE_MIN_ORA, elore_max_nap: F.ELORE_MAX_NAP,
+      // az egyszeri tiltást a foglaltSavok 'tiltas'-ként adja; az admin felület 'egyszeri'-ként rajzolja
       savok: savok.filter((x) => x.e > tol && x.s < ig).map((x) => ({
-        s: new Date(x.s).toISOString(), e: new Date(x.e).toISOString(), ok: x.ok, id: x.id,
+        s: new Date(x.s).toISOString(), e: new Date(x.e).toISOString(), ok: x.ok === 'tiltas' ? 'egyszeri' : x.ok, id: x.id,
         nev: x.ok === 'ora' || x.ok === 'tartas' ? nevek[x.ok + ':' + x.id] : ((tm[x.id] && tm[x.id].megjegyzes) || (x.ok === 'heti' ? 'Minden héten' : 'Letiltva')),
       })),
       nyitasok: tiltasok.filter((x) => x.tipus === 'nyitas' && Date.parse(x.vege) > tol && Date.parse(x.kezdes) < ig),
