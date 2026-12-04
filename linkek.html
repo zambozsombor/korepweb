@@ -31,7 +31,8 @@
 <link rel="stylesheet" href="/pm.css?v=20261027s">
 <style>
 body{min-height:100vh}
-.lk{max-width:520px;margin:0 auto;padding:44px 18px 34px}
+.lk{max-width:520px;margin:0 auto;padding:18px 18px 34px}
+.lk-top{padding-top:10px}
 .lk-top{text-align:center;margin-bottom:26px}
 .lk-logo{display:inline-block;font:800 30px/1.1 var(--serif);color:var(--ink);text-decoration:none}
 .lk-logo span{background:linear-gradient(transparent 62%,var(--marker) 62%)}
@@ -64,11 +65,39 @@ body{min-height:100vh}
 .lk-foot{text-align:center;color:var(--muted);font-size:13.5px;margin-top:30px;line-height:1.7}
 .lk-foot a{color:var(--muted)}
 @media(max-width:380px){.lk-contact{grid-template-columns:1fr}}
+/* Matekozz Milóval! app-ajánló (a lap tetején) */
+.app{position:relative;overflow:hidden;background:#22104A;color:#fff;border-radius:22px;padding:20px 18px 18px;margin:0 0 18px;box-shadow:0 16px 36px rgba(34,16,74,.28)}
+.app::after{content:"";position:absolute;right:-70px;top:-70px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(79,214,196,.22),transparent 70%);pointer-events:none}
+.app-fej{display:flex;gap:14px;align-items:center;position:relative;z-index:1}
+.app-fej img{flex:none;width:76px;height:76px;border-radius:18px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.app-k{display:inline-block;background:#4FD6C4;color:#12082B;font:800 11.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;border-radius:99px;padding:5px 9px}
+.app-t{display:block;font:800 24px/1.1 var(--serif);margin:7px 0 2px}
+.app-s{display:block;color:rgba(255,255,255,.78);font-size:15px;line-height:1.35}
+.app-h{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px;position:relative;z-index:1}
+.app-h li{display:flex;gap:9px;font-size:15.5px;line-height:1.35}
+.app-h li::before{content:"✓";flex:none;width:21px;height:21px;border-radius:50%;background:#4FD6C4;color:#12082B;font-weight:900;font-size:12.5px;display:grid;place-items:center;margin-top:1px}
+.app-go{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;background:#fff;color:#12082B;border-radius:14px;padding:14px 18px;font:800 18px/1.1 var(--sans);text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.3);transition:transform .15s}
+.app-go:hover{transform:translateY(-1px)}
+.app-go svg{flex:none}
+.app-go.ios{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;cursor:default}
+.app-m{position:relative;z-index:1;margin:9px 0 0;text-align:center;color:rgba(255,255,255,.7);font-size:13.5px}
 .pm8{position:relative;overflow:hidden;background:#1D2733;color:#F6F5EF;border-radius:20px;padding:26px 28px;display:grid;grid-template-columns:1fr auto;gap:18px 32px;align-items:center;box-shadow:0 18px 40px rgba(29,39,51,.18);font-family:"Alegreya Sans",system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}.pm8::after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(243,222,154,.16),transparent 70%);pointer-events:none}.pm8-k{display:inline-block;background:#F3DE9A;color:#1D2733;font-weight:800;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;border-radius:999px;padding:5px 11px}.pm8-t{display:block;font:800 clamp(25px,3.3vw,34px)/1.1 Alegreya,Georgia,serif;color:#fff;margin:12px 0 4px}.pm8-s{display:block;color:rgba(246,245,239,.78);font-size:16.5px;line-height:1.4}.pm8-h{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}.pm8-h li{display:flex;gap:10px;align-items:flex-start;font-size:17px;line-height:1.35;color:#fff}.pm8-h li b{color:#F3DE9A}.pm8-h li::before{content:"✓";flex:none;width:24px;height:24px;border-radius:50%;background:#F3DE9A;color:#1D2733;font-weight:900;font-size:14px;display:grid;place-items:center;margin-top:1px}.pm8-f{margin:12px 0 0;color:rgba(246,245,239,.72);font-size:14.5px}.pm8-r{text-align:center;position:relative;z-index:1;min-width:190px}.pm8-pr{font:800 34px/1 Alegreya,Georgia,serif;color:#fff}.pm8-pr small{display:block;font:500 13.5px/1.35 "Alegreya Sans",sans-serif;color:rgba(246,245,239,.7);margin-top:5px}.pm8-pa{display:inline-block;margin-top:7px;font-size:14px;font-weight:800;color:#1D2733;background:#F3DE9A;border-radius:6px;padding:2px 8px}.pm8-go{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:14px;background:#F3DE9A;color:#1D2733;font-weight:800;font-size:17px;text-decoration:none;border-radius:12px;padding:13px 22px;box-shadow:0 8px 20px rgba(0,0,0,.25);transition:transform .15s,background .15s}.pm8-go:hover{background:#F7E7B4;transform:translateY(-1px)}@media(max-width:720px){.pm8{grid-template-columns:1fr;padding:22px 18px}.pm8-h li{font-size:16px}.pm8-r{text-align:left;min-width:0}.pm8-go{width:100%}}.pm8-lk{margin:0 0 14px;padding:22px 20px;grid-template-columns:1fr}.pm8-lk .pm8-r{text-align:left;min-width:0}.pm8-lk .pm8-go{width:100%;font-size:18px;padding:14px 22px}
 </style>
 </head>
 <body>
 <main class="lk">
+  <section class="app" aria-label="Matekozz Milóval! – felvételi gyakorló app">
+    <div class="app-fej">
+      <img src="/matekozz-ikon.webp" width="76" height="76" alt="Matekozz Milóval! – az app ikonja: Milo, a kapibara">
+      <div><span class="app-k">Új app · ingyenes letöltés</span><b class="app-t">Matekozz Milóval!</b><span class="app-s">Felvételi gyakorló app 8. osztályosoknak</span></div>
+    </div>
+    <ul class="app-h"><li>Rövid leckék témakörönként, napi pár perc</li><li>Témazárók és teljes próbafelvételi</li><li>Milo, a kapibara végigkísér a felkészülésen</li></ul>
+    <a class="app-go" id="appGo" href="https://play.google.com/store/apps/details?id=hu.papaimatek.matekozz" target="_blank" rel="noopener" data-lk="app-letoltes">
+      <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path fill="#00D7FE" d="M1 1.2 12.4 12 1 22.8c-.4-.2-.6-.6-.6-1.1V2.3c0-.5.2-.9.6-1.1z"/><path fill="#FFCE00" d="m16.2 8.3-3.8 3.7 3.8 3.7 4.3-2.4c1.2-.7 1.2-1.9 0-2.6z"/><path fill="#00F076" d="M1 1.2c.3-.2.8-.2 1.3.1l13.9 7-3.8 3.7z"/><path fill="#F7304A" d="m12.4 12 3.8 3.7-13.9 7c-.5.3-1 .3-1.3.1z"/></svg>
+      <span id="appGoT">Letöltés – Google Play</span></a>
+    <p class="app-m" id="appM">Androidra · iPhone-ra hamarosan</p>
+  </section>
+
   <div class="lk-top">
     <a class="lk-logo" href="/" data-lk="fooldal">Zámbó <span>Zsombor</span></a>
     <p class="lk-tag">Matek korrepetálás 5–12. osztályosoknak és felvételi felkészítés · személyesen Pápán vagy online</p>
@@ -90,7 +119,7 @@ body{min-height:100vh}
   <div class="lk-list">
     <a class="lk-btn main" href="/jelentkezes.html" data-lk="jelentkezes">
       <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span>
-      <span class="tx"><b>Ingyenes első óra – jelentkezés</b><small>3 rövid lépés, kötelezettség nélkül</small></span><span class="ar" aria-hidden="true">→</span></a>
+      <span class="tx"><b>Ingyenes első óra – jelentkezés</b><small>Válaszd ki a szabad időpontot – kötelezettség nélkül</small></span><span class="ar" aria-hidden="true">→</span></a>
     <a class="lk-btn" href="/#arak" data-lk="arak">
       <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2-3-2z"/><path d="M8.5 8h7M8.5 12h7"/></svg></span>
       <span class="tx"><b>Korrepetálás és felvételi felkészítés</b><small>Árak, órák, gyakori kérdések</small></span><span class="ar" aria-hidden="true">→</span></a>
@@ -121,6 +150,26 @@ body{min-height:100vh}
   <p class="lk-foot"><a href="/">papaimatek.hu</a> · <a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a><br><a href="/aszf.html">ÁSZF</a> · <a href="/adatkezeles.html">Adatkezelési tájékoztató</a></p>
 </main>
 <script>
+/* app-letöltés: Androidon közvetlenül a Play Áruház appját nyitja (a TikTok beépített böngészőjéből is),
+   ha az nem sikerül, a Play weboldalára megy; iPhone-on még nincs app */
+(function () {
+  var go = document.getElementById('appGo'), ua = navigator.userAgent || '';
+  var PLAY = 'https://play.google.com/store/apps/details?id=hu.papaimatek.matekozz&referrer=utm_source%3Dlinkek';
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    go.classList.add('ios'); go.removeAttribute('href'); go.setAttribute('aria-disabled', 'true');
+    document.getElementById('appGoT').textContent = 'iPhone-ra hamarosan';
+    document.getElementById('appM').textContent = 'Egyelőre csak Androidra érhető el.';
+    return;
+  }
+  go.href = PLAY;
+  if (!/Android/i.test(ua)) return;
+  go.addEventListener('click', function (e) {
+    e.preventDefault();
+    var t = setTimeout(function () { if (!document.hidden) location.href = PLAY; }, 1500);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) clearTimeout(t); }, { once: true });
+    location.href = 'intent://details?id=hu.papaimatek.matekozz#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=' + encodeURIComponent(PLAY) + ';end';
+  });
+})();
 document.addEventListener('click',function(e){var a=e.target.closest('[data-lk],[data-pm8]');if(a&&window.gtag){try{gtag('event','link_kattintas',{oldal:'linkek',cel:a.getAttribute('data-lk')||a.getAttribute('data-pm8')});}catch(x){}}});
 </script>
 <script src="/cookie-consent.js?v=2"></script>
