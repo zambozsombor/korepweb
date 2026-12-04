@@ -9,6 +9,7 @@
 const K = require('./_8het-kozos');
 const F = require('./_foglalas-kozos');
 const enc = encodeURIComponent;
+const EMLEKEZTETO = false; // true-ra állítva újra kimennek a 2 nappal előtti emlékeztetők
 
 // a budapesti naptári nap (YYYY-MM-DD) éjfele UTC-ben
 function bpEjfel(datum) {
@@ -31,12 +32,12 @@ module.exports = async function handler(req, res) {
   const ki = { emlekezteto: [], lejart: [], hibak: [] };
 
   try {
-    // 1) emlékeztetők: a holnaputáni nap órái
+    // 1) emlékeztetők: a holnaputáni nap órái – KIKAPCSOLVA (Zsombor kérésére senki nem kap emlékeztetőt)
     const nap = bpNap(Date.now() + 2 * 864e5);
     const tol = new Date(bpEjfel(nap)).toISOString();
     const ig = new Date(bpEjfel(bpNap(Date.parse(tol) + 30 * 3600e3))).toISOString();
     const orak = await K.supabase(`orak?statusz=eq.tervezett&emlekezteto_at=is.null&tanitvany_id=not.is.null&kezdes=gte.${enc(tol)}&kezdes=lt.${enc(ig)}&select=*,tanitvanyok(*)&order=kezdes`, { method: 'GET' });
-    for (const o of orak) {
+    for (const o of (EMLEKEZTETO ? orak : [])) {
       const t = o.tanitvanyok;
       if (!t || t.statusz === 'befejezett') continue;
       try {

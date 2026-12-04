@@ -108,7 +108,7 @@ async function veglegesLevel(j, ora) {
         : `Köszönöm a megerősítést, ${c.szulo ? `${esc(diakNev(j))} ${j.visszatero ? 'órája' : 'első órája'}` : (j.visszatero ? 'az órád' : 'az első órád')} végleges:`)
       + doboz(oraAdatok(ora.kezdes, ora.perc, j.helyszin, ora.meet_link || j.meet_link), '#1F6F64')
       + p(`<br>Díjmentes lemondás eddig: <b>${esc(mikor(hatar))}</b>.${j.foglalo_osszeg ? ' A foglalót az óra után 3 munkanapon belül visszautalom a kártyára.' : ''}`)
-      + p(`A csatolt naptárfájllal az óra egy kattintással felvehető a telefon naptárába.${Date.parse(ora.kezdes) - Date.now() > 50 * 3600e3 ? ' Két nappal az óra előtt emlékeztetőt is küldök.' : ''}`),
+      + p(`A csatolt naptárfájllal az óra egy kattintással felvehető a telefon naptárába.`),
     labjegyzet: `Feltételek: <a href="${ASZF_URL}" style="color:#1F6F64">papaimatek.hu/aszf-orak.html</a> · Lemondás: válasz erre a levélre vagy +36 30 216 5768.`,
   });
   const naptar = ics({ uid: ora.id, kezdes: ora.kezdes, perc: ora.perc, cim: `Matekóra – Zámbó Zsombor (${diakNev(j)})`, hely: j.helyszin === 'online' ? (ora.meet_link || j.meet_link || 'Online, Google Meet') : (HELY_ROVID[j.helyszin] || 'Pápa'), leiras: `Díjmentes lemondás: ${mikor(hatar)}-ig. papaimatek.hu` });
