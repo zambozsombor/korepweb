@@ -28,6 +28,11 @@
   ],
   "redirects": [
     {
+      "source": "/matekozz-app",
+      "destination": "/matekozz-app/",
+      "permanent": true
+    },
+    {
       "source": "/8het-8feladatsor",
       "destination": "/",
       "permanent": false

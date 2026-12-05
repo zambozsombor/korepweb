@@ -11,6 +11,9 @@ Fontos tudnivalók:
 ## Szolgáltatás
 - [Főoldal – korrepetálás és felvételi felkészítés](https://www.papaimatek.hu/): szolgáltatások, árak, jelentkezés, GYIK
 
+## Matekozz Milóval! – felvételi felkészítő app (Android)
+- [Matekozz Milóval! app bemutató](https://www.papaimatek.hu/matekozz-app/): telefonos gyakorló app 8. osztályosoknak a központi írásbeli matematika felvételire. 1700 feladat 14 témakörben (146 lecke, leckénként 8 feladat), minden feladathoz lépésenkénti levezetés és tipikus hiba, 14 témazáró, időzített ismétlés (1, 3, 7 nap), személyre szabott gyakorlás, 45 perces, 50 pontos próbafelvételi a hivatalos feladatsorrendben, heti liga, offline működés. Minden témakör első leckéje ingyenes; előfizetés havi 1990 Ft vagy évi 7990 Ft. Csak Androidon, a Google Playen: https://play.google.com/store/apps/details?id=hu.papaimatek.matekozz
+
 ## Felvételi feladatbank (matematika, központi írásbeli)
 - [Szűrhető felvételi feladatbank](https://www.papaimatek.hu/feladatadatbazis.html): 4., 6. és 8. osztály, év, témakör és feladat szerint, nézegetővel
 - [8. osztályos feladatsorok évek szerint](https://www.papaimatek.hu/felveteli/): 47 feladatsor, 2005–2026
