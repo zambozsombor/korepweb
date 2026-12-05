@@ -496,7 +496,7 @@
     set('si-intro', `Ebben az ingyenes feladatbankban a <strong>központi írásbeli felvételi</strong> matematika <strong>feladatsorok</strong> és a hozzájuk tartozó <strong>javítási-értékelési útmutatók (megoldókulcsok)</strong> érhetők el ${inf.who}, <strong>${D().evek[0]}-tól ${D().evek[D().evek.length - 1]}-ig</strong>. Szűrhetsz <strong>témakör, év és feladatlap</strong> szerint, vagy megnyithatod a <strong>teljes feladatsort</strong>. A feladatsorok és megoldókulcsok forrása az <strong>Oktatási Hivatal</strong> hivatalos, nyilvános dokumentumai.`);
     set('si-years', D().evek.map((y) => `<span>${y}</span>`).join(' '));
     set('si-seo', inf.temak.map((t) => `<a href="${inf.seoBase}/temakor/${t[2]}.html">${esc(t[1])}</a>`).join(' '));
-    set('si-alllinks', `<a href="${inf.seoBase}/temakor/">Összes témakör →</a> · <a href="${inf.seoBase}/felveteli/">Összes felvételi év (${D().evek[0]}–${D().evek[D().evek.length - 1]}) →</a>`);
+    set('si-alllinks', `<a href="${inf.seoBase}/temakor/">Összes témakör</a> · <a href="${inf.seoBase}/felveteli/">Összes felvételi év (${D().evek[0]}–${D().evek[D().evek.length - 1]})</a>`);
     set('si-related', `Kapcsolódó keresések: matek felvételi feladatok megoldással, központi felvételi matematika ${inf.gkw}, felvételi feladatsorok PDF, matematika felvételi megoldókulcs, felvételi gyakorló feladatok témakör szerint.`);
   }
   /* témakör-mélylink: saját cím, leírás és canonical (SEO) */
