@@ -38,14 +38,15 @@
     oraTxt = '<b>Felvételire készülsz?</b> Egyéni matek felkészítés 4., 6. és 8. osztályosoknak – Pápán vagy online, az első óra ingyenes.';
   }
   var ua = navigator.userAgent || '', IOS = /iPhone|iPad|iPod/i.test(ua), ANDROID = /Android/i.test(ua);
-  var PLAY = 'https://play.google.com/store/apps/details?id=hu.papaimatek.matekozz&referrer=utm_source%3Dweboldal';
   var appTxt = '<b>Új app: Matekozz Milóval!</b> Felvételi gyakorló 8. osztályosoknak – rövid leckék, próbafelvételi, Miló, a kapibara.';
   var KAL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>';
   var css = '.pm-promo{background:transparent;font-family:"Alegreya Sans",system-ui,sans-serif;color:#1D2733}'
     + '.pm-promo-in{max-width:1100px;margin:0 auto;padding:10px 14px 4px;position:relative}'
     + '.pm-promo-vp{overflow:hidden;border-radius:14px}'
     + '.pm-promo-tr{display:flex;transition:transform .6s cubic-bezier(.65,0,.35,1)}'
-    + '.pm-promo-k{flex:0 0 100%;display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:14px;min-height:58px;box-sizing:border-box}'
+    + '.pm-promo-k{flex:0 0 100%;display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:14px;min-height:58px;box-sizing:border-box;text-decoration:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:box-shadow .2s,border-color .2s}'
+    + '.pm-promo-k:focus-visible{outline:3px solid #F3DE9A;outline-offset:-3px}'
+    + '.pm-promo-k.ora:hover{border-color:#1F6F64;box-shadow:0 2px 10px rgba(31,111,100,.12)}'
     + '.pm-promo-k.ora{background:#fff;border:1px solid #D3E2DC}'
     + '.pm-promo-k.app{background:#22104A;color:#fff}'
     + '.pm-promo-ic{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:#D5E6E1;color:#1F6F64}'
@@ -53,8 +54,8 @@
     + '.pm-promo-tx{flex:1;min-width:0;font-size:15.5px;line-height:1.3}.pm-promo-tx b{font-weight:800}'
     + '.pm-promo-k.app .pm-promo-tx{color:rgba(255,255,255,.88)}.pm-promo-k.app .pm-promo-tx b{color:#fff}'
     + '.pm-promo-go{flex:none;display:inline-flex;align-items:center;white-space:nowrap;background:#1F6F64;color:#fff;font-weight:800;text-decoration:none;border-radius:999px;padding:8px 15px;font-size:14.5px}'
-    + '.pm-promo-go:hover{background:#185A51}'
-    + '.pm-promo-k.app .pm-promo-go{background:#4FD6C4;color:#12082B}.pm-promo-k.app .pm-promo-go:hover{background:#7BE3D5}'
+    + '.pm-promo-k.ora:hover .pm-promo-go{background:#185A51}'
+    + '.pm-promo-k.app .pm-promo-go{background:#4FD6C4;color:#12082B}.pm-promo-k.app:hover .pm-promo-go{background:#7BE3D5}'
     + '.pm-promo-k.app .pm-promo-ios{flex:none;font-size:13px;color:rgba(255,255,255,.7);white-space:nowrap}'
     + '.pm-promo-dots{display:flex;justify-content:center;gap:6px;margin-top:6px}'
     + '.pm-promo-dots button{width:7px;height:7px;padding:0;border:0;border-radius:99px;background:#B9CBC4;cursor:pointer;transition:width .3s,background .3s}'
@@ -64,28 +65,20 @@
     + '@media(max-width:640px){.pm-promo .pm-l{display:none}.pm-promo .pm-r{display:inline}}'
     + '@media(max-width:360px){.pm-promo-ic{display:none}}'
     + '@media(prefers-reduced-motion:reduce){.pm-promo-tr{transition:none}}';
-  function appKatt(e) {
-    try { if (window.gtag) gtag('event', 'app_letoltes', { hely: 'felso-ajanlo', oldal: p }); } catch (x) {}
-    if (!ANDROID) return; // gépen a Play weboldala nyílik új lapon
-    e.preventDefault();
-    var t = setTimeout(function () { if (!document.hidden) location.href = PLAY; }, 1500);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) clearTimeout(t); }, { once: true });
-    location.href = 'intent://details?id=hu.papaimatek.matekozz#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=' + encodeURIComponent(PLAY) + ';end';
-  }
   function mount() {
     var head = document.querySelector('header'); if (!head || document.querySelector('.pm-promo')) return;
     stilus(css, 'pm-promo-css');
     var bar = document.createElement('div'); bar.className = 'pm-promo'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-roledescription', 'körhinta'); bar.setAttribute('aria-label', 'Ajánló');
     bar.innerHTML = '<div class="pm-promo-in"><div class="pm-promo-vp"><div class="pm-promo-tr">'
-      + '<div class="pm-promo-k ora" aria-roledescription="dia"><span class="pm-promo-ic">' + KAL + '</span><span class="pm-promo-tx"><span class="pm-l">' + oraTxt + '</span><span class="pm-r"><b>Az első óra ingyenes</b> – Pápán vagy online</span></span><a class="pm-promo-go" href="/jelentkezes.html">Ingyenes első óra</a></div>'
-      + '<div class="pm-promo-k app" aria-roledescription="dia"><span class="pm-promo-ic"><img src="/matekozz-ikon.webp" width="40" height="40" alt=""></span><span class="pm-promo-tx"><span class="pm-l">' + appTxt + '</span><span class="pm-r"><b>Új app: Matekozz Milóval!</b> Felvételi gyakorló app</span></span>'
-      + (IOS ? '<span class="pm-promo-ios"><span class="pm-l">Androidra · iPhone-ra hamarosan</span><span class="pm-r">Androidra</span></span>' : '<a class="pm-promo-go" href="' + PLAY + '" target="_blank" rel="noopener">Letöltés</a>') + '</div>'
+      + '<a class="pm-promo-k ora" href="/jelentkezes.html" aria-roledescription="dia"><span class="pm-promo-ic">' + KAL + '</span><span class="pm-promo-tx"><span class="pm-l">' + oraTxt + '</span><span class="pm-r"><b>Az első óra ingyenes</b> – Pápán vagy online</span></span><span class="pm-promo-go">Ingyenes első óra</span></a>'
+      + '<a class="pm-promo-k app" href="/matekozz-app/" aria-roledescription="dia"><span class="pm-promo-ic"><img src="/matekozz-ikon.webp" width="40" height="40" alt=""></span><span class="pm-promo-tx"><span class="pm-l">' + appTxt + '</span><span class="pm-r"><b>Új app: Matekozz Milóval!</b> Felvételi gyakorló app</span></span>'
+      + (IOS ? '<span class="pm-promo-ios"><span class="pm-l">Androidra · iPhone-ra hamarosan</span><span class="pm-r">Androidra</span></span>' : '<span class="pm-promo-go">Megnézem</span>') + '</a>'
       + '</div></div><div class="pm-promo-dots"><button type="button" aria-label="1. ajánló"></button><button type="button" aria-label="2. ajánló"></button></div></div>';
     var tr = bar.querySelector('.pm-promo-tr'), dots = bar.querySelectorAll('.pm-promo-dots button'), lapok = bar.querySelectorAll('.pm-promo-k'), i = 0, timer = null, all = false;
     function mutat(n) {
       i = (n + 2) % 2; tr.style.transform = 'translateX(' + (-100 * i) + '%)';
       dots.forEach(function (d, k) { d.classList.toggle('on', k === i); });
-      lapok.forEach(function (l, k) { l.setAttribute('aria-hidden', String(k !== i)); l.querySelectorAll('a').forEach(function (a) { a.tabIndex = k === i ? 0 : -1; }); });
+      lapok.forEach(function (l, k) { l.setAttribute('aria-hidden', String(k !== i)); l.tabIndex = k === i ? 0 : -1; });
     }
     function indit() { clearInterval(timer); timer = setInterval(function () { if (!all && !document.hidden) mutat(i + 1); }, 6000); }
     dots.forEach(function (d, k) { d.onclick = function () { mutat(k); indit(); }; });
@@ -94,8 +87,8 @@
     var x0 = null; // húzás telefonon
     bar.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
     bar.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) { mutat(i + (dx < 0 ? 1 : -1)); indit(); } }, { passive: true });
-    var appA = bar.querySelector('.pm-promo-k.app a'); if (appA) appA.addEventListener('click', appKatt);
-    bar.querySelector('.pm-promo-k.ora a').addEventListener('click', function () { try { if (window.gtag) gtag('event', 'ora_cta', { hely: 'felso-ajanlo', oldal: p }); } catch (x) {} });
+    bar.querySelector('.pm-promo-k.app').addEventListener('click', function () { try { if (window.gtag) gtag('event', 'app_ismerteto', { hely: 'felso-ajanlo', oldal: p }); } catch (x) {} });
+    bar.querySelector('.pm-promo-k.ora').addEventListener('click', function () { try { if (window.gtag) gtag('event', 'ora_cta', { hely: 'felso-ajanlo', oldal: p }); } catch (x) {} });
     head.insertAdjacentElement('afterend', bar);
     mutat(0); indit();
   }
