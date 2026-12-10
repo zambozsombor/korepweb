@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hu">
+<html lang="hu" class="adm-nomenu">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,6 +22,15 @@ body{font-size:16px}
 .adm-head{display:flex;align-items:center;gap:14px}
 .adm-badge{font:800 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:999px;padding:6px 10px}
 .adm-wrap{max-width:1240px;margin:0 auto;padding:22px 22px 80px}
+.menu-toggle{position:relative}
+.adm-mc{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#C8432F;color:#fff;font:800 11px/17px var(--sans);font-style:normal;text-align:center}
+html.adm-nomenu body .menu-toggle,html.adm-nomenu body #submenu.submenu{display:none!important}
+.adm-cur{font:700 15px/1 var(--sans);color:var(--muted)}
+.adm-cur:empty{display:none}
+html body #submenu.submenu a.on{background:var(--patina-soft,#D5E6E1)!important;color:var(--patina-d,#185A51)!important}
+html body #submenu.submenu a .cnt{display:inline-block;min-width:20px;padding:2px 7px;margin-left:auto;border-radius:999px;background:#C8432F;color:#fff;font-size:12.5px;font-weight:800;text-align:center}
+html body #submenu.submenu a[href="/"]{margin-top:auto;font-size:15.5px!important;color:var(--muted,#5B6672)!important}
+@media(max-width:520px){.adm-cur{display:none}}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 20px;border-bottom:1px solid var(--line);padding-bottom:10px}
 .tabs a{font:700 15.5px/1 var(--sans);text-decoration:none;color:var(--muted);padding:10px 14px;border-radius:999px}
 .tabs a.on{background:var(--ink);color:#fff}
@@ -158,7 +167,9 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px}
   <div class="header-inner">
     <div class="header-left adm-head">
       <a class="logo" href="/"><span class="l1">Zámbó</span><span>Zsombor</span></a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Menü megnyitása" aria-expanded="false" aria-controls="submenu"><span></span><span></span><span></span><i id="menuCnt" class="adm-mc" hidden></i></button>
       <span class="adm-badge">Admin</span>
+      <span id="admCur" class="adm-cur"></span>
       <div class="bellw"><button id="bell" class="bell" type="button" aria-label="Értesítések" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="bellCnt" class="bell-c" hidden>0</span></button><div id="bellMenu" class="bell-m" hidden></div></div>
     </div>
     <div class="header-right"><div id="authArea" class="auth-area"></div></div>
@@ -166,7 +177,8 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px}
 </header>
 
 <div class="adm-wrap">
-  <nav class="tabs" id="tabs" hidden>
+  <nav class="submenu" id="submenu" aria-label="Admin menü">
+    <div class="submenu-title">Admin</div>
     <a href="#/" data-t="">Áttekintés</a>
     <a href="#/tanitvanyok" data-t="tanitvanyok">Tanítványok</a>
     <a href="#/orak" data-t="orak">Órák</a>
@@ -178,16 +190,21 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px}
     <a href="#/szamlazas" data-t="szamlazas">Számlázás</a>
     <a href="#/szolgaltatasok" data-t="szolgaltatasok">Szolgáltatások</a>
     <a href="/feladatlap-osszeallito.html" target="_blank" rel="noopener">Feladatlap-összeállító ↗</a>
+    <a href="/">papaimatek.hu főoldal</a>
   </nav>
   <div id="app"><div class="gate card"><p class="muted">Betöltés…</p></div></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/auth.js?v=25"></script>
+<script src="/nav.js?v=1"></script>
 <script>
 (function () {
 'use strict';
-var $app = document.getElementById('app'), $tabs = document.getElementById('tabs');
+var $app = document.getElementById('app'), $tabs = document.getElementById('submenu');
+function menuLathato(v) { document.documentElement.classList.toggle('adm-nomenu', !v); if (!v) $tabs.classList.remove('open'); }
+document.getElementById('menuToggle').addEventListener('click', function () { $tabs.classList.toggle('open'); });
+function menuSzam() { var n = 0; $tabs.querySelectorAll('.cnt').forEach(function (c) { n += +c.textContent || 0; }); var m = document.getElementById('menuCnt'); m.hidden = !n; m.textContent = n; }
 var ST = { szolg: [], tan: [], att: null };
 
 /* ---------- segédek ---------- */
@@ -382,7 +399,7 @@ function oraSor(o, utana, nevvel) {
 
 /* ---------- nézetek ---------- */
 function gate(msg, login) {
-  $tabs.hidden = true;
+  menuLathato(false);
   $app.innerHTML = '<div class="gate card"><h2 style="margin:0 0 10px">Admin felület</h2><p class="muted">' + esc(msg) + '</p>' + (login ? '<button class="btn p pm-cta-login2">Belépés</button>' : '') + '</div>';
   var b = $app.querySelector('.pm-cta-login2');
   if (b) b.onclick = function () { var x = document.querySelector('#authArea .pm-login'); if (x) x.click(); };
@@ -394,7 +411,7 @@ function frissit(lusta) {
   return api('attekintes').then(function (a) {
     ST.att = a; ST.attIdo = Date.now(); ST.szolg = a.szolgaltatasok; ST.tan = a.tanitvanyok;
     var j = a.jelentkezok || {};
-    var jel = function (t, nev, n) { $tabs.querySelector('[data-t="' + t + '"]').innerHTML = nev + (n ? '<span class="cnt">' + n + '</span>' : ''); };
+    var jel = function (t, nev, n) { $tabs.querySelector('[data-t="' + t + '"]').innerHTML = nev + (n ? '<span class="cnt">' + n + '</span>' : ''); menuSzam(); };
     var oraTeendo = a.lezaratlan + a.hozzarendelendo.length + (a.kerelmek || []).length + (a.link_nelkul || []).length;
     jel('orak', 'Órák', oraTeendo);
     jel('feladatok', 'Feladatok', (a.beadott || []).length);
@@ -1594,7 +1611,10 @@ function route() {
   if (!ST.att) return;
   var h = location.hash.replace(/^#\/?/, '');
   var tab = h.split('/')[0];
-  $tabs.querySelectorAll('a').forEach(function (a) { a.classList.toggle('on', a.dataset.t === (tab === 't' ? 'tanitvanyok' : tab)); });
+  var cur = null;
+  $tabs.querySelectorAll('a[data-t]').forEach(function (a) { var on = a.dataset.t === (tab === 't' ? 'tanitvanyok' : tab); a.classList.toggle('on', on); if (on) { a.setAttribute('aria-current', 'page'); cur = a; } else a.removeAttribute('aria-current'); });
+  if (!cur) { cur = $tabs.querySelector('a[data-t=""]'); cur.classList.add('on'); cur.setAttribute('aria-current', 'page'); }
+  document.getElementById('admCur').textContent = cur.firstChild.textContent;
   window.scrollTo(0, 0);
   if (tab === 't') return vTanitvany(h.split('/')[1]);
   var fn = { '': vAttekintes, feladatok: vFeladatok, tanitvanyok: vTanitvanyok, orak: vOrak, jelentkezok: vJelentkezok, szabadido: vSzabadIdo, szamlazas: vSzamlazas, szolgaltatasok: vSzolg, felhasznalok: vFelhasznalok, app: vApp }[tab] || vAttekintes;
@@ -1609,7 +1629,7 @@ var indult = false;
 function indit(user) {
   if (!user) { ST.att = null; indult = false; return gate('Lépj be az admin fiókoddal.', true); }
   if (indult) return; indult = true;
-  frissit().then(function () { $tabs.hidden = false; route(); }, function (e) { indult = false; hibaKezel(e); });
+  frissit().then(function () { menuLathato(true); route(); }, function (e) { indult = false; hibaKezel(e); });
 }
 PM.onChange(indit);
 PM.sb.auth.getSession().then(function (r) { indit(r.data.session && r.data.session.user); });
