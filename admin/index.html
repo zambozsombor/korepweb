@@ -174,6 +174,7 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px}
     <a href="#/jelentkezok" data-t="jelentkezok">Jelentkezők</a>
     <a href="#/szabadido" data-t="szabadido">Szabad idő</a>
     <a href="#/felhasznalok" data-t="felhasznalok">Felhasználók</a>
+    <a href="#/app" data-t="app">App statisztika</a>
     <a href="#/szamlazas" data-t="szamlazas">Számlázás</a>
     <a href="#/szolgaltatasok" data-t="szolgaltatasok">Szolgáltatások</a>
     <a href="/feladatlap-osszeallito.html" target="_blank" rel="noopener">Feladatlap-összeállító ↗</a>
@@ -1311,6 +1312,115 @@ function vSzolg() {
   $app.querySelectorAll('[data-sz]').forEach(function (b) { var s = ST.szolg.filter(function (x) { return String(x.id) === b.dataset.sz; })[0]; b.onclick = function () { urlapAblak('Szolgáltatás szerkesztése', m, s, function (a) { a.id = s.id; return api('szolgaltatas_mentes', a).then(ujra); }); }; });
 }
 
+/* --- Matekozz Milóval! app – névtelen használati statisztika (app_events → app_analytics_summary) --- */
+var APP = { tol: '', ig: '' };
+function napStr(t) { var p = function (n) { return String(n).padStart(2, '0'); }; return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()); }
+function appTartomany(nap) { var ig = new Date(); var tol = new Date(); tol.setDate(tol.getDate() - (nap - 1)); APP.tol = napStr(tol); APP.ig = napStr(ig); }
+function db(n) { return n == null ? '–' : Number(n).toLocaleString('hu-HU'); }
+function pct(a, b) { return b ? (Math.round((a / b) * 1000) / 10).toLocaleString('hu-HU') + '%' : '–'; }
+function perc(sec) { if (sec == null) return '–'; var m = Math.floor(sec / 60), s = sec % 60; return m ? m + ' p ' + s + ' mp' : s + ' mp'; }
+var APP_KEPERNYO = { '/(tabs)': 'Térkép', '/(tabs)/review': 'Ismétlés', '/(tabs)/proba': 'Próba', '/(tabs)/league': 'Liga', '/(tabs)/profile': 'Profil', '/lesson/[id]': 'Lecke', '/temazaro/[code]': 'Témazáró', '/topic/[code]': 'Témakör', '/probafelveteli': 'Próbafelvételi', '/probafelveteli/eredmeny/[id]': 'Próba eredménye', '/elofizetes': 'Előfizetés', '/onboarding/prefs': 'Bevezető (beállítások)', '/(auth)/udvozlo': 'Üdvözlő', '/sajat-adatok': 'Fiók és adatok', '/beallitas/[kind]': 'Beállítás', '/elallas': 'Elállás' };
+function kepernyo(s) { return APP_KEPERNYO[s] ? APP_KEPERNYO[s] + ' <span class="muted sm">' + esc(s) + '</span>' : esc(s); }
+var APP_MOD = { lesson: 'Lecke', topic_test: 'Témazáró', mock_exam: 'Próbafelvételi', review: 'Ismétlés' };
+
+// Egysoros oszlopdiagram (egy adatsor → nincs jelmagyarázat). Hover: <title> buborék oszloponként.
+function appOszlop(pontok, cim, opts) {
+  opts = opts || {};
+  var W = opts.w || 720, H = opts.h || 170, bal = 34, alul = 24, fent = 10;
+  var max = Math.max(1, Math.max.apply(null, pontok.map(function (p) { return p.v; })));
+  var lepes = Math.pow(10, Math.floor(Math.log10(max))); var tet = Math.ceil(max / lepes) * lepes; if (tet / lepes > 5 && lepes >= 1) tet = Math.ceil(max / (lepes * 2)) * lepes * 2;
+  var n = pontok.length, sz = (W - bal) / n, w = Math.max(2, Math.min(28, sz - 2));
+  var y = function (v) { return fent + (H - fent - alul) * (1 - v / tet); };
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + esc(cim) + '" style="display:block">';
+  [0, 0.5, 1].forEach(function (f) { var v = tet * f, yy = y(v); s += '<line x1="' + bal + '" x2="' + W + '" y1="' + yy + '" y2="' + yy + '" stroke="#E4E7E1" stroke-width="1"/><text x="' + (bal - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="#6B7570">' + db(Math.round(v)) + '</text>'; });
+  var cimkeKoz = Math.ceil(n / 10);
+  pontok.forEach(function (p, i) {
+    var x = bal + i * sz + (sz - w) / 2, yy = y(p.v), h = Math.max(0, y(0) - yy);
+    var r = Math.min(4, w / 2, h);
+    s += '<g><title>' + esc(p.c) + ': ' + db(p.v) + (opts.egyseg || '') + '</title><rect x="' + (bal + i * sz) + '" y="' + fent + '" width="' + sz + '" height="' + (H - fent - alul) + '" fill="transparent"/>'
+      + (h > 0 ? '<path d="M' + x + ',' + y(0) + 'V' + (yy + r) + 'Q' + x + ',' + yy + ' ' + (x + r) + ',' + yy + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + yy + ' ' + (x + w) + ',' + (yy + r) + 'V' + y(0) + 'Z" fill="' + (opts.szin || '#2F7D72') + '"/>' : '') + '</g>';
+    if (i % cimkeKoz === 0) s += '<text x="' + (bal + i * sz + sz / 2) + '" y="' + (H - 7) + '" text-anchor="middle" font-size="11" fill="#6B7570">' + esc(p.r || p.c) + '</text>';
+  });
+  return s + '</svg>';
+}
+function appVizszintes(sorok, osszes) { // [{c, v}] – vízszintes sávok, az első (vagy `osszes`) %-ában
+  var max = osszes || Math.max(1, Math.max.apply(null, sorok.map(function (r) { return r.v; })));
+  return '<div style="display:grid;gap:8px">' + sorok.map(function (r) {
+    var w = max ? Math.max(0, Math.min(100, (r.v / max) * 100)) : 0;
+    return '<div style="display:grid;grid-template-columns:minmax(120px,190px) 1fr 110px;gap:10px;align-items:center" title="' + esc(r.c) + ': ' + db(r.v) + '">'
+      + '<span style="font-weight:700;font-size:14.5px">' + esc(r.c) + '</span>'
+      + '<span style="background:#EEF0EA;border-radius:6px;height:16px;overflow:hidden"><span style="display:block;height:100%;width:' + w + '%;background:#2F7D72;border-radius:0 4px 4px 0"></span></span>'
+      + '<span class="sm" style="text-align:right"><b>' + db(r.v) + '</b> <span class="muted">' + (osszes != null ? pct(r.v, osszes) : '') + '</span></span></div>';
+  }).join('') + '</div>';
+}
+function appTabla(fej, sorok, ures) {
+  if (!sorok.length) return '<div class="empty">' + esc(ures || 'Még nincs adat.') + '</div>';
+  return '<div class="tbw"><table class="tb"><tr>' + fej.map(function (f) { return '<th>' + f + '</th>'; }).join('') + '</tr>' + sorok.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+}
+function kpi(ertek, cimke, al) { return '<div class="card kpi"><b>' + ertek + '</b><span>' + esc(cimke) + '</span>' + (al ? '<div class="muted sm" style="margin-top:4px">' + al + '</div>' : '') + '</div>'; }
+
+function vApp() {
+  if (!APP.tol) appTartomany(30);
+  $app.innerHTML = '<div class="row"><h1 class="t" style="margin:0">App statisztika</h1><span class="sp"></span></div>'
+    + '<p class="muted">Matekozz Milóval! – névtelen használati adatok (véletlen eszközazonosító; név, e-mail nincs). Csak azok az eszközök látszanak, amelyeken az app ezt támogató verziója fut, és a felhasználó nem kapcsolta ki.</p>'
+    + '<div class="card fu-f" style="margin-bottom:16px"><label>Kezdete<input type="date" id="aTol" value="' + APP.tol + '"></label><label>Vége<input type="date" id="aIg" value="' + APP.ig + '"></label>'
+    + '<button class="btn s" data-n="7">7 nap</button><button class="btn s" data-n="30">30 nap</button><button class="btn s" data-n="90">90 nap</button><span class="sp"></span><button class="btn p" id="aFr">Frissítés</button></div>'
+    + '<div id="aBody"><div class="empty">Betöltés…</div></div>';
+  var tolt = function () { APP.tol = document.getElementById('aTol').value; APP.ig = document.getElementById('aIg').value; appBetolt(); };
+  document.getElementById('aFr').onclick = tolt;
+  $app.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { appTartomany(Number(b.dataset.n)); vApp(); }; });
+  appBetolt();
+}
+function appBetolt() {
+  var $b = document.getElementById('aBody'); if (!$b) return;
+  $b.innerHTML = '<div class="empty">Betöltés…</div>';
+  api('app_statisztika', { tol: APP.tol, ig: APP.ig }).then(function (a) { appRajzol($b, a || {}); }, function (e) { $b.innerHTML = '<div class="empty">' + esc((e && e.hiba) || 'Hiba történt.') + '</div>'; });
+}
+function appRajzol($b, a) {
+  var t = a.totals || {}, r = a.retention || {}, mx = a.mock_exams || {};
+  var daily = a.daily || [];
+  var nap = function (x) { var p = x.day.split('-'); return { c: datum(x.day), r: Number(p[2]) + '.' }; };
+  var funnel = a.funnel || [], f0 = funnel.length ? funnel[0].devices : 0;
+  var hours = a.hours || [], wd = a.weekdays || [], WD = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
+  var modes = a.answer_modes || {};
+  var h = ''
+    + '<div class="grid g4">' + kpi(db(t.devices), 'aktív eszköz', db(t.premium_devices) + ' előfizetőként') + kpi(db(t.new_devices), 'új eszköz (első megnyitás)') + kpi(db(t.sessions), 'munkamenet', 'átlag ' + perc(t.avg_session_sec) + ', medián ' + perc(t.median_session_sec)) + kpi(db(t.events), 'esemény összesen') + '</div>'
+    + '<div class="grid g4" style="margin-top:14px">' + kpi(db(t.lessons_completed), 'befejezett lecke') + kpi(db(t.tasks_answered), 'megválaszolt feladat', Object.keys(modes).map(function (k) { return esc(APP_MOD[k] || k) + ': ' + db(modes[k]); }).join(' · ')) + kpi(db(t.paywall_views), 'előfizetés-oldal megnyitás') + kpi(db(t.purchases), 'sikeres vásárlás (appból)') + '</div>'
+
+    + '<h2 class="t">Napi aktív eszközök</h2><div class="card">' + appOszlop(daily.map(function (x) { var n = nap(x); return { c: n.c, r: n.r, v: x.active }; }), 'Napi aktív eszközök', { egyseg: ' eszköz' }) + '</div>'
+    + '<div class="grid g2" style="margin-top:14px"><div class="card"><b>Napi új eszközök</b>' + appOszlop(daily.map(function (x) { var n = nap(x); return { c: n.c, r: n.r, v: x['new'] }; }), 'Napi új eszközök', { h: 170, w: 380 }) + '</div>'
+    + '<div class="card"><b>Napi befejezett leckék</b>' + appOszlop(daily.map(function (x) { var n = nap(x); return { c: n.c, r: n.r, v: x.lessons }; }), 'Napi befejezett leckék', { h: 170, w: 380 }) + '</div></div>'
+
+    + '<h2 class="t">Visszatérés (az időszakban új eszközök)</h2><div class="grid g3">'
+    + kpi(pct(r.d1, r.d1_cohort), '1. napi visszatérés', db(r.d1) + ' / ' + db(r.d1_cohort) + ' eszköz')
+    + kpi(pct(r.d7, r.d7_cohort), '7. napi visszatérés', db(r.d7) + ' / ' + db(r.d7_cohort) + ' eszköz')
+    + kpi(pct(r.d30, r.d30_cohort), '30. napi visszatérés', db(r.d30) + ' / ' + db(r.d30_cohort) + ' eszköz') + '</div>'
+    + '<p class="muted sm">Csak azok számítanak, akiknél az N. nap már eltelt. Kis elemszámnál (pár tucat eszköz) a százalék erősen ingadozik.</p>'
+
+    + '<h2 class="t">Tölcsér (az időszakban új eszközök, azóta bármikor)</h2><div class="card">' + appVizszintes(funnel.map(function (x) { return { c: x.label, v: x.devices }; }), f0) + '</div>'
+
+    + '<div class="grid g2" style="margin-top:14px"><div><h2 class="t">Honnan nyitották az előfizetés-oldalt</h2>' + appTabla(['Előző képernyő', 'Megnyitás', 'Eszköz'], (a.paywall_sources || []).map(function (x) { return [kepernyo(x.source), db(x.views), db(x.devices)]; }))
+    + '</div><div><h2 class="t">Prémium-zárba ütközés</h2>' + appTabla(['Hol', 'Alkalom', 'Eszköz'], (a.gates || []).map(function (x) { return [esc({ lesson: 'Zárt lecke (térkép)', topic_gate: 'Zárt témakör-kapu' }[x.kind] || x.kind), db(x.hits), db(x.devices)]; })) + '</div></div>'
+
+    + '<div class="grid g2" style="margin-top:14px"><div class="card"><b>Munkamenet-kezdések óránként</b> <span class="muted sm">(Budapest)</span>' + appOszlop(hours.map(function (v, i) { return { c: i + ':00–' + i + ':59', r: String(i), v: v }; }), 'Munkamenetek óránként', { h: 170, w: 380 }) + '</div>'
+    + '<div class="card"><b>Aktív eszköz-napok a hét napjain</b>' + appOszlop(wd.map(function (v, i) { return { c: WD[i], v: v }; }), 'Aktív napok a hét napjain', { h: 170, w: 380 }) + '</div></div>'
+
+    + '<h2 class="t">Képernyők</h2>' + appTabla(['Képernyő', 'Megtekintés', 'Eszköz'], (a.screens || []).map(function (x) { return [kepernyo(x.screen), db(x.views), db(x.devices)]; }))
+
+    + '<h2 class="t">Témakörök (első válaszok)</h2>' + appTabla(['Témakör', 'Válasz', 'Eszköz', 'Helyes arány'], (a.topics || []).map(function (x) { return [esc(x.topic), db(x.answers), db(x.devices), pct(x.correct_rate, 1)]; }))
+    + '<h2 class="t">Legnehezebb feladatok <span class="muted sm">(legalább 5 első válasz)</span></h2>' + appTabla(['Feladat', 'Témakör', 'Válasz', 'Hibás arány'], (a.hard_tasks || []).map(function (x) { return ['<code>' + esc(x.task) + '</code>', esc(x.topic || ''), db(x.answers), '<b>' + pct(x.wrong_rate, 1) + '</b>']; }), 'Még nincs elég válasz (feladatonként legalább 5 kell).')
+
+    + '<h2 class="t">Leckék</h2>' + appTabla(['Lecke', 'Témakör', 'Indítás', 'Befejezés', 'Kilépés', 'Átl. pontosság'], (a.lessons || []).map(function (x) { return ['<code>' + esc(x.lesson) + '</code>', esc(x.topic || ''), db(x.starts), db(x.completes) + ' <span class="muted sm">' + pct(x.completes, x.starts) + '</span>', db(x.quits), x.avg_accuracy == null ? '–' : pct(x.avg_accuracy, 1)]; }))
+
+    + '<div class="grid g2" style="margin-top:14px"><div><h2 class="t">Témazárók</h2>' + appTabla(['Témakör', 'Indítás', 'Befejezés', 'Átl. eredmény'], (a.topic_tests || []).map(function (x) { return [esc(x.topic || '?'), db(x.starts), db(x.completes), x.avg_pct == null ? '–' : pct(x.avg_pct, 100)]; }))
+    + '</div><div><h2 class="t">Próbafelvételik</h2><div class="card"><dl class="kv"><dt>Indítás</dt><dd>' + db(mx.starts) + '</dd><dt>Beadás</dt><dd>' + db(mx.submits) + ' (' + db(mx.devices) + ' eszköz, ebből automatikus: ' + db(mx.auto_submitted) + ')</dd><dt>Átlag pontszám</dt><dd>' + (mx.avg_score == null ? '–' : mx.avg_score + ' / 50') + '</dd></dl>'
+    + (mx.buckets && mx.buckets.length ? appVizszintes(mx.buckets.map(function (x) { return { c: x.from + '–' + x.to + ' pont', v: x.count }; }), mx.submits || null) : '') + '</div></div></div>'
+
+    + '<div class="grid g2" style="margin-top:14px"><div><h2 class="t">App-verziók</h2>' + appTabla(['Verzió', 'Platform', 'Eszköz'], (a.versions || []).map(function (x) { return [esc(x.version), esc(x.platform), db(x.devices)]; }))
+    + '</div><div><h2 class="t">Összes eseménytípus</h2>' + appTabla(['Esemény', 'Darab'], Object.keys(a.events || {}).sort(function (x, y) { return a.events[y] - a.events[x]; }).map(function (k) { return ['<code>' + esc(k) + '</code>', db(a.events[k])]; })) + '</div></div>';
+  $b.innerHTML = h;
+}
+
 /* ---------- útválasztás ---------- */
 /* --- felhasználók (regisztráltak + feladatbank-aktivitás) --- */
 var HONAP = { jan: 'január', feb: 'február', mar: 'március', apr: 'április', maj: 'május', jun: 'június', jul: 'július', aug: 'augusztus', szep: 'szeptember', okt: 'október', nov: 'november', dec: 'december' };
@@ -1487,7 +1597,7 @@ function route() {
   $tabs.querySelectorAll('a').forEach(function (a) { a.classList.toggle('on', a.dataset.t === (tab === 't' ? 'tanitvanyok' : tab)); });
   window.scrollTo(0, 0);
   if (tab === 't') return vTanitvany(h.split('/')[1]);
-  var fn = { '': vAttekintes, feladatok: vFeladatok, tanitvanyok: vTanitvanyok, orak: vOrak, jelentkezok: vJelentkezok, szabadido: vSzabadIdo, szamlazas: vSzamlazas, szolgaltatasok: vSzolg, felhasznalok: vFelhasznalok }[tab] || vAttekintes;
+  var fn = { '': vAttekintes, feladatok: vFeladatok, tanitvanyok: vTanitvanyok, orak: vOrak, jelentkezok: vJelentkezok, szabadido: vSzabadIdo, szamlazas: vSzamlazas, szolgaltatasok: vSzolg, felhasznalok: vFelhasznalok, app: vApp }[tab] || vAttekintes;
   frissit(true).then(fn, hibaKezel);
 }
 window.addEventListener('hashchange', route);

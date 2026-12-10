@@ -678,6 +678,21 @@ const M = {
 
   /* --- fiókok --- */
   // regisztrált felhasználók + a teljes haladás-napló, mindig frissen (a szűrés a böngészőben történik)
+  /* Matekozz Milóval! app – névtelen használati statisztika (Supabase app_analytics_summary RPC, 0009 migráció). */
+  async app_statisztika(b) {
+    const nap = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
+    const ma = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Budapest' });
+    const ig = nap(b.ig) || ma;
+    const tol = nap(b.tol) || new Date(Date.parse(ig) - 29 * 864e5).toISOString().slice(0, 10);
+    if (tol > ig) throw hiba('A kezdő dátum nem lehet a záró után.');
+    try {
+      return await sb('rpc/app_analytics_summary', { method: 'POST', body: JSON.stringify({ p_from: tol, p_to: ig }) });
+    } catch (e) {
+      if (/app_analytics_summary|PGRST202|42883/.test(e.message)) throw hiba('Az analitika még nincs telepítve: futtasd a 0009_analytics.sql migrációt a Supabase SQL Editorban.');
+      throw e;
+    }
+  },
+
   async felhasznalok() {
     const fejlec = kulcsFejlec();
     const users = [];
