@@ -1,9 +1,12 @@
 /*
  * Vercel serverless függvény: POST /api/jelentkezes – órafoglalás választott pontos időponttal, foglaló nélkül
  *   - új jelentkező: az első óra ingyenes; számlázási adatok és ÁSZF kell
- *   - visszatérő („már jártam órára”): rövid űrlap, e-mail alapján a meglévő tanítványhoz kötjük; az óra fizetős
- * Mindig e-mailes megerősítés kell: 18 év alatt a szülőtől (visszatérőnél a nyilvántartott szülői címre),
- * nagykorú diáknál tőle magától. Az időpont 24 óráig foglalt; a linket a /api/foglalas dolgozza fel.
+ *   - visszatérő („már jártam órára”): csak MEGLÉVŐ tanítvány foglalhat – e-mail-cím vagy telefonszám (diáké vagy szülőé)
+ *     alapján megkeressük az adatlapot; ha nincs találat, nincs foglalás. A nevet, az osztályt és a megerősítő címet
+ *     az adatlapról vesszük (nem az űrlapról): a megerősítés a nyilvántartott szülői címre megy. Az óra fizetős.
+ *   - POST { muvelet: 'keres', azonosito, diak_nev? } → { ok, talalt, tobb?, nincs_cim?, osztaly?, cimzett? } (az űrlap 1. lépése)
+ * Mindig e-mailes megerősítés kell: 18 év alatt a szülőtől, nagykorú diáknál tőle magától.
+ * Az időpont 24 óráig foglalt; a linket a /api/foglalas dolgozza fel.
  * A válasz: { ok, cimzett, szulo }
  *
  * Környezeti változók: SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, JELENTKEZES_FROM, (JELENTKEZES_TO)
@@ -64,6 +67,22 @@ function ellenoriz(b) {
   return { d, hibak };
 }
 
+// visszatérő diák: minden adat a meglévő adatlapról; ha nincs találat, nem foglalhat
+async function visszateroAdatok(b) {
+  const d = { visszatero: true, helyszin: str(b.helyszin, 12), kezdes: str(b.kezdes, 40), forras: str(b.forras, 200), szamla_nev: '', szamla_irsz: '', szamla_varos: '', szamla_cim: '' };
+  if (!F.HELY_ROVID[d.helyszin]) return { hiba: 'Hiányzó vagy hibás adat: helyszín.' };
+  if (!Date.parse(d.kezdes)) return { hiba: 'Hiányzó vagy hibás adat: időpont.' };
+  const r = await F.tanitvanyAzonositora(str(b.azonosito, 160), str(b.diak_nev, 120));
+  if (r.ervenytelen) return { hiba: 'Adj meg egy érvényes e-mail-címet vagy telefonszámot.' };
+  if (!r.talalt) return { hiba: 'Ezzel az elérhetőséggel nem találtalak a diákjaim között, ezért visszatérőként nem tudsz foglalni. Ha még nem jártál nálam órán, válaszd az „Először jelentkezem” lehetőséget.' };
+  if (r.tobb) return { hiba: 'Ehhez az elérhetőséghez több diák is tartozik: add meg a diák teljes nevét úgy, ahogy nálam szerepel.' };
+  const c = F.visszateroCimzett(r.tan);
+  if (!c) return { hiba: 'A nyilvántartásodban nincs szülői e-mail-cím, amelyre a megerősítést küldhetném. Kérlek, hívj (+36 30 216 5768) vagy írj (papaimatek@gmail.com), és rendezzük.' };
+  Object.assign(d, { tan: r.tan, ki: c.ki, nev: c.nev, email: c.email, telefon: c.telefon, osztaly: F.tanitvanyOsztaly(r.tan), diak_nev: r.tan.nev,
+    nagykoru: c.ki === 'diak', szulo_nev: c.ki === 'szulo' ? c.nev : '', szulo_email: c.ki === 'szulo' ? c.email : '' });
+  return { d };
+}
+
 function sorok(d) {
   const s = [['Típus', d.visszatero ? `visszatérő diák${d.tan ? ` (adatlap: ${d.tan.nev})` : ' – NINCS meglévő adatlap ezzel az e-mail-címmel'}` : 'új jelentkező (ingyenes első óra)'],
     ['Jelentkező', KI[d.ki]], [d.ki === 'szulo' ? 'Szülő neve' : 'Diák neve', d.nev]];
@@ -120,19 +139,39 @@ module.exports = async function handler(req, res) {
   // spamszűrés: rejtett mező kitöltve, vagy 4 mp-en belül beküldve → csendben „sikeres”
   if (str(b.weboldal, 200) || (Number(b.eltelt_ms) > 0 && Number(b.eltelt_ms) < 4000)) return res.status(200).json({ ok: true });
 
-  const { d, hibak } = ellenoriz(b);
-  if (hibak.length) return res.status(400).json({ ok: false, hiba: `Hiányzó vagy hibás adat: ${hibak.join(', ')}.` });
+  // visszatérő diák keresése (az űrlap 1. lépése): csak azt áruljuk el, van-e találat, és hova megy a megerősítés (takarva)
+  if (b.muvelet === 'keres') {
+    try {
+      const r = await F.tanitvanyAzonositora(str(b.azonosito, 160), str(b.diak_nev, 120));
+      if (r.ervenytelen) return res.status(400).json({ ok: false, hiba: 'Adj meg egy érvényes e-mail-címet vagy telefonszámot.' });
+      if (!r.talalt) return res.status(200).json({ ok: true, talalt: false });
+      if (r.tobb) return res.status(200).json({ ok: true, talalt: true, tobb: true });
+      const c = F.visszateroCimzett(r.tan);
+      if (!c) return res.status(200).json({ ok: true, talalt: true, nincs_cim: true });
+      return res.status(200).json({ ok: true, talalt: true, osztaly: F.tanitvanyOsztaly(r.tan), cimzett: F.takar(c.email), szulo: c.ki === 'szulo' });
+    } catch (e) {
+      console.error('[jelentkezes] keresés:', e.message);
+      return res.status(502).json({ ok: false, hiba: 'A keresés most nem sikerült. Próbáld újra pár perc múlva.' });
+    }
+  }
+
+  let d;
+  if (b.visszatero === true) {
+    let r;
+    try { r = await visszateroAdatok(b); } catch (e) { console.error('[jelentkezes] visszatérő:', e.message); return res.status(502).json({ ok: false, hiba: 'A foglalást most nem sikerült elküldeni.' }); }
+    if (r.hiba) return res.status(400).json({ ok: false, hiba: r.hiba });
+    d = r.d;
+  } else {
+    const e = ellenoriz(b);
+    if (e.hibak.length) return res.status(400).json({ ok: false, hiba: `Hiányzó vagy hibás adat: ${e.hibak.join(', ')}.` });
+    d = e.d;
+  }
 
   try {
     d.perc = await F.percOsztalyra(d.osztaly);
     d.kezdes = new Date(Date.parse(d.kezdes)).toISOString();
     if (!(await F.szabadE(d.helyszin, d.perc, d.kezdes))) return res.status(409).json({ ok: false, foglalt: true, hiba: 'Ez az időpont közben foglalt lett. Kérlek, válassz másikat.' });
 
-    // visszatérő: a meglévő adatlap; kiskorúnál a megerősítés a nyilvántartott szülői címre megy
-    if (d.visszatero) {
-      d.tan = await F.tanitvanyKeres([d.email, d.szulo_email], d.diak_nev || d.nev);
-      if (d.tan && d.ki === 'diak' && !d.nagykoru && d.tan.szulo_email) { d.szulo_email = d.tan.szulo_email; d.szulo_nev = d.tan.szulo_nev || d.szulo_nev; }
-    }
     const most = new Date();
     const token = F.ujToken();
     const lejar = new Date(Math.min(most.getTime() + F.MEGEROSITES_ORA * 3600e3, Date.parse(d.kezdes) - 3600e3));
@@ -144,7 +183,7 @@ module.exports = async function handler(req, res) {
       elso_ora_kezdes: d.kezdes, elso_ora_perc: d.perc, token_hash: F.tokenHash(token), token_lejar: lejar.toISOString(),
     };
     // a visszatero oszlop csak akkor kerül a sorba, ha igaz (így az SQL-migráció előtt is működnek az új jelentkezések)
-    if (d.visszatero) Object.assign(sor, { visszatero: true, tanitvany_id: d.tan ? d.tan.id : null });
+    if (d.visszatero) Object.assign(sor, { visszatero: true, tanitvany_id: d.tan.id });
     d.cimzett = F.cimzett(sor);
     let j;
     try { j = (await K.supabase('jelentkezesek', { method: 'POST', body: JSON.stringify(sor) }))[0]; } catch (e) {
@@ -169,7 +208,7 @@ module.exports = async function handler(req, res) {
     await K.level(ertesitoLevel(d)).catch((e) => console.error('[jelentkezes] értesítő:', e.message));
     if (d.ki === 'diak' && !d.nagykoru) await K.level(diakLevel(d)).catch((e) => console.error('[jelentkezes] diák-visszaigazolás:', e.message));
     // a nyilvántartott (nem a jelentkező által beírt) szülői címet csak takarva mutatjuk
-    const beirt = [d.email, str(b.szulo_email, 160)].map((x) => x.toLowerCase());
+    const beirt = (d.visszatero ? [str(b.azonosito, 160)] : [d.email, str(b.szulo_email, 160)]).map((x) => x.toLowerCase());
     const cim = beirt.includes(String(d.cimzett.email).toLowerCase()) ? d.cimzett.email : String(d.cimzett.email).replace(/^(.{2})[^@]*(@.*)$/, '$1…$2');
     return res.status(200).json({ ok: true, cimzett: cim, szulo: d.cimzett.szulo });
   } catch (e) {

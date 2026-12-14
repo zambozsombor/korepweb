@@ -1,4 +1,6 @@
 /* Jelentkezés (papaimatek.hu/jelentkezes.html): új vagy visszatérő + ki · adatok · hely és szabad időpont · (új jelentkezőnél) számlázás + feltételek
+   Visszatérő: az 1. lépésben e-mail-cím vagy telefonszám alapján megkeressük a meglévő adatlapot (POST /api/jelentkezes {muvelet:'keres'});
+   csak találat esetén léphet tovább a helyszín- és időpontválasztásra, az adatokat a szerver az adatlapról veszi.
    A szabad időpontok: GET /api/foglalas?hely=…&osztaly=… ; a beküldés: POST /api/jelentkezes
    Foglaló nincs: a megerősítő linket e-mailben kapja a szülő (18 év alatt) vagy a nagykorú diák. */
 (function () {
@@ -8,7 +10,7 @@
   var $all = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var steps = $all('.step', form), dots = $all('#steps li');
   var navRow = $('#navRow'), bBack = $('#bBack'), bNext = $('#bNext'), alertBox = $('#jfAlert');
-  var start = Date.now(), lepes = 1, ki = '', vissza = false;
+  var start = Date.now(), lepes = 1, ki = '', vissza = false, VT = null;
   var SL = { kulcs: '', napok: [], nap: '', ido: '', perc: 0 };
 
   var SZOVEG = {
@@ -46,10 +48,10 @@
     vissza = v === 'vissza';
     $all('.tipus button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.tipus === v)); });
     $('#dot4').hidden = vissza;
-    $('#w_tel').hidden = vissza; $('#h_vissza').hidden = !vissza;
     $('#s3cim').textContent = vissza ? 'Hol és mikor legyen az óra?' : 'Hol és mikor legyen az első óra?';
-    var w = $('#w_ki'), elso = w.hidden; w.hidden = false;
-    if (elso) setTimeout(function () { w.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 30);
+    $('#w_ki').hidden = vissza; $('#w_vissza').hidden = !vissza;
+    var w = vissza ? $('#w_vissza') : $('#w_ki');
+    setTimeout(function () { w.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); if (vissza) $('#f_azon').focus({ preventScroll: true }); }, 30);
   }
   $all('.tipus button').forEach(function (b) { b.addEventListener('click', function () { tipus(b.dataset.tipus); }); });
   $all('.who button[data-ki]').forEach(function (b) {
@@ -62,6 +64,33 @@
       $('#w_diak').hidden = ki !== 'szulo'; $('#w_nagy').hidden = ki !== 'diak'; szuloMezok();
       mutat(2);
     });
+  });
+
+  /* visszatérő: keresés a meglévő diákok között */
+  function vUzen(t, hiba) { var m = $('#vMsg'); m.innerHTML = t; m.hidden = !t; m.style.color = hiba ? '#B4412F' : ''; }
+  ['#f_azon', '#f_vnev'].forEach(function (s) { $(s).addEventListener('input', function () { VT = null; $(s).closest('.fld').classList.remove('invalid'); }); });
+  $('#bKeres').addEventListener('click', function () {
+    var azon = $('#f_azon').value.trim(), nev = $('#f_vnev').value.trim();
+    var jo = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(azon) || azon.replace(/\D/g, '').length >= 8;
+    $('#w_azon').classList.toggle('invalid', !jo);
+    if (!jo) return $('#f_azon').focus();
+    if (!$('#w_vnev').hidden && nev.length < 2) { $('#w_vnev').classList.add('invalid'); return $('#f_vnev').focus(); }
+    var b = $('#bKeres'); b.disabled = true; b.textContent = 'Keresés…'; vUzen('');
+    fetch('/api/jelentkezes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ muvelet: 'keres', azonosito: azon, diak_nev: nev, weboldal: mezo('weboldal') }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (j) {
+        b.disabled = false; b.textContent = 'Keresés';
+        if (!j || !j.ok) return vUzen(esc((j && j.hiba) || 'A keresés most nem sikerült. Próbáld újra pár perc múlva.'), true);
+        if (!j.talalt) return vUzen('Ezzel az elérhetőséggel nem találtalak a diákjaim között. Próbáld a másikkal (például a szülő e-mail-címével vagy telefonszámával). Ha még nem jártál nálam órán, válaszd fent az <b>„Először jelentkezem”</b> lehetőséget.', true);
+        if (j.tobb) { $('#w_vnev').hidden = false; $('#f_vnev').focus(); return vUzen('Ehhez az elérhetőséghez több diák is tartozik: add meg a diák teljes nevét, és keress újra.', true); }
+        if (j.nincs_cim) return vUzen('Megtaláltalak, de a nyilvántartásban nincs szülői e-mail-cím, amelyre a megerősítést küldhetném. Kérlek, hívj (<a href="tel:+36302165768">+36 30 216 5768</a>) vagy írj (<a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a>).', true);
+        VT = { azonosito: azon, diak_nev: nev, cimzett: j.cimzett, szulo: !!j.szulo };
+        form.elements.osztaly.value = String(j.osztaly);
+        ki = j.szulo ? 'szulo' : 'diak';
+        vUzen('Megtaláltalak! A megerősítő e-mailt a(z) <b>' + esc(j.cimzett) + '</b> címre küldöm.');
+        setTimeout(function () { mutat(3); }, 700);
+      })
+      .catch(function () { b.disabled = false; b.textContent = 'Keresés'; vUzen('A keresés most nem sikerült. Próbáld újra pár perc múlva.', true); });
   });
 
   // diákként: 18 év alatt a szülő neve és e-mail-címe kötelező (ő hagyja jóvá a foglalást)
@@ -138,9 +167,9 @@
     var h = function () { if (fld.classList.contains('invalid')) ellenoriz(fld); };
     fld.addEventListener('input', h); fld.addEventListener('change', h);
   });
-  form.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); bNext.click(); } });
+  form.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); (lepes === 1 && vissza ? $('#bKeres') : bNext).click(); } });
 
-  bBack.addEventListener('click', function () { mutat(lepes - 1); });
+  bBack.addEventListener('click', function () { mutat(vissza && lepes === 3 ? 1 : lepes - 1); });
   bNext.addEventListener('click', function () {
     if (lepes === 2 || lepes === 4) {
       var bad = lepesMezoi(lepes).filter(function (f) { return !ellenoriz(f); });
@@ -154,13 +183,17 @@
       if (!hely) { $('#hely').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       $('#idoErr').style.display = SL.ido ? 'none' : 'block';
       if (!SL.ido) return;
-      if (vissza) return kuld();
+      if (vissza) { if (!VT) return mutat(1); return kuld(); }
       mutat(4);
     }
   });
 
   function kuld() {
-    var data = {
+    var data = vissza ? {
+      visszatero: true, azonosito: VT.azonosito, diak_nev: VT.diak_nev, osztaly: Number(mezo('osztaly')),
+      helyszin: helyErtek(), kezdes: SL.ido, weboldal: mezo('weboldal'), eltelt_ms: Date.now() - start,
+      forras: document.referrer ? document.referrer.slice(0, 200) : ''
+    } : {
       ki: ki, visszatero: vissza, nev: mezo('nev'), telefon: vissza ? '' : mezo('telefon'), email: mezo('email'), osztaly: Number(mezo('osztaly')),
       helyszin: helyErtek(), kezdes: SL.ido, weboldal: mezo('weboldal'), eltelt_ms: Date.now() - start,
       forras: document.referrer ? document.referrer.slice(0, 200) : '',
@@ -181,7 +214,9 @@
         dots.forEach(function (li) { li.classList.remove('on'); li.classList.add('done'); });
         var cim = res.j.cimzett || data.email;
         $('#okIdo').innerHTML = (ki === 'szulo' ? 'Az óra' : (vissza ? 'Az órád' : 'Az első órád')) + ' időpontját 24 órára lefoglaltam: <b>' + napSz(data.kezdes) + ', ' + ora(data.kezdes) + '</b> (' + HELYN[data.helyszin] + ').';
-        $('#okMeg').innerHTML = ki === 'diak' && !data.nagykoru
+        $('#okMeg').innerHTML = vissza
+          ? 'Most küldtem egy megerősítő e-mailt a(z) <b>' + esc(cim) + '</b> címre. ' + (res.j.szulo ? 'A foglalás akkor végleges, ha a szülő 24 órán belül megerősíti.' : 'Kattints 24 órán belül a benne lévő gombra, és az óra végleges.') + ' Ha nem találod, nézd meg a Spam / Promóciók mappát is.'
+          : ki === 'diak' && !data.nagykoru
           ? 'A foglalást a szüleid erősítik meg: a(z) <b>' + esc(cim) + '</b> címre most küldtem egy e-mailt. Ha 24 órán belül megerősítik, az óra végleges.'
           : 'Most küldtem egy megerősítő e-mailt a(z) <b>' + esc(cim) + '</b> címre. ' + (ki === 'szulo' ? 'Kérem, 24 órán belül kattintson a benne lévő gombra, és az óra végleges. Ha nem találja, nézze meg a Spam / Promóciók mappát is.' : 'Kattints 24 órán belül a benne lévő gombra, és az óra végleges. Ha nem találod, nézd meg a Spam / Promóciók mappát is.');
         var ok = $('#jfOk'); ok.classList.add('on'); ok.focus();

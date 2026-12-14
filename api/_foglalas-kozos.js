@@ -276,6 +276,36 @@ async function tanitvanyKeres(emailek, nev) {
   return aktiv.length === 1 ? aktiv[0] : null;
 }
 
+// visszatérő diák azonosítása az űrlapon: e-mail-cím VAGY telefonszám (a diáké vagy a szülőé) alapján, csak meglévő adatlapra
+const telNorm = (x) => { let d = String(x || '').replace(/\D/g, ''); if (d.startsWith('0036')) d = d.slice(4); else if (d.startsWith('36') || d.startsWith('06')) d = d.slice(2); return d.length >= 8 ? d : ''; };
+const nevNorm = (x) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+async function tanitvanyAzonositora(azonosito, nev) {
+  const a = String(azonosito || '').trim();
+  const email = /^[^\s@,()"]+@[^\s@,()"]+\.[^\s@,()"]{2,}$/.test(a) ? a.toLowerCase() : '';
+  const tel = email ? '' : telNorm(a);
+  if (!email && !tel) return { ervenytelen: true };
+  const osszes = await K.supabase('tanitvanyok?select=*', { method: 'GET' });
+  const t = (osszes || []).filter((x) => (email
+    ? [x.diak_email, x.szulo_email].some((e) => String(e || '').trim().toLowerCase() === email)
+    : [x.diak_telefon, x.szulo_telefon].some((f) => { const n = telNorm(f); return n && n === tel; })));
+  if (!t.length) return { talalt: false };
+  if (t.length === 1) return { talalt: true, tan: t[0] };
+  const n = nevNorm(nev);
+  const m = n ? t.filter((x) => nevNorm(x.nev) === n) : [];
+  return m.length === 1 ? { talalt: true, tan: m[0] } : { talalt: true, tobb: true };
+}
+// kinek megy a megerősítés: ha van nyilvántartott szülői e-mail, a szülőnek; szülői cím nélkül csak nagykorú (12. évfolyam fölötti
+// vagy nem iskolás) diák erősíthet meg a saját címéről; egyébként a foglalás nem indítható el az űrlapról
+function visszateroCimzett(t) {
+  const o = parseInt(t.evfolyam, 10);
+  const iskolas = Number.isFinite(o) && o <= 12;
+  if (t.szulo_email) return { ki: 'szulo', nev: t.szulo_nev || 'Szülő', email: t.szulo_email, telefon: t.szulo_telefon || '' };
+  if (!iskolas && t.diak_email) return { ki: 'diak', nev: t.nev, email: t.diak_email, telefon: t.diak_telefon || '' };
+  return null;
+}
+const tanitvanyOsztaly = (t) => { const o = parseInt(t.evfolyam, 10); return Number.isFinite(o) && o >= 4 && o <= 12 ? o : 12; };
+const takar = (e) => String(e || '').replace(/^(.{2})[^@]*(@.*)$/, '$1…$2');
+
 /* ---------- a Stripe-webhook ága: a foglaló befizetve ---------- */
 async function foglaloFizetve(sess) {
   const id = Number(sess.metadata && sess.metadata.jelentkezes_id);
@@ -401,4 +431,5 @@ module.exports = {
   ujToken, tokenHash, dijKoteles, hatarIdo, mikor, cimzett, diakNev, keresztnev, ft,
   megerositoLevel, veglegesLevel, foglaloLevel, foglalasLevel, emlekeztetoLevel, lemondasLevel, tanitvanyCimek,
   tanitvanyEsOra, naptarSzinkron, foglaloFizetve, veglegesit, tanitvanyKeres,
+  tanitvanyAzonositora, visszateroCimzett, tanitvanyOsztaly, takar,
 };

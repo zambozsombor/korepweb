@@ -174,6 +174,22 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
           <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1F6F64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4.5h4.5"/><path d="M12 8v4.5l3 2"/></svg></span>
           <b>Már jártam órára</b><span>új időpontot foglalok</span></button>
       </div>
+      <div id="w_vissza" hidden>
+      <h2 style="margin-top:26px">Megkereslek a diákjaim között</h2>
+      <p class="sub">Add meg azt az e-mail-címet vagy telefonszámot, amelyet eddig is használtatok – a diákét vagy a szülőét.</p>
+      <div class="fld" id="w_azon">
+        <label for="f_azon">E-mail-cím vagy telefonszám <span class="req">*</span></label>
+        <input type="text" id="f_azon" name="azonosito" autocomplete="email" maxlength="160" placeholder="pl. nev@gmail.com vagy +36 30 123 4567">
+        <p class="err-msg">Adj meg egy érvényes e-mail-címet vagy telefonszámot.</p>
+      </div>
+      <div class="fld" id="w_vnev" hidden>
+        <label for="f_vnev">A diák teljes neve <span class="req">*</span></label>
+        <input type="text" id="f_vnev" name="vissza_nev" autocomplete="off" maxlength="120">
+        <p class="err-msg">Add meg a diák nevét.</p>
+      </div>
+      <p class="hint" id="vMsg" role="status" hidden></p>
+      <button type="button" class="btn btn-primary" id="bKeres" style="font-size:17px;padding:13px 26px">Keresés</button>
+      </div>
       <div id="w_ki" hidden>
       <h2 style="margin-top:26px">Ki foglal?</h2>
       <p class="sub">Válaszd ki, és máris léphetsz tovább.</p>
@@ -191,7 +207,6 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
     <section class="step" data-step="2" hidden>
       <h2 id="s2cim">Adatok</h2>
       <p class="sub" id="s2sub">A kapcsolattartáshoz.</p>
-      <p class="hint" id="h_vissza" hidden>Azt az e-mail-címet add meg, amelyet eddig is használtál – ez alapján talállak meg a nyilvántartásban.</p>
       <div class="fld" data-req="nev">
         <label for="f_nev" id="l_nev">Név <span class="req">*</span></label>
         <input type="text" id="f_nev" name="nev" autocomplete="name" maxlength="120">
@@ -325,7 +340,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
   document.addEventListener('click',function(e){if(!sm.contains(e.target)&&!tg.contains(e.target)){sm.classList.remove('open');tg.classList.remove('open');}});
 })();
 </script>
-<script src="/jelentkezes.js?v=6"></script>
+<script src="/jelentkezes.js?v=7"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=25"></script>
 <script src="/cookie-consent.js?v=2"></script>
