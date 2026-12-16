@@ -16,7 +16,8 @@ const LEMONDASI_HATAR_ORA = 24;             // ennyi órával előtte még díjm
 const DIJ_TOL = '2026-12-17T00:00:00+01:00';
 // 2026. december 17-től az első óra is fizetős; az ez előtt leadott jelentkezéseknél díjmentes marad
 const INGYENES_ELSO_ORA_VEGE = '2026-12-17T00:00:00+01:00';
-const elsoIngyenes = (j) => !!j && !j.visszatero && !!j.aszf_elfogadva_at && Date.parse(j.aszf_elfogadva_at) < Date.parse(INGYENES_ELSO_ORA_VEGE);
+// (az előre fizetés bevezetése óta minden új jelentkezésnél rögzítjük az óradíjat: ora_dij → mindig fizetős)
+const elsoIngyenes = (j) => !!j && !j.visszatero && !(j.ora_dij > 0) && !!j.aszf_elfogadva_at && Date.parse(j.aszf_elfogadva_at) < Date.parse(INGYENES_ELSO_ORA_VEGE);
 const MEGEROSITES_ORA = 24;                 // ennyi ideig él a megerősítő link
 const ALAP_URL = T.ALAP_URL;
 const ASZF_URL = `${ALAP_URL}/aszf-orak.html`;
@@ -342,7 +343,8 @@ async function jelentkezesDij(j) {
 }
 
 // Stripe Checkout munkamenet az óra díjára; a munkamenet legfeljebb a megerősítő link lejártáig él (min. 30 perc, a Stripe szabálya)
-async function fizetesInditas(j, dij) {
+async function fizetesInditas(j, dij, opc) {
+  const o = opc || {};
   const c = cimzett(j);
   const most = Date.now();
   const lejarMs = Math.min(Math.max(Date.parse(j.token_lejar) || 0, most + 31 * 60e3), most + 23.5 * 3600e3);
@@ -370,7 +372,7 @@ async function fizetesInditas(j, dij) {
     'payment_intent_data[metadata][jelentkezes_id]': String(j.id),
     expires_at: String(Math.floor(lejarMs / 1000)),
     success_url: `${ALAP_URL}/foglalas.html?fizetes=sikeres`,
-    cancel_url: `${ALAP_URL}/foglalas.html?fizetes=megszakitva`,
+    cancel_url: o.cancel_url || `${ALAP_URL}/foglalas.html?fizetes=megszakitva`,
   });
   // az időpont a fizetés idejére is foglalt marad (a link lejárta legalább a munkamenet lejártáig kitolódik)
   const tokenLejar = new Date(Math.max(Date.parse(j.token_lejar) || 0, lejarMs)).toISOString();

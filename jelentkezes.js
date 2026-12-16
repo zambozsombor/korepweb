@@ -11,6 +11,14 @@
   var steps = $all('.step', form), dots = $all('#steps li');
   var navRow = $('#navRow'), bBack = $('#bBack'), bNext = $('#bNext'), alertBox = $('#jfAlert');
   var start = Date.now(), lepes = 1, ki = '', vissza = false, VT = null;
+  try {
+    if (new URLSearchParams(location.search).get('fizetes') === 'megszakitva') {
+      var mt = /(?:^#|&)t=([A-Za-z0-9_-]+)/.exec(location.hash || '');
+      history.replaceState(null, '', location.pathname);
+      if (mt) fetch('/api/jelentkezes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ muvelet: 'megszakit', t: mt[1] }) }).catch(function () {});
+      setTimeout(function () { alertBox.innerHTML = 'A fizetés megszakadt, ezért a foglalás <b>nem jött létre</b>, az időpont felszabadult. Kérlek, foglald le újra – a fizetéssel lesz végleges.'; alertBox.classList.add('on'); }, 0);
+    }
+  } catch (e) {}
   var SL = { kulcs: '', napok: [], nap: '', ido: '', perc: 0 };
 
   var SZOVEG = {
@@ -26,6 +34,7 @@
   var napSz = function (iso) { return new Date(iso).toLocaleDateString('hu-HU', Object.assign({ month: 'long', day: 'numeric', weekday: 'long' }, TZ)); };
   var sajat = function () { return ki === 'szulo' || (ki === 'diak' && form.elements.nagykoru.checked); };
   var utolso = function () { return vissza ? 3 : 4; };
+  var azonnal = function () { return !vissza && sajat(); };
   var helyErtek = function () { return (form.querySelector('input[name=helyszin]:checked') || {}).value || ''; };
 
   function mutat(n) {
@@ -33,7 +42,9 @@
     steps.forEach(function (s) { s.hidden = Number(s.dataset.step) !== n; });
     dots.forEach(function (li, i) { li.classList.toggle('on', i + 1 === n); li.classList.toggle('done', i + 1 < n); li.toggleAttribute('aria-current', i + 1 === n); });
     navRow.hidden = n === 1;
-    bNext.textContent = n === utolso() ? 'Foglalás elküldése' : 'Tovább';
+    bNext.textContent = n === utolso() ? (azonnal() ? 'Tovább a fizetéshez' : 'Foglalás elküldése') : 'Tovább';
+    // a szülő / nagykorú diák az űrlapon azonnal fizet; kiskorú diáknál a szülő a levélben kapott linken
+    $('#w_elallas').hidden = !azonnal(); $('#fizHint').hidden = !azonnal();
     if (n === 4 && !mezo('szamla_nev')) form.elements.szamla_nev.value = sajat() ? mezo('nev') : mezo('szulo_nev');
     if (n === 3 && helyErtek()) betolt();
     alertBox.classList.remove('on');
@@ -157,7 +168,8 @@
     szamla_irsz: function (v) { return /^\d{4}$/.test(v); },
     szamla_varos: function (v) { return v.length >= 2; },
     szamla_cim: function (v) { return v.length >= 3; },
-    aszf: function () { return form.elements.aszf.checked; }
+    aszf: function () { return form.elements.aszf.checked; },
+    elallas: function () { return form.elements.elallas.checked; }
   };
   function mezo(name) { return String(form.elements[name].value || '').trim(); }
   function ellenoriz(fld) { var k = fld.dataset.req, good = SZABALY[k](mezo(k)); fld.classList.toggle('invalid', !good); return good; }
@@ -200,7 +212,7 @@
       diak_nev: ki === 'szulo' ? mezo('diak_nev') : '', nagykoru: ki === 'diak' && form.elements.nagykoru.checked,
       szulo_nev: mezo('szulo_nev'), szulo_email: mezo('szulo_email'),
       szamla_nev: vissza ? '' : mezo('szamla_nev'), szamla_irsz: vissza ? '' : mezo('szamla_irsz'), szamla_varos: vissza ? '' : mezo('szamla_varos'), szamla_cim: vissza ? '' : mezo('szamla_cim'),
-      aszf: !vissza && form.elements.aszf.checked
+      aszf: !vissza && form.elements.aszf.checked, elallas: azonnal() && form.elements.elallas.checked
     };
     var gombSz = bNext.textContent;
     bNext.disabled = true; bNext.textContent = 'Küldés…';
@@ -210,6 +222,12 @@
         if (res.j && res.j.foglalt) { var e = new Error(res.j.hiba); e.foglalt = true; throw e; }
         if (res.j && res.j.mezo) { var ev = new Error(res.j.hiba); ev.mezo = res.j.mezo; throw ev; }
         if (!res.ok || !res.j.ok) throw new Error(res.j.hiba || 'hiba');
+        if (res.j.fizetes_url) {
+          try { if (window.gtag) gtag('event', 'begin_checkout', { form: 'jelentkezes', osztaly: data.osztaly }); } catch (e) {}
+          bNext.textContent = 'Átirányítás a fizetéshez…';
+          location.href = res.j.fizetes_url;
+          return;
+        }
         try { if (window.gtag) gtag('event', 'generate_lead', { form: 'jelentkezes', ki: ki, osztaly: data.osztaly, visszatero: vissza }); } catch (e) {}
         form.style.display = 'none';
         dots.forEach(function (li) { li.classList.remove('on'); li.classList.add('done'); });

@@ -67,6 +67,8 @@ function ellenoriz(b) {
     if (d.szamla_varos.length < 2) hibak.push('település');
     if (d.szamla_cim.length < 3) hibak.push('utca, házszám');
     if (b.aszf !== true) hibak.push('a feltételek elfogadása');
+    // aki maga fizet (szülő vagy nagykorú diák), az űrlapon azonnal fizet: az elállási nyilatkozat itt kell
+    if ((d.ki === 'szulo' || d.nagykoru) && b.elallas !== true) hibak.push('a kezdésre vonatkozó nyilatkozat (elállási jog)');
   } else { d.szamla_nev = ''; d.szamla_irsz = ''; d.szamla_varos = ''; d.szamla_cim = ''; }
   return { d, hibak };
 }
@@ -88,7 +90,7 @@ async function visszateroAdatok(b) {
 }
 
 function sorok(d) {
-  const s = [['Típus', d.visszatero ? `visszatérő diák${d.tan ? ` (adatlap: ${d.tan.nev})` : ' – NINCS meglévő adatlap ezzel az e-mail-címmel'}` : `új jelentkező (${Date.now() < Date.parse(F.INGYENES_ELSO_ORA_VEGE) ? 'ingyenes' : 'fizetős'} első óra)`],
+  const s = [['Típus', d.visszatero ? `visszatérő diák${d.tan ? ` (adatlap: ${d.tan.nev})` : ' – NINCS meglévő adatlap ezzel az e-mail-címmel'}` : 'új jelentkező (fizetős első óra, előre fizetve)'],
     ['Jelentkező', KI[d.ki]], [d.ki === 'szulo' ? 'Szülő neve' : 'Diák neve', d.nev]];
   if (d.ki === 'szulo') s.push(['A gyermek neve', d.diak_nev]);
   if (d.telefon) s.push(['Telefon', d.telefon]);
@@ -104,10 +106,10 @@ function sorok(d) {
   return s;
 }
 
-function ertesitoLevel(d) {
+function ertesitoLevel(d, azonnal) {
   const s = sorok(d);
   const td = 'border-bottom:1px solid #E6E9E2';
-  const allapot = `${d.cimzett.szulo ? 'A szülő' : 'A diák'} (${d.cimzett.email}) megkapta a megerősítő linket; az időpont 24 óráig foglalt. A foglalás az óra díjának online kifizetésével válik véglegessé – ekkor „✅ … megerősítve” levelet kapsz.`;
+  const allapot = azonnal ? `A jelentkező most a Stripe-fizetőoldalon van; az időpont 40 percig foglalt. Sikeres fizetéskor „✅ … megerősítve” levelet kapsz, ha nem fizet, az időpont felszabadul.` : `${d.cimzett.szulo ? 'A szülő' : 'A diák'} (${d.cimzett.email}) megkapta a megerősítő linket; az időpont 24 óráig foglalt. A foglalás az óra díjának online kifizetésével válik véglegessé – ekkor „✅ … megerősítve” levelet kapsz.`;
   return {
     from: K.FELADO(), to: [K.CIMZETT()], reply_to: d.email,
     subject: `${d.visszatero ? 'Új órafoglalás (visszatérő)' : 'Új jelentkezés'}: ${d.diak_nev || d.nev} – ${F.mikor(d.kezdes)} (${F.HELY_ROVID[d.helyszin]})`,
@@ -143,6 +145,20 @@ module.exports = async function handler(req, res) {
 
   // spamszűrés: rejtett mező kitöltve, vagy 4 mp-en belül beküldve → csendben „sikeres”
   if (str(b.weboldal, 200) || (Number(b.eltelt_ms) > 0 && Number(b.eltelt_ms) < 4000)) return res.status(200).json({ ok: true });
+
+  // megszakított azonnali fizetés: az időpont azonnal felszabadul (a token a Stripe visszairányító linkjéből jön)
+  if (b.muvelet === 'megszakit') {
+    try {
+      const t = str(b.t, 100);
+      if (!/^[A-Za-z0-9_-]{20,80}$/.test(t)) return res.status(400).json({ ok: false });
+      const j = (await K.supabase(`jelentkezesek?token_hash=eq.${F.tokenHash(t)}&statusz=eq.megerositesre_var&select=id,stripe_session_id,fizetes_statusz`, { method: 'GET' }))[0];
+      if (j && j.fizetes_statusz !== 'fizetve') {
+        if (j.stripe_session_id) await K.stripe(`checkout/sessions/${encodeURIComponent(j.stripe_session_id)}/expire`, {}).catch(() => {});
+        await K.supabase(`jelentkezesek?id=eq.${j.id}&statusz=eq.megerositesre_var`, { method: 'PATCH', body: JSON.stringify({ statusz: 'lejart', token_hash: null, fizetes_statusz: null }) });
+      }
+      return res.status(200).json({ ok: true });
+    } catch (e) { console.error('[jelentkezes] megszakítás:', e.message); return res.status(200).json({ ok: true }); }
+  }
 
   // visszatérő diák keresése (az űrlap 1. lépése): csak azt áruljuk el, van-e találat, és hova megy a megerősítés (takarva)
   if (b.muvelet === 'keres') {
@@ -202,7 +218,11 @@ module.exports = async function handler(req, res) {
 
     const most = new Date();
     const token = F.ujToken();
-    const lejar = new Date(Math.min(most.getTime() + F.MEGEROSITES_ORA * 3600e3, Date.parse(d.kezdes) - 3600e3));
+    // azonnali fizetés: szülő vagy nagykorú diák új jelentkezése → nincs megerősítő levél, egyből a Stripe-fizetőoldal jön;
+    // az időpont 40 percig foglalt (a Stripe-munkamenet 31 perc alatt lejár). Kiskorú diák és visszatérő: a szülő a levélben fizet.
+    const azonnal = !d.visszatero && (d.ki === 'szulo' || d.nagykoru);
+    const lejar = azonnal ? new Date(most.getTime() + 40 * 60e3)
+      : new Date(Math.min(most.getTime() + F.MEGEROSITES_ORA * 3600e3, Date.parse(d.kezdes) - 3600e3));
     const sor = {
       ki: d.ki, nev: d.nev, telefon: d.telefon, email: d.email, osztaly: d.osztaly, helyszin: d.helyszin, idopontok: [], forras: d.forras || null,
       diak_nev: d.diak_nev, nagykoru: d.nagykoru, szulo_nev: d.szulo_nev || null, szulo_email: d.szulo_email || null,
@@ -228,6 +248,20 @@ module.exports = async function handler(req, res) {
     if (utkozo) {
       await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ statusz: 'lejart', token_hash: null }) }).catch(() => {});
       return res.status(409).json({ ok: false, foglalt: true, hiba: 'Ezt az időpontot közben valaki lefoglalta. Kérlek, válassz másikat.' });
+    }
+
+    if (azonnal) {
+      const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 60) || null;
+      const hozza = { megerositve_at: most.toISOString(), megerosito_ip: ip, elallas_beleegyezes_at: most.toISOString() };
+      await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify(hozza) });
+      let url;
+      try { url = await F.fizetesInditas(Object.assign({}, j, hozza), d.dij, { cancel_url: `https://www.papaimatek.hu/jelentkezes.html?fizetes=megszakitva#t=${token}` }); } catch (e) {
+        console.error('[jelentkezes] Stripe:', e.message);
+        await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ statusz: 'lejart', token_hash: null }) }).catch(() => {});
+        return res.status(502).json({ ok: false, hiba: 'A fizetőoldalt most nem sikerült megnyitni. Próbáld újra pár perc múlva.' });
+      }
+      await K.level(ertesitoLevel(d, true)).catch((e) => console.error('[jelentkezes] értesítő:', e.message));
+      return res.status(200).json({ ok: true, fizetes_url: url });
     }
 
     try { await F.megerositoLevel(j, token); } catch (e) {

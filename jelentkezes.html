@@ -150,7 +150,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 <main>
   <div class="page-head jf-intro">
     <span class="pill solo">Jelentkezés</span>
-    <p>Válaszd ki a szabad időpontot, és foglald le. A foglalást e-mailben kell megerősíteni – 18 év alatt a szülőnek –, és az óra díját online, bankkártyával előre kell kifizetni.</p>
+    <p>Válaszd ki a szabad időpontot, és foglald le. Az óra díját a foglaláskor online, bankkártyával kell kifizetni – ezzel a foglalás végleges. 18 év alatti diák helyett a szülő fizet, az e-mailben kapott linken.</p>
   </div>
 
   <ol class="steps" id="steps" aria-label="A jelentkezés lépései">
@@ -298,7 +298,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
       <div class="szab">
         <b>Így működik a foglalás</b>
         <ul>
-          <li>Az első óra díja a <a href="/#arak">szokásos óradíj</a> (évfolyamtól függően 4 000–5 000 Ft). A foglalást e-mailben kell megerősíteni: 18 év alatt a szülő kapja a megerősítő linket, egyébként te magad. <b>A foglalás az óra díjának online, bankkártyás kifizetésével válik véglegessé.</b> Ha 24 órán belül nincs megerősítés és fizetés, az időpont felszabadul.</li>
+          <li>Az első óra díja a <a href="/#arak">szokásos óradíj</a> (évfolyamtól függően 4 000–5 000 Ft). <b>Az óra díját a foglaláskor azonnal, online, bankkártyával kell kifizetni</b> – ezzel a foglalás végleges. (Ha 18 év alatti diákként jelentkezel, a díjat a szülőd fizeti ki az e-mailben kapott linken, 24 órán belül.)</li>
           <li><b>24 órás lemondási szabály:</b> minden óra legkésőbb 24 órával a kezdése előtt mondható le díjmentesen – ilyenkor a kifizetett díjat automatikusan visszautalom a kártyára. A később lemondott vagy elmulasztott óra díja nem jár vissza.</li>
           <li>18 év alatt a foglalást a szülő hagyja jóvá.</li>
         </ul>
@@ -307,6 +307,11 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
         <label class="chk"><input type="checkbox" id="f_aszf" name="aszf"><span>Elolvastam és elfogadom az <a href="/aszf-orak.html" target="_blank" rel="noopener">egyéni órák ÁSZF-jét</a>, köztük a 24 órás lemondási szabályt. <span class="req">*</span></span></label>
         <p class="err-msg">A jelentkezéshez el kell fogadni a feltételeket.</p>
       </div>
+      <div class="fld" data-req="elallas" id="w_elallas">
+        <label class="chk"><input type="checkbox" id="f_elallas" name="elallas"><span>Kérem, hogy az óra a 14 napos elállási határidő letelte előtt megtörténjen. Tudomásul veszem, hogy a megtartott óra után arra az órára az elállási jog megszűnik. <span class="req">*</span></span></label>
+        <p class="err-msg">A foglaláshoz ezt is el kell fogadni.</p>
+      </div>
+      <p class="hint" id="fizHint">A „Tovább a fizetéshez” gombbal a Stripe biztonságos fizetőoldalára jutsz: az óra díját ott, bankkártyával fizeted ki, és a foglalás azonnal végleges.</p>
       <p class="legal">A megadott adatokat a kapcsolatfelvételhez, az órák egyeztetéséhez és a számlázáshoz használom. Részletek az <a href="/adatkezeles.html">adatkezelési tájékoztatóban</a>.</p>
     </section>
 
@@ -340,7 +345,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
   document.addEventListener('click',function(e){if(!sm.contains(e.target)&&!tg.contains(e.target)){sm.classList.remove('open');tg.classList.remove('open');}});
 })();
 </script>
-<script src="/jelentkezes.js?v=8"></script>
+<script src="/jelentkezes.js?v=9"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=25"></script>
 <script src="/cookie-consent.js?v=2"></script>
