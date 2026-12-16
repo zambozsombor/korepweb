@@ -109,7 +109,7 @@
   $('#f_nagy').addEventListener('change', szuloMezok);
 
   /* 3. lépés: helyszín → szabad időpontok */
-  $all('input[name=helyszin]').forEach(function (r) { r.addEventListener('change', function () { $('#helyErr').style.display = 'none'; betolt(); }); });
+  $all('input[name=helyszin]').forEach(function (r) { r.addEventListener('change', function () { $('#helyErr').style.display = 'none'; $('#onlineHint').hidden = helyErtek() !== 'online'; betolt(); }); });
 
   function betolt() {
     var hely = helyErtek(), osztaly = mezo('osztaly');
@@ -232,7 +232,7 @@
         form.style.display = 'none';
         dots.forEach(function (li) { li.classList.remove('on'); li.classList.add('done'); });
         var cim = res.j.cimzett || data.email;
-        $('#okIdo').innerHTML = (ki === 'szulo' ? 'Az óra' : (vissza ? 'Az órád' : 'Az első órád')) + ' időpontját 24 órára lefoglaltam: <b>' + napSz(data.kezdes) + ', ' + ora(data.kezdes) + '</b> (' + HELYN[data.helyszin] + ').';
+        $('#okIdo').innerHTML = (ki === 'szulo' ? 'Az óra' : (vissza ? 'Az órád' : 'Az első órád')) + ' időpontját 24 órára lefoglaltam: <b>' + napSz(data.kezdes) + ', ' + ora(data.kezdes) + '</b> (' + HELYN[data.helyszin] + ').' + (data.helyszin === 'online' ? ' Az óra Google Meet-linkjét külön e-mailben küldöm, legkésőbb az óra előtti napon.' : '');
         $('#okMeg').innerHTML = vissza
           ? 'Most küldtem egy megerősítő e-mailt a(z) <b>' + esc(cim) + '</b> címre. ' + (res.j.szulo ? 'A foglalás akkor végleges, ha a szülő 24 órán belül megerősíti, és online kifizeti az óra díját.' : 'Kattints 24 órán belül a benne lévő gombra, fizesd ki online az óra díját, és az óra végleges.') + ' Ha nem találod, nézd meg a Spam / Promóciók mappát is.'
           : ki === 'diak' && !data.nagykoru

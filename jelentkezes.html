@@ -255,11 +255,12 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
       <h2 id="s3cim">Hol és mikor legyen az első óra?</h2>
       <p class="sub" style="margin-bottom:12px">Válaszd ki a helyszínt, majd egy szabad időpontot.</p>
       <div class="hely hely3" id="hely">
-        <label class="hopt"><input type="radio" name="helyszin" value="online"><span><b>Online</b><small>Google Meeten</small></span></label>
+        <label class="hopt"><input type="radio" name="helyszin" value="online"><span><b>Online</b><small>Google Meeten – a linket e-mailben kapod</small></span></label>
         <label class="hopt"><input type="radio" name="helyszin" value="papa"><span><b>Pápán</b><small>személyesen</small></span></label>
         <label class="hopt"><input type="radio" name="helyszin" value="ugod"><span><b>Ugodon</b><small>személyesen</small></span></label>
       </div>
       <p class="err-msg" id="helyErr">Válaszd ki, hol legyen az óra.</p>
+      <p class="hint" id="onlineHint" hidden><b>Online óra:</b> a Google Meet-linket külön e-mailben küldöm (a diáknak és a szülőnek is), legkésőbb az óra előtti napon. Az órán csak rá kell kattintani – telefonon a Google Meet alkalmazással, számítógépen böngészőből, regisztráció nélkül.</p>
       <div id="slotBox" hidden>
         <h3 class="idocim">Szabad időpontok <span class="pinfo" id="percInfo"></span></h3>
         <div class="napsor" id="napsor" role="tablist" aria-label="Napok"></div>
@@ -345,7 +346,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
   document.addEventListener('click',function(e){if(!sm.contains(e.target)&&!tg.contains(e.target)){sm.classList.remove('open');tg.classList.remove('open');}});
 })();
 </script>
-<script src="/jelentkezes.js?v=9"></script>
+<script src="/jelentkezes.js?v=10"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=25"></script>
 <script src="/cookie-consent.js?v=2"></script>

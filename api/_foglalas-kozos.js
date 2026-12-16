@@ -67,6 +67,9 @@ function oraAdatok(kezdes, perc, helyszin, link) {
   return `<b>Időpont:</b> ${esc(mikor(kezdes))} (${perc || 60} perc)<br><b>Helyszín:</b> ${esc(HELY[helyszin] || helyszin || '–')}${link ? `<br><b>Óralink:</b> <a href="${esc(link)}">${esc(link)}</a>` : ''}`;
 }
 
+// online óra: hogyan kapja meg a diák a Google Meet-linket (minden levélben és az oldalakon ugyanez a szabály)
+const LINK_SZABALY = '<b>Online óra – így érkezik a link:</b> a Google Meet-linket <b>külön e-mailben</b> küldöm el (a diáknak és a szülőnek is), <b>legkésőbb az óra előtti napon</b>. Az óra kezdésekor csak a linkre kell kattintani – telefonon a Google Meet alkalmazással, számítógépen böngészőből, regisztráció nélkül. Ha az óra előtti nap estéjéig nem érkezik meg, érdemes a Spam / Promóciók mappát is megnézni, vagy jelezni a +36 30 216 5768-as számon.';
+
 /* ---------- naptárfájl (.ics) ---------- */
 function ics({ uid, kezdes, perc, cim, hely, leiras }) {
   const f = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -117,6 +120,7 @@ async function veglegesLevel(j, ora) {
         : `${j.fizetve_osszeg ? `Megkaptam az óra díját (${ft(j.fizetve_osszeg)}), köszönöm` : 'Köszönöm a megerősítést'}, ${c.szulo ? `${esc(diakNev(j))} ${j.visszatero ? 'órája' : 'első órája'}` : (j.visszatero ? 'az órád' : 'az első órád')} végleges:`)
       + doboz(oraAdatok(ora.kezdes, ora.perc, j.helyszin, ora.meet_link || j.meet_link), '#1F6F64')
       + p(`<br>Díjmentes lemondás eddig: <b>${esc(mikor(hatar))}</b>.${j.foglalo_osszeg ? ' A foglalót az óra után 3 munkanapon belül visszautalom a kártyára.' : ''}${j.fizetve_osszeg ? ' Ha eddig lemondja, a díjat automatikusan visszautalom a kártyára; később lemondott vagy elmulasztott óra díja nem jár vissza. A számlát e-mailben küldöm.' : ''}`)
+      + (j.helyszin === 'online' && !(ora.meet_link || j.meet_link) ? doboz(LINK_SZABALY, '#FFC21A') : '')
       + p(`A csatolt naptárfájllal az óra egy kattintással felvehető a telefon naptárába.`),
     labjegyzet: `Feltételek: <a href="${ASZF_URL}" style="color:#1F6F64">papaimatek.hu/aszf-orak.html</a> · Lemondás: válasz erre a levélre vagy +36 30 216 5768.`,
   });
@@ -125,6 +129,23 @@ async function veglegesLevel(j, ora) {
     from: K.FELADO(), to: cimek, reply_to: K.CIMZETT(), subject: `Végleges: ${j.visszatero ? 'matekóra' : 'első matekóra'} ${mikor(ora.kezdes)}`, html,
     attachments: [{ filename: 'matekora.ics', content: Buffer.from(naptar).toString('base64'), content_type: 'text/calendar' }],
   });
+}
+
+// 2/b) online óra: a Google Meet-link (az adminban megadott linkkel, a diáknak és a szülőnek)
+async function oraLinkLevel(t, ora) {
+  const cimek = await tanitvanyCimek(t);
+  if (!cimek.length || !ora.meet_link) return null;
+  const html = T.sablon({
+    elonezet: `Az óra linkje: ${ora.meet_link}`, felirat: 'ONLINE ÓRA – LINK', cim: 'Itt az óra linkje',
+    belso: p('Szia!') + p(`${esc(t.nev)} online órájának adatai:`)
+      + doboz(oraAdatok(ora.kezdes, ora.perc, 'online', ora.meet_link), '#1F6F64')
+      + p('<br>Az óra kezdésekor kattints a lenti gombra (vagy a fenti linkre). Telefonon a Google Meet alkalmazás nyílik meg, számítógépen böngészőben fut – regisztráció nem kell. Érdemes 2–3 perccel korábban belépni, és ellenőrizni a mikrofont.')
+      + p('Legyen kéznél füzet, toll, és ha van, a házi feladat vagy a feladatlap, amivel elakadtál.'),
+    gombUrl: ora.meet_link, gombSzoveg: 'Belépés az órára',
+    labjegyzet: 'Ha nem tudsz belépni, hívj: +36 30 216 5768.',
+  });
+  await K.level({ from: K.FELADO(), to: cimek, reply_to: K.CIMZETT(), subject: `Az óra linkje: ${mikor(ora.kezdes)}`, html });
+  return cimek;
 }
 
 // 3) foglaló visszautalva / megtartva
@@ -275,7 +296,7 @@ async function veglegesit(j0, extra, allapotok) {
       ['Diák', diakNev(j)], ['Osztály', `${j.osztaly}.`], ['Időpont', `${mikor(ora.kezdes)} (${ora.perc} perc)`], ['Helyszín', HELY[j.helyszin] || j.helyszin],
       ['Megerősítette', `${c.nev} <${c.email}>`], ['Díj', elsoIngyenes(j) ? 'ingyenes első óra' : (j.fizetve_osszeg ? `${ft(j.fizetve_osszeg)} – online kifizetve (Stripe)` : ft(ora.ar))],
       ...(j.szamla_nev ? [['Számlázás', `${j.szamla_nev}, ${j.szamla_irsz} ${j.szamla_varos}, ${j.szamla_cim}${j.cim_ellenorizve === false ? ' ⚠️ az utca létezését nem sikerült automatikusan ellenőrizni' : ''}`]] : []),
-    ]) + `<p style="margin-top:14px">${j.fizetve_osszeg ? '<b>Teendő:</b> állítsd ki a számlát a fenti adatokra (a befizetés a tanítvány adatlapján „kártya” módon rögzítve). ' : ''}${j.visszatero && !j0.tanitvany_id ? '<b>Teendő:</b> e-mail alapján nem találtam meglévő adatlapot, ezért újat hoztam létre – ellenőrizd a Tanítványok között. ' : ''}Az óra és a naptárbejegyzés elkészült.${j.helyszin === 'online' && !ora.meet_link ? ' Online óra: adj meg hozzá Meet-linket az adminban.' : ''}</p>`),
+    ]) + `<p style="margin-top:14px">${j.fizetve_osszeg ? '<b>Teendő:</b> állítsd ki a számlát a fenti adatokra (a befizetés a tanítvány adatlapján „kártya” módon rögzítve). ' : ''}${j.visszatero && !j0.tanitvany_id ? '<b>Teendő:</b> e-mail alapján nem találtam meglévő adatlapot, ezért újat hoztam létre – ellenőrizd a Tanítványok között. ' : ''}Az óra és a naptárbejegyzés elkészült.${j.helyszin === 'online' && !ora.meet_link ? ' <b>Online óra:</b> adj meg hozzá Meet-linket az adminban (az óra szerkesztésénél) – mentéskor a rendszer automatikusan elküldi e-mailben a diáknak és a szülőnek. A levélben azt ígértük: legkésőbb az óra előtti napon.' : ''}</p>`),
   }));
   (await Promise.allSettled(ki)).forEach((x) => { if (x.status === 'rejected') console.error('[foglalas] e-mail:', x.reason && x.reason.message); });
   return true;
@@ -601,6 +622,6 @@ module.exports = {
   ujToken, tokenHash, dijKoteles, elsoIngyenes, INGYENES_ELSO_ORA_VEGE, hatarIdo, mikor, cimzett, diakNev, keresztnev, ft,
   megerositoLevel, veglegesLevel, foglaloLevel, foglalasLevel, emlekeztetoLevel, lemondasLevel, tanitvanyCimek,
   tanitvanyEsOra, naptarSzinkron, foglaloFizetve, veglegesit, tanitvanyKeres,
-  jelentkezesDij, fizetesInditas, oraFizetve, oraVisszaterites, visszateritesLevel, szolgaltatasOsztalyra,
+  LINK_SZABALY, oraLinkLevel, jelentkezesDij, fizetesInditas, oraFizetve, oraVisszaterites, visszateritesLevel, szolgaltatasOsztalyra,
   tanitvanyAzonositora, visszateroCimzett, tanitvanyOsztaly, takar,
 };
