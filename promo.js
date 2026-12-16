@@ -1,4 +1,4 @@
-/* Felső ajánló (ingyenes első óra + Matekozz Milóval! app, váltakozva) + a „8 hét” ajánló – papaimatek.hu */
+/* Felső ajánló (órafoglalás + Matekozz Milóval! app, váltakozva) + a „8 hét” ajánló – papaimatek.hu */
 (function () {
   var p = location.pathname;
   /* „8 alkalmas online felvételi felkészítő”: 2027. jan. 22-ig a 8. osztályos oldalakon */
@@ -26,16 +26,16 @@
     return;
   }
 
-  /* felső ajánló: két, pár másodpercenként csúszva váltakozó kártya – ingyenes első óra + Matekozz Milóval! app */
+  /* felső ajánló: két, pár másodpercenként csúszva váltakozó kártya – órafoglalás + Matekozz Milóval! app */
   var oraTxt;
   if (/^\/erettsegi\//.test(p)) {
     oraTxt = /(magyar|tori|angol|nemet|biologia|kemia|fizika|foldrajz)\.html$/.test(p)
-      ? '<b>Matekból is segítség kell?</b> Egyéni korrepetálás középiskolásoknak, Pápán vagy online – az első óra ingyenes.'
-      : '<b>Elakadtál a matekkal?</b> Egyéni korrepetálás, érettségire is – Pápán vagy online, az első óra ingyenes.';
+      ? '<b>Matekból is segítség kell?</b> Egyéni korrepetálás középiskolásoknak, Pápán vagy online.'
+      : '<b>Elakadtál a matekkal?</b> Egyéni korrepetálás, érettségire is – Pápán vagy online.';
   } else if (p === '/' || p === '/index.html') {
-    oraTxt = '<b>Az első óra ingyenes.</b> Válassz szabad időpontot – Pápán, Ugodon vagy online.';
+    oraTxt = '<b>Foglalj első órát!</b> Válassz szabad időpontot – Pápán, Ugodon vagy online.';
   } else {
-    oraTxt = '<b>Felvételire készülsz?</b> Egyéni matek felkészítés 4., 6. és 8. osztályosoknak – Pápán vagy online, az első óra ingyenes.';
+    oraTxt = '<b>Felvételire készülsz?</b> Egyéni matek felkészítés 4., 6. és 8. osztályosoknak – Pápán vagy online.';
   }
   var ua = navigator.userAgent || '', IOS = /iPhone|iPad|iPod/i.test(ua), ANDROID = /Android/i.test(ua);
   var appTxt = '<b>Új app: Matekozz Milóval!</b> Felvételi gyakorló 8. osztályosoknak – rövid leckék, próbafelvételi, Miló, a kapibara.';
@@ -70,7 +70,7 @@
     stilus(css, 'pm-promo-css');
     var bar = document.createElement('div'); bar.className = 'pm-promo'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-roledescription', 'körhinta'); bar.setAttribute('aria-label', 'Ajánló');
     bar.innerHTML = '<div class="pm-promo-in"><div class="pm-promo-vp"><div class="pm-promo-tr">'
-      + '<a class="pm-promo-k ora" href="/jelentkezes.html" aria-roledescription="dia"><span class="pm-promo-ic">' + KAL + '</span><span class="pm-promo-tx"><span class="pm-l">' + oraTxt + '</span><span class="pm-r"><b>Az első óra ingyenes</b> – Pápán vagy online</span></span><span class="pm-promo-go">Ingyenes első óra</span></a>'
+      + '<a class="pm-promo-k ora" href="/jelentkezes.html" aria-roledescription="dia"><span class="pm-promo-ic">' + KAL + '</span><span class="pm-promo-tx"><span class="pm-l">' + oraTxt + '</span><span class="pm-r"><b>Foglalj órát</b> – Pápán vagy online</span></span><span class="pm-promo-go">Első óra</span></a>'
       + '<a class="pm-promo-k app" href="/matekozz-app/" aria-roledescription="dia"><span class="pm-promo-ic"><img src="/matekozz-ikon.webp" width="40" height="40" alt=""></span><span class="pm-promo-tx"><span class="pm-l">' + appTxt + '</span><span class="pm-r"><b>Új app: Matekozz Milóval!</b> Felvételi gyakorló app</span></span>'
       + (IOS ? '<span class="pm-promo-ios"><span class="pm-l">Androidra · iPhone-ra hamarosan</span><span class="pm-r">Androidra</span></span>' : '<span class="pm-promo-go">Megnézem</span>') + '</a>'
       + '</div></div><div class="pm-promo-dots"><button type="button" aria-label="1. ajánló"></button><button type="button" aria-label="2. ajánló"></button></div></div>';

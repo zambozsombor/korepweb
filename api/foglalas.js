@@ -28,7 +28,7 @@ function osszegzes(j) {
   return {
     allapot: allapot(j), cimzett: c.nev, szulo: c.szulo, diak: F.diakNev(j), osztaly: j.osztaly,
     kezdes: j.elso_ora_kezdes, perc: j.elso_ora_perc || 60, helyszin: F.HELY[j.helyszin] || j.helyszin,
-    lejar: j.token_lejar, visszatero: !!j.visszatero, lemondasi_hatar: j.elso_ora_kezdes ? F.hatarIdo(j.elso_ora_kezdes) : null,
+    lejar: j.token_lejar, visszatero: !!j.visszatero, ingyenes: F.elsoIngyenes(j), lemondasi_hatar: j.elso_ora_kezdes ? F.hatarIdo(j.elso_ora_kezdes) : null,
   };
 }
 

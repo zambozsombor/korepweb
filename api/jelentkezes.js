@@ -1,6 +1,7 @@
 /*
  * Vercel serverless függvény: POST /api/jelentkezes – órafoglalás választott pontos időponttal, foglaló nélkül
- *   - új jelentkező: az első óra ingyenes; számlázási adatok és ÁSZF kell
+ *   - új jelentkező: számlázási adatok és ÁSZF kell; az első óra 2026. december 17-től a szokásos óradíjjal fizetős
+ *     (az ez előtt leadott jelentkezéseknél díjmentes marad – lásd F.elsoIngyenes)
  *   - visszatérő („már jártam órára”): csak MEGLÉVŐ tanítvány foglalhat – e-mail-cím vagy telefonszám (diáké vagy szülőé)
  *     alapján megkeressük az adatlapot; ha nincs találat, nincs foglalás. A nevet, az osztályt és a megerősítő címet
  *     az adatlapról vesszük (nem az űrlapról): a megerősítés a nyilvántartott szülői címre megy. Az óra fizetős.
@@ -84,7 +85,7 @@ async function visszateroAdatok(b) {
 }
 
 function sorok(d) {
-  const s = [['Típus', d.visszatero ? `visszatérő diák${d.tan ? ` (adatlap: ${d.tan.nev})` : ' – NINCS meglévő adatlap ezzel az e-mail-címmel'}` : 'új jelentkező (ingyenes első óra)'],
+  const s = [['Típus', d.visszatero ? `visszatérő diák${d.tan ? ` (adatlap: ${d.tan.nev})` : ' – NINCS meglévő adatlap ezzel az e-mail-címmel'}` : `új jelentkező (${Date.now() < Date.parse(F.INGYENES_ELSO_ORA_VEGE) ? 'ingyenes' : 'fizetős'} első óra)`],
     ['Jelentkező', KI[d.ki]], [d.ki === 'szulo' ? 'Szülő neve' : 'Diák neve', d.nev]];
   if (d.ki === 'szulo') s.push(['A gyermek neve', d.diak_nev]);
   if (d.telefon) s.push(['Telefon', d.telefon]);

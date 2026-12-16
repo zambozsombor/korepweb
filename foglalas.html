@@ -121,7 +121,7 @@ button{border-radius:10px!important;color:#fff!important}
       $('diak').textContent = d.diak + (d.osztaly ? ' (' + d.osztaly + '. osztály)' : '');
       $('ido').textContent = fmt(d.kezdes) + ', ' + d.perc + ' perc';
       $('hely').textContent = d.helyszin || '–';
-      $('fog').textContent = d.visszatero ? 'a szokásos óradíj' : 'ingyenes első óra';
+      $('fog').textContent = d.ingyenes ? 'ingyenes első óra' : 'a szokásos óradíj';
       $('aCim').textContent = d.visszatero ? 'Az óra megerősítése' : 'Az első óra megerősítése';
       $('hatar').textContent = fmt(d.lemondasi_hatar);
       $('lejar').textContent = fmt(d.lejar);
