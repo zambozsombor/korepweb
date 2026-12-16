@@ -67,8 +67,11 @@ function oraAdatok(kezdes, perc, helyszin, link) {
   return `<b>Időpont:</b> ${esc(mikor(kezdes))} (${perc || 60} perc)<br><b>Helyszín:</b> ${esc(HELY[helyszin] || helyszin || '–')}${link ? `<br><b>Óralink:</b> <a href="${esc(link)}">${esc(link)}</a>` : ''}`;
 }
 
-// online óra: hogyan kapja meg a diák a Google Meet-linket (minden levélben és az oldalakon ugyanez a szabály)
-const LINK_SZABALY = '<b>Online óra – így érkezik a link:</b> a Google Meet-linket <b>külön e-mailben</b> küldöm el (a diáknak és a szülőnek is), <b>legkésőbb az óra előtti napon</b>. Az óra kezdésekor csak a linkre kell kattintani – telefonon a Google Meet alkalmazással, számítógépen böngészőből, regisztráció nélkül. Ha az óra előtti nap estéjéig nem érkezik meg, érdemes a Spam / Promóciók mappát is megnézni, vagy jelezni a +36 30 216 5768-as számon.';
+// online óra: hogyan kapja meg a diák a Google Meet-linket – a diák által megadott e-mail-címre, kézzel küldöm
+const FELVETEL_FT = 500;                    // online óra felvétele (kérésre)
+const diakEmailJ = (j) => j.diak_email || (j.ki === 'diak' ? j.email : '') || '';
+const linkSzabaly = (cim) => `<b>Online óra – így érkezik a link:</b> a Google Meet-meghívót (az óra linkjét) ${cim ? `a(z) <b>${esc(cim)}</b> címre` : 'a diák megadott e-mail-címére'} küldöm, <b>legkésőbb az óra előtti napon</b>. Az óra kezdésekor csak a linkre kell kattintani – telefonon a Google Meet alkalmazással, számítógépen böngészőből. Ha az óra előtti nap estéjéig nem érkezik meg, érdemes a Spam / Promóciók mappát is megnézni, vagy jelezni a +36 30 216 5768-as számon.`;
+const felvetelSzoveg = (j) => (j.felvetel ? `<br><b>Órafelvétel:</b> kérve (+${FELVETEL_FT} Ft) – az óra után a videó linkjét a(z) ${esc(diakEmailJ(j) || cimzett(j).email)} címre küldöm.` : '');
 
 /* ---------- naptárfájl (.ics) ---------- */
 function ics({ uid, kezdes, perc, cim, hely, leiras }) {
@@ -97,7 +100,7 @@ async function megerositoLevel(j, token) {
       + doboz(oraAdatok(j.elso_ora_kezdes, j.elso_ora_perc, j.helyszin, j.meet_link), '#FFC21A')
       + p(elsoIngyenes(j)
         ? '<br><b>Az első óra ingyenes</b> és kötelezettségmentes. A foglalás akkor válik véglegessé, ha a lenti gombbal megerősíti, és elfogadja a feltételeket.'
-        : `<br>Az óra díja <b>${j.ora_dij ? ft(j.ora_dij) : 'a szokásos óradíj'}</b>, amelyet a foglaláskor <b>online, bankkártyával</b> kell kifizetni. A foglalás akkor válik véglegessé, ha a lenti gombbal megerősíti, megadja a számlázási adatokat, és kifizeti az óra díját.`)
+        : `<br>Az óra díja <b>${j.ora_dij ? ft(j.ora_dij) : 'a szokásos óradíj'}</b>${j.felvetel ? ` (benne ${ft(FELVETEL_FT)} az óra felvételéért)` : ''}, amelyet a foglaláskor <b>online, bankkártyával</b> kell kifizetni. A foglalás akkor válik véglegessé, ha a lenti gombbal megerősíti, megadja a számlázási adatokat, és kifizeti az óra díját.`)
       + doboz(`<b>Lemondási szabály:</b> minden óra legkésőbb <b>24 órával a kezdése előtt</b> mondható le díjmentesen${elsoIngyenes(j) ? '' : ' – ilyenkor a kifizetett díjat automatikusan visszautalom a kártyára'}. Később lemondott vagy elmulasztott óra díja nem jár vissza.`, '#C8432F')
       + p(`<br>A link <b>${esc(mikor(j.token_lejar))}</b>-ig érvényes; ha addig nincs megerősítés, az időpontot felszabadítom.`),
     gombUrl: link, gombSzoveg: elsoIngyenes(j) ? 'A foglalás megerősítése' : 'Megerősítés és fizetés',
@@ -120,7 +123,7 @@ async function veglegesLevel(j, ora) {
         : `${j.fizetve_osszeg ? `Megkaptam az óra díját (${ft(j.fizetve_osszeg)}), köszönöm` : 'Köszönöm a megerősítést'}, ${c.szulo ? `${esc(diakNev(j))} ${j.visszatero ? 'órája' : 'első órája'}` : (j.visszatero ? 'az órád' : 'az első órád')} végleges:`)
       + doboz(oraAdatok(ora.kezdes, ora.perc, j.helyszin, ora.meet_link || j.meet_link), '#1F6F64')
       + p(`<br>Díjmentes lemondás eddig: <b>${esc(mikor(hatar))}</b>.${j.foglalo_osszeg ? ' A foglalót az óra után 3 munkanapon belül visszautalom a kártyára.' : ''}${j.fizetve_osszeg ? ' Ha eddig lemondja, a díjat automatikusan visszautalom a kártyára; később lemondott vagy elmulasztott óra díja nem jár vissza. A számlát e-mailben küldöm.' : ''}`)
-      + (j.helyszin === 'online' && !(ora.meet_link || j.meet_link) ? doboz(LINK_SZABALY, '#FFC21A') : '')
+      + (j.helyszin === 'online' && !(ora.meet_link || j.meet_link) ? doboz(linkSzabaly(diakEmailJ(j)) + felvetelSzoveg(j), '#FFC21A') : '')
       + p(`A csatolt naptárfájllal az óra egy kattintással felvehető a telefon naptárába.`),
     labjegyzet: `Feltételek: <a href="${ASZF_URL}" style="color:#1F6F64">papaimatek.hu/aszf-orak.html</a> · Lemondás: válasz erre a levélre vagy +36 30 216 5768.`,
   });
@@ -129,23 +132,6 @@ async function veglegesLevel(j, ora) {
     from: K.FELADO(), to: cimek, reply_to: K.CIMZETT(), subject: `Végleges: ${j.visszatero ? 'matekóra' : 'első matekóra'} ${mikor(ora.kezdes)}`, html,
     attachments: [{ filename: 'matekora.ics', content: Buffer.from(naptar).toString('base64'), content_type: 'text/calendar' }],
   });
-}
-
-// 2/b) online óra: a Google Meet-link (az adminban megadott linkkel, a diáknak és a szülőnek)
-async function oraLinkLevel(t, ora) {
-  const cimek = await tanitvanyCimek(t);
-  if (!cimek.length || !ora.meet_link) return null;
-  const html = T.sablon({
-    elonezet: `Az óra linkje: ${ora.meet_link}`, felirat: 'ONLINE ÓRA – LINK', cim: 'Itt az óra linkje',
-    belso: p('Szia!') + p(`${esc(t.nev)} online órájának adatai:`)
-      + doboz(oraAdatok(ora.kezdes, ora.perc, 'online', ora.meet_link), '#1F6F64')
-      + p('<br>Az óra kezdésekor kattints a lenti gombra (vagy a fenti linkre). Telefonon a Google Meet alkalmazás nyílik meg, számítógépen böngészőben fut – regisztráció nem kell. Érdemes 2–3 perccel korábban belépni, és ellenőrizni a mikrofont.')
-      + p('Legyen kéznél füzet, toll, és ha van, a házi feladat vagy a feladatlap, amivel elakadtál.'),
-    gombUrl: ora.meet_link, gombSzoveg: 'Belépés az órára',
-    labjegyzet: 'Ha nem tudsz belépni, hívj: +36 30 216 5768.',
-  });
-  await K.level({ from: K.FELADO(), to: cimek, reply_to: K.CIMZETT(), subject: `Az óra linkje: ${mikor(ora.kezdes)}`, html });
-  return cimek;
 }
 
 // 3) foglaló visszautalva / megtartva
@@ -236,7 +222,7 @@ async function tanitvanyEsOra(j) {
     const sor = {
       nev: diakNev(j), evfolyam: j.osztaly ? `${j.osztaly}.` : null, helyszin: TAN_HELY[j.helyszin] || null, statusz: 'aktiv',
       szolgaltatas_id: await szolgaltatasOsztalyra(j.osztaly),
-      diak_email: szulo ? null : j.email, diak_telefon: szulo ? null : j.telefon,
+      diak_email: szulo ? (j.diak_email || null) : j.email, diak_telefon: szulo ? null : j.telefon,
       szulo_nev: szulo ? j.nev : (j.szulo_nev || null), szulo_email: szulo ? j.email : (j.szulo_email || null), szulo_telefon: szulo ? j.telefon : null,
       szamla_nev: j.szamla_nev, szamla_irsz: j.szamla_irsz, szamla_varos: j.szamla_varos, szamla_cim: j.szamla_cim,
       meet_link: j.meet_link || null,
@@ -255,8 +241,8 @@ async function tanitvanyEsOra(j) {
     }
     ora = (await K.supabase('orak', { method: 'POST', body: JSON.stringify({
       tanitvany_id: tanId, kezdes: j.elso_ora_kezdes, perc: j.elso_ora_perc || 60, statusz: 'tervezett', ar, fizetos,
-      tema: j.visszatero ? null : (elsoIngyenes(j) ? 'Első óra (ingyenes)' : 'Első óra'), meet_link: j.meet_link || null,
-      jegyzet: j.foglalo_osszeg ? `Foglaló: ${ft(j.foglalo_osszeg)} (jelentkezés #${j.id}). Az óra után az admin Jelentkezők fülén zárd le.` : `Weboldali foglalás (jelentkezés #${j.id}), e-mailben megerősítve.`,
+      tema: j.visszatero ? (j.felvetel ? 'Óra + felvétel' : null) : `${elsoIngyenes(j) ? 'Első óra (ingyenes)' : 'Első óra'}${j.felvetel ? ' + felvétel' : ''}`, meet_link: j.meet_link || null,
+      jegyzet: (j.felvetel ? `FELVÉTELT KÉRT (+${FELVETEL_FT} Ft): az óra után a videó linkjét küldd el ide: ${diakEmailJ(j) || cimzett(j).email}. ` : '') + (j.helyszin === 'online' ? `Meet-meghívó ide: ${diakEmailJ(j) || cimzett(j).email}. ` : '') + (j.foglalo_osszeg ? `Foglaló: ${ft(j.foglalo_osszeg)} (jelentkezés #${j.id}). Az óra után az admin Jelentkezők fülén zárd le.` : `Weboldali foglalás (jelentkezés #${j.id}), e-mailben megerősítve.`),
       updated_at: new Date().toISOString(),
     }) }))[0];
   }
@@ -295,8 +281,10 @@ async function veglegesit(j0, extra, allapotok) {
     html: K.keret(j.visszatero ? 'Visszatérő diák órája megerősítve' : 'Első óra megerősítve', K.tabla([
       ['Diák', diakNev(j)], ['Osztály', `${j.osztaly}.`], ['Időpont', `${mikor(ora.kezdes)} (${ora.perc} perc)`], ['Helyszín', HELY[j.helyszin] || j.helyszin],
       ['Megerősítette', `${c.nev} <${c.email}>`], ['Díj', elsoIngyenes(j) ? 'ingyenes első óra' : (j.fizetve_osszeg ? `${ft(j.fizetve_osszeg)} – online kifizetve (Stripe)` : ft(ora.ar))],
+      ...(j.helyszin === 'online' ? [['Meet-meghívó ide', diakEmailJ(j) || `${cimzett(j).email} (a diák nem adott meg címet)`]] : []),
+      ...(j.felvetel ? [['Órafelvétel', `KÉRT (+${FELVETEL_FT} Ft) – az óra után küldd el a videó linkjét`]] : []),
       ...(j.szamla_nev ? [['Számlázás', `${j.szamla_nev}, ${j.szamla_irsz} ${j.szamla_varos}, ${j.szamla_cim}${j.cim_ellenorizve === false ? ' ⚠️ az utca létezését nem sikerült automatikusan ellenőrizni' : ''}`]] : []),
-    ]) + `<p style="margin-top:14px">${j.fizetve_osszeg ? '<b>Teendő:</b> állítsd ki a számlát a fenti adatokra (a befizetés a tanítvány adatlapján „kártya” módon rögzítve). ' : ''}${j.visszatero && !j0.tanitvany_id ? '<b>Teendő:</b> e-mail alapján nem találtam meglévő adatlapot, ezért újat hoztam létre – ellenőrizd a Tanítványok között. ' : ''}Az óra és a naptárbejegyzés elkészült.${j.helyszin === 'online' && !ora.meet_link ? ' <b>Online óra:</b> adj meg hozzá Meet-linket az adminban (az óra szerkesztésénél) – mentéskor a rendszer automatikusan elküldi e-mailben a diáknak és a szülőnek. A levélben azt ígértük: legkésőbb az óra előtti napon.' : ''}</p>`),
+    ]) + `<p style="margin-top:14px">${j.fizetve_osszeg ? '<b>Teendő:</b> állítsd ki a számlát a fenti adatokra (a befizetés a tanítvány adatlapján „kártya” módon rögzítve). ' : ''}${j.visszatero && !j0.tanitvany_id ? '<b>Teendő:</b> e-mail alapján nem találtam meglévő adatlapot, ezért újat hoztam létre – ellenőrizd a Tanítványok között. ' : ''}Az óra és a naptárbejegyzés elkészült.${j.helyszin === 'online' && !ora.meet_link ? ` <b>Online óra:</b> küldd el a Meet-meghívót a(z) ${esc(diakEmailJ(j) || c.email)} címre – a levélben azt ígértük: legkésőbb az óra előtti napon.` : ''}</p>`),
   }));
   (await Promise.allSettled(ki)).forEach((x) => { if (x.status === 'rejected') console.error('[foglalas] e-mail:', x.reason && x.reason.message); });
   return true;
@@ -381,11 +369,19 @@ async function fizetesInditas(j, dij, opc) {
     client_reference_id: `ora-${j.id}`,
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'huf',
-    'line_items[0][price_data][unit_amount]': String(dij * 100), // a Stripe a HUF-ot két tizedessel kéri
+    'line_items[0][price_data][unit_amount]': String((j.felvetel ? dij - FELVETEL_FT : dij) * 100), // a Stripe a HUF-ot két tizedessel kéri
     'line_items[0][price_data][product_data][name]': `Matekóra – ${diakNev(j)}`.slice(0, 200),
     'line_items[0][price_data][product_data][description]': `Egyéni matekóra (Zámbó Zsombor): ${leiras}. 24 órával a kezdés előtt díjmentesen lemondható, a díj ilyenkor visszajár.`.slice(0, 500),
+    ...(j.felvetel ? {
+      'line_items[1][quantity]': '1',
+      'line_items[1][price_data][currency]': 'huf',
+      'line_items[1][price_data][unit_amount]': String(FELVETEL_FT * 100),
+      'line_items[1][price_data][product_data][name]': 'Az óra felvétele (videó)',
+      'line_items[1][price_data][product_data][description]': 'Az óra után a felvétel linkjét e-mailben küldöm.',
+    } : {}),
     'metadata[program]': ORA_PROGRAM,
     'metadata[jelentkezes_id]': String(j.id),
+    'metadata[felvetel]': j.felvetel ? 'igen' : 'nem',
     'metadata[szamla_nev]': String(j.szamla_nev || '').slice(0, 450),
     'metadata[szamla_cim]': `${j.szamla_irsz || ''} ${j.szamla_varos || ''}, ${j.szamla_cim || ''}`.slice(0, 450),
     'payment_intent_data[description]': `Matekóra – ${diakNev(j)} – ${leiras}`.slice(0, 900),
@@ -622,6 +618,6 @@ module.exports = {
   ujToken, tokenHash, dijKoteles, elsoIngyenes, INGYENES_ELSO_ORA_VEGE, hatarIdo, mikor, cimzett, diakNev, keresztnev, ft,
   megerositoLevel, veglegesLevel, foglaloLevel, foglalasLevel, emlekeztetoLevel, lemondasLevel, tanitvanyCimek,
   tanitvanyEsOra, naptarSzinkron, foglaloFizetve, veglegesit, tanitvanyKeres,
-  LINK_SZABALY, oraLinkLevel, jelentkezesDij, fizetesInditas, oraFizetve, oraVisszaterites, visszateritesLevel, szolgaltatasOsztalyra,
+  linkSzabaly, FELVETEL_FT, diakEmailJ, jelentkezesDij, fizetesInditas, oraFizetve, oraVisszaterites, visszateritesLevel, szolgaltatasOsztalyra,
   tanitvanyAzonositora, visszateroCimzett, tanitvanyOsztaly, takar,
 };

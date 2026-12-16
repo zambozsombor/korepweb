@@ -40,12 +40,16 @@ function ellenoriz(b) {
     visszatero: b.visszatero === true,
     szulo_nev: str(b.szulo_nev, 120),
     szulo_email: str(b.szulo_email, 160),
+    diak_email: str(b.diak_email, 160),
+    felvetel: b.felvetel === true,
     szamla_nev: str(b.szamla_nev, 160),
     szamla_irsz: str(b.szamla_irsz, 10),
     szamla_varos: str(b.szamla_varos, 80),
     szamla_cim: str(b.szamla_cim, 200),
   };
   if (d.ki === 'szulo') { d.nagykoru = false; d.szulo_nev = d.nev; d.szulo_email = d.email; }
+  if (d.ki === 'diak') d.diak_email = d.email;
+  if (d.helyszin !== 'online') { d.felvetel = false; if (d.ki === 'szulo') d.diak_email = ''; }
   if (d.ki === 'diak') { d.diak_nev = d.nev; if (d.nagykoru) { d.szulo_nev = ''; d.szulo_email = ''; } }
   const hibak = [];
   if (!KI[d.ki]) hibak.push('ki jelentkezik');
@@ -56,6 +60,8 @@ function ellenoriz(b) {
   if (!F.HELY_ROVID[d.helyszin]) hibak.push('helyszín');
   if (!Date.parse(d.kezdes)) hibak.push('időpont');
   if (d.ki === 'szulo' && d.diak_nev.length < 2) hibak.push('a gyermek neve');
+  // online óra: a Meet-meghívót a diák e-mail-címére küldöm – szülői jelentkezésnél ezt külön meg kell adni
+  if (d.ki === 'szulo' && d.helyszin === 'online' && !EMAIL.test(d.diak_email)) hibak.push('a gyermek e-mail-címe (ide küldöm az online óra linkjét)');
   if (d.ki === 'diak' && !d.nagykoru) {
     if (d.szulo_nev.length < 2) hibak.push('a szülő neve');
     if (!EMAIL.test(d.szulo_email)) hibak.push('a szülő e-mail-címe');
@@ -84,6 +90,8 @@ async function visszateroAdatok(b) {
   if (r.tobb) return { hiba: 'Ehhez az elérhetőséghez több diák is tartozik: add meg a diák teljes nevét úgy, ahogy nálam szerepel.' };
   const c = F.visszateroCimzett(r.tan);
   if (!c) return { hiba: 'A nyilvántartásodban nincs szülői e-mail-cím, amelyre a megerősítést küldhetném. Kérlek, hívj (+36 30 216 5768) vagy írj (papaimatek@gmail.com), és rendezzük.' };
+  d.felvetel = d.helyszin === 'online' && b.felvetel === true;
+  d.diak_email = d.helyszin === 'online' ? (r.tan.diak_email || '') : '';
   Object.assign(d, { tan: r.tan, ki: c.ki, nev: c.nev, email: c.email, telefon: c.telefon, osztaly: F.tanitvanyOsztaly(r.tan), diak_nev: r.tan.nev,
     nagykoru: c.ki === 'diak', szulo_nev: c.ki === 'szulo' ? c.nev : '', szulo_email: c.ki === 'szulo' ? c.email : '' });
   return { d };
@@ -100,6 +108,8 @@ function sorok(d) {
     [d.ki === 'szulo' ? 'A gyermek osztálya' : 'Osztály', `${d.osztaly}. osztály`],
     [d.visszatero ? 'Óra' : 'Első óra', `${F.mikor(d.kezdes)} (${d.perc} perc)`],
     ['Helyszín', F.HELY[d.helyszin]],
+    ...(d.helyszin === 'online' ? [['Meet-meghívó ide', d.diak_email || `${d.email} (nincs külön diák-cím)`]] : []),
+    ...(d.felvetel ? [['Órafelvétel', `kéri (+${F.FELVETEL_FT} Ft)`]] : []),
     ['Díj', d.dij ? `${d.dij.toLocaleString('hu-HU')} Ft – a megerősítéskor online fizetendő` : '–'],
   );
   if (d.szamla_nev) s.push(['Számlázás', `${d.szamla_nev}, ${d.szamla_irsz} ${d.szamla_varos}, ${d.szamla_cim}`]);
@@ -191,6 +201,10 @@ module.exports = async function handler(req, res) {
     try {
       const em = await S.emailEllenoriz(d.email, 'A megadott e-mail-cím');
       if (!em.ok) return res.status(400).json({ ok: false, mezo: 'email', hiba: em.hiba });
+      if (d.ki === 'szulo' && d.diak_email && d.diak_email.toLowerCase() !== d.email.toLowerCase()) {
+        const ed2 = await S.emailEllenoriz(d.diak_email, 'A gyermek e-mail-címe');
+        if (!ed2.ok) return res.status(400).json({ ok: false, mezo: 'diak_email', hiba: ed2.hiba });
+      }
       if (d.szulo_email && d.szulo_email.toLowerCase() !== d.email.toLowerCase()) {
         const es = await S.emailEllenoriz(d.szulo_email, 'A szülő e-mail-címe');
         if (!es.ok) return res.status(400).json({ ok: false, mezo: 'szulo_email', hiba: es.hiba });
@@ -211,6 +225,7 @@ module.exports = async function handler(req, res) {
     if (!(await F.szabadE(d.helyszin, d.perc, d.kezdes))) return res.status(409).json({ ok: false, foglalt: true, hiba: 'Ez az időpont közben foglalt lett. Kérlek, válassz másikat.' });
     // az óra díja (a megerősítéskor ezt kell online kifizetni)
     d.dij = await F.jelentkezesDij({ tanitvany_id: d.tan ? d.tan.id : null, osztaly: d.osztaly });
+    if (d.dij && d.felvetel) d.dij += F.FELVETEL_FT; // online óra felvétele kérésre
     if (!d.dij) {
       console.error('[jelentkezes] nincs óradíj', d.osztaly, d.tan && d.tan.id);
       return res.status(502).json({ ok: false, hiba: 'Ehhez az órához most nem tudok díjat számolni, ezért online nem foglalható. Kérlek, hívj (+36 30 216 5768) vagy írj (papaimatek@gmail.com).' });
@@ -231,6 +246,8 @@ module.exports = async function handler(req, res) {
       elso_ora_kezdes: d.kezdes, elso_ora_perc: d.perc, token_hash: F.tokenHash(token), token_lejar: lejar.toISOString(),
       ora_dij: d.dij,
     };
+    if (d.diak_email) sor.diak_email = d.diak_email;
+    if (d.felvetel) sor.felvetel = true;
     if (cimEllenorizve !== null) sor.cim_ellenorizve = cimEllenorizve;
     // a visszatero oszlop csak akkor kerül a sorba, ha igaz (így az SQL-migráció előtt is működnek az új jelentkezések)
     if (d.visszatero) Object.assign(sor, { visszatero: true, tanitvany_id: d.tan.id });
@@ -239,6 +256,7 @@ module.exports = async function handler(req, res) {
     try { j = (await K.supabase('jelentkezesek', { method: 'POST', body: JSON.stringify(sor) }))[0]; } catch (e) {
       if (/visszatero/.test(e.message)) console.error('[jelentkezes] HIÁNYZIK A visszatero OSZLOP – futtasd le a 2026-12-foglalo-nelkul.sql-t!');
       if (/ora_dij|cim_ellenorizve/.test(e.message)) console.error('[jelentkezes] HIÁNYZIK AZ ora_dij / cim_ellenorizve OSZLOP – futtasd le a 0023_elore_fizetes.sql-t!');
+      if (/diak_email|felvetel/.test(e.message)) console.error('[jelentkezes] HIÁNYZIK A diak_email / felvetel OSZLOP – futtasd le a 0024_online_ora.sql-t!');
       throw e;
     }
 

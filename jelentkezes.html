@@ -255,12 +255,20 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
       <h2 id="s3cim">Hol és mikor legyen az első óra?</h2>
       <p class="sub" style="margin-bottom:12px">Válaszd ki a helyszínt, majd egy szabad időpontot.</p>
       <div class="hely hely3" id="hely">
-        <label class="hopt"><input type="radio" name="helyszin" value="online"><span><b>Online</b><small>Google Meeten – a linket e-mailben kapod</small></span></label>
+        <label class="hopt"><input type="radio" name="helyszin" value="online"><span><b>Online</b><small>Google Meeten – a linket e-mailben küldöm</small></span></label>
         <label class="hopt"><input type="radio" name="helyszin" value="papa"><span><b>Pápán</b><small>személyesen</small></span></label>
         <label class="hopt"><input type="radio" name="helyszin" value="ugod"><span><b>Ugodon</b><small>személyesen</small></span></label>
       </div>
       <p class="err-msg" id="helyErr">Válaszd ki, hol legyen az óra.</p>
-      <p class="hint" id="onlineHint" hidden><b>Online óra:</b> a Google Meet-linket külön e-mailben küldöm (a diáknak és a szülőnek is), legkésőbb az óra előtti napon. Az órán csak rá kell kattintani – telefonon a Google Meet alkalmazással, számítógépen böngészőből, regisztráció nélkül.</p>
+      <div id="onlineBox" hidden>
+        <p class="hint"><b>Online óra:</b> a Google Meet-meghívót (az óra linkjét) <span id="onlineCim">a diák e-mail-címére</span> küldöm, legkésőbb az óra előtti napon. Az órán csak a linkre kell kattintani – telefonon a Google Meet alkalmazással, számítógépen böngészőből.</p>
+        <div class="fld" data-req="diak_email" id="w_diak_email" hidden>
+          <label for="f_diak_email">A gyermek e-mail-címe <span class="req">*</span></label>
+          <input type="email" id="f_diak_email" name="diak_email" autocomplete="off" maxlength="160" placeholder="ide küldöm az óra linkjét">
+          <p class="err-msg">Adja meg a gyermek e-mail-címét – ide küldöm az online óra linkjét.</p>
+        </div>
+        <label class="chk"><input type="checkbox" id="f_felvetel" name="felvetel"><span><b>Kérek felvételt az óráról (+500 Ft)</b> – az óra után a videó linkjét e-mailben küldöm, így otthon újra megnézhető.</span></label>
+      </div>
       <div id="slotBox" hidden>
         <h3 class="idocim">Szabad időpontok <span class="pinfo" id="percInfo"></span></h3>
         <div class="napsor" id="napsor" role="tablist" aria-label="Napok"></div>
@@ -346,7 +354,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
   document.addEventListener('click',function(e){if(!sm.contains(e.target)&&!tg.contains(e.target)){sm.classList.remove('open');tg.classList.remove('open');}});
 })();
 </script>
-<script src="/jelentkezes.js?v=10"></script>
+<script src="/jelentkezes.js?v=11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=25"></script>
 <script src="/cookie-consent.js?v=2"></script>

@@ -36,6 +36,14 @@
   var utolso = function () { return vissza ? 3 : 4; };
   var azonnal = function () { return !vissza && sajat(); };
   var helyErtek = function () { return (form.querySelector('input[name=helyszin]:checked') || {}).value || ''; };
+  // online óra: a Meet-meghívó a diák e-mail-címére megy; szülői jelentkezésnél ezt külön bekérjük; felvétel +500 Ft
+  function onlineFrissit() {
+    var on = helyErtek() === 'online';
+    $('#onlineBox').hidden = !on;
+    $('#w_diak_email').hidden = !(on && !vissza && ki === 'szulo');
+    $('#onlineCim').textContent = !vissza && ki === 'diak' && mezo('email') ? 'a(z) ' + mezo('email') + ' címedre' : 'a diák e-mail-címére';
+    if (!on) form.elements.felvetel.checked = false;
+  }
 
   function mutat(n) {
     lepes = n;
@@ -46,6 +54,7 @@
     // a szülő / nagykorú diák az űrlapon azonnal fizet; kiskorú diáknál a szülő a levélben kapott linken
     $('#w_elallas').hidden = !azonnal(); $('#fizHint').hidden = !azonnal();
     if (n === 4 && !mezo('szamla_nev')) form.elements.szamla_nev.value = sajat() ? mezo('nev') : mezo('szulo_nev');
+    if (n === 3) onlineFrissit();
     if (n === 3 && helyErtek()) betolt();
     alertBox.classList.remove('on');
     var top = $('#steps').getBoundingClientRect().top + window.scrollY - 90;
@@ -109,7 +118,7 @@
   $('#f_nagy').addEventListener('change', szuloMezok);
 
   /* 3. lépés: helyszín → szabad időpontok */
-  $all('input[name=helyszin]').forEach(function (r) { r.addEventListener('change', function () { $('#helyErr').style.display = 'none'; $('#onlineHint').hidden = helyErtek() !== 'online'; betolt(); }); });
+  $all('input[name=helyszin]').forEach(function (r) { r.addEventListener('change', function () { $('#helyErr').style.display = 'none'; onlineFrissit(); betolt(); }); });
 
   function betolt() {
     var hely = helyErtek(), osztaly = mezo('osztaly');
@@ -163,6 +172,7 @@
     osztaly: function (v) { return !!v; },
     diak_nev: function (v) { return v.length >= 2; },
     szulo_nev: function (v) { return v.length >= 2; },
+    diak_email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); },
     szulo_email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.toLowerCase() !== mezo('email').toLowerCase(); },
     szamla_nev: function (v) { return v.length >= 2; },
     szamla_irsz: function (v) { return /^\d{4}$/.test(v); },
@@ -193,6 +203,8 @@
       var hely = helyErtek();
       $('#helyErr').style.display = hely ? 'none' : 'block';
       if (!hely) { $('#hely').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      var dm = $('#w_diak_email');
+      if (!dm.hidden && !ellenoriz(dm)) { $('input', dm).focus(); return; }
       $('#idoErr').style.display = SL.ido ? 'none' : 'block';
       if (!SL.ido) return;
       if (vissza) { if (!VT) return mutat(1); return kuld(); }
@@ -204,7 +216,7 @@
     var data = vissza ? {
       visszatero: true, azonosito: VT.azonosito, diak_nev: VT.diak_nev, osztaly: Number(mezo('osztaly')),
       helyszin: helyErtek(), kezdes: SL.ido, weboldal: mezo('weboldal'), eltelt_ms: Date.now() - start,
-      forras: document.referrer ? document.referrer.slice(0, 200) : ''
+      forras: document.referrer ? document.referrer.slice(0, 200) : '', felvetel: helyErtek() === 'online' && form.elements.felvetel.checked
     } : {
       ki: ki, visszatero: vissza, nev: mezo('nev'), telefon: vissza ? '' : mezo('telefon'), email: mezo('email'), osztaly: Number(mezo('osztaly')),
       helyszin: helyErtek(), kezdes: SL.ido, weboldal: mezo('weboldal'), eltelt_ms: Date.now() - start,
@@ -212,7 +224,8 @@
       diak_nev: ki === 'szulo' ? mezo('diak_nev') : '', nagykoru: ki === 'diak' && form.elements.nagykoru.checked,
       szulo_nev: mezo('szulo_nev'), szulo_email: mezo('szulo_email'),
       szamla_nev: vissza ? '' : mezo('szamla_nev'), szamla_irsz: vissza ? '' : mezo('szamla_irsz'), szamla_varos: vissza ? '' : mezo('szamla_varos'), szamla_cim: vissza ? '' : mezo('szamla_cim'),
-      aszf: !vissza && form.elements.aszf.checked, elallas: azonnal() && form.elements.elallas.checked
+      aszf: !vissza && form.elements.aszf.checked, elallas: azonnal() && form.elements.elallas.checked,
+      diak_email: helyErtek() === 'online' && ki === 'szulo' ? mezo('diak_email') : '', felvetel: helyErtek() === 'online' && form.elements.felvetel.checked
     };
     var gombSz = bNext.textContent;
     bNext.disabled = true; bNext.textContent = 'Küldés…';
@@ -232,7 +245,7 @@
         form.style.display = 'none';
         dots.forEach(function (li) { li.classList.remove('on'); li.classList.add('done'); });
         var cim = res.j.cimzett || data.email;
-        $('#okIdo').innerHTML = (ki === 'szulo' ? 'Az óra' : (vissza ? 'Az órád' : 'Az első órád')) + ' időpontját 24 órára lefoglaltam: <b>' + napSz(data.kezdes) + ', ' + ora(data.kezdes) + '</b> (' + HELYN[data.helyszin] + ').' + (data.helyszin === 'online' ? ' Az óra Google Meet-linkjét külön e-mailben küldöm, legkésőbb az óra előtti napon.' : '');
+        $('#okIdo').innerHTML = (ki === 'szulo' ? 'Az óra' : (vissza ? 'Az órád' : 'Az első órád')) + ' időpontját 24 órára lefoglaltam: <b>' + napSz(data.kezdes) + ', ' + ora(data.kezdes) + '</b> (' + HELYN[data.helyszin] + ').' + (data.helyszin === 'online' ? ' Az óra Google Meet-meghívóját a diák e-mail-címére küldöm, legkésőbb az óra előtti napon.' : '');
         $('#okMeg').innerHTML = vissza
           ? 'Most küldtem egy megerősítő e-mailt a(z) <b>' + esc(cim) + '</b> címre. ' + (res.j.szulo ? 'A foglalás akkor végleges, ha a szülő 24 órán belül megerősíti, és online kifizeti az óra díját.' : 'Kattints 24 órán belül a benne lévő gombra, fizesd ki online az óra díját, és az óra végleges.') + ' Ha nem találod, nézd meg a Spam / Promóciók mappát is.'
           : ki === 'diak' && !data.nagykoru
@@ -244,7 +257,7 @@
         bNext.disabled = false; bNext.textContent = gombSz;
         if (err && err.foglalt) { SL.kulcs = ''; SL.ido = ''; mutat(3); betolt(); }
         // adat-ellenőrzési hiba (e-mail-cím / számlázási cím): vissza a hibás mezőhöz, csak az üzenet látszik
-        if (err && err.mezo) mutat(err.mezo === 'szamla' ? 4 : 2);
+        if (err && err.mezo) mutat(err.mezo === 'szamla' ? 4 : (err.mezo === 'diak_email' ? 3 : 2));
         var msg = err && err.message && err.message !== 'hiba' && err.message.length < 320 ? esc(err.message) : 'Valami hiba történt a küldés közben.';
         alertBox.innerHTML = msg + (err && (err.foglalt || err.mezo) ? '' : ' Próbáld újra pár perc múlva, vagy jelentkezz közvetlenül: <a href="tel:+36302165768">+36 30 216 5768</a> · <a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a>');
         alertBox.classList.add('on'); alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });

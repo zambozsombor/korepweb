@@ -235,7 +235,7 @@ function api(muvelet, adat) {
     var tok = r.data.session && r.data.session.access_token;
     if (!tok) throw { kod: 401, hiba: 'Nem vagy bejelentkezve.' };
     return fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(Object.assign({ muvelet: muvelet }, adat || {})) })
-      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) { if (!res.ok || !j.ok) throw { kod: res.status, utkozes: !!j.utkozes, hiba: j.hiba || ('Hiba (' + res.status + ')') }; if (j.hibak) { console.warn(j.hibak); toast('Adatbázis-hiba: ' + j.hibak.join(' | '), true); } var ll = j.adat && j.adat._link_level; if (ll) setTimeout(function () { toast(ll.ok ? 'Az óralinket e-mailben elküldtem: ' + ll.cimek.join(', ') : ll.hiba, !ll.ok); }, 2300); var v = j.adat && j.adat._visszaterites; if (v) setTimeout(function () { toast(v.ok ? 'Az online kifizetett díjat (' + ft(v.osszeg) + ') visszautaltam a kártyára.' : v.hiba, !v.ok); }, 2400); return j.adat; }); });
+      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) { if (!res.ok || !j.ok) throw { kod: res.status, utkozes: !!j.utkozes, hiba: j.hiba || ('Hiba (' + res.status + ')') }; if (j.hibak) { console.warn(j.hibak); toast('Adatbázis-hiba: ' + j.hibak.join(' | '), true); } var v = j.adat && j.adat._visszaterites; if (v) setTimeout(function () { toast(v.ok ? 'Az online kifizetett díjat (' + ft(v.osszeg) + ') visszautaltam a kártyára.' : v.hiba, !v.ok); }, 2400); return j.adat; }); });
   });
 }
 // óra mentése ütközésfigyeléssel: ütközésnél rákérdez, és csak jóváhagyás után menti mégis

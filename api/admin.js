@@ -241,9 +241,9 @@ const M = {
       if (tid) { const a = await oraAr(tid); if (a.ar != null) d.ar = a.ar; else delete d.ar; } else delete d.ar;
     }
     d.updated_at = new Date().toISOString();
-    const elotte = id && (d.kezdes || 'meet_link' in d) ? (await sb(`orak?id=eq.${id}&select=kezdes,perc,meet_link`))[0] : null;
+    const elotte = id && d.kezdes ? (await sb(`orak?id=eq.${id}&select=kezdes,perc`))[0] : null;
     if (!id) await utkozes([d]);
-    else if (elotte && d.kezdes && (Date.parse(elotte.kezdes) !== Date.parse(d.kezdes) || (d.perc && d.perc !== elotte.perc))) await utkozes([{ kezdes: d.kezdes, perc: d.perc || elotte.perc }], id);
+    else if (elotte && (Date.parse(elotte.kezdes) !== Date.parse(d.kezdes) || (d.perc && d.perc !== elotte.perc))) await utkozes([{ kezdes: d.kezdes, perc: d.perc || elotte.perc }], id);
     const ora = id
       ? (await sb(`orak?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(d) }))[0]
       : (await sb('orak', { method: 'POST', body: JSON.stringify(d) }))[0];
@@ -262,16 +262,6 @@ const M = {
         visszaterites = { ok: false, hiba: `A Stripe nem fogadta el a visszautalást: ${e.message}. Indítsd kézzel a Stripe felületén.` };
       }
     }
-    // weboldalon foglalt (online kifizetett) online óra: ha most kapott / változott a Meet-linkje, automatikusan elmegy e-mailben
-    let linkLevel = null;
-    if (ora && ora.meet_link && ora.stripe_payment_intent && ora.statusz === 'tervezett' && Date.parse(ora.kezdes) > Date.now()
-      && (!id || !elotte || elotte.meet_link !== ora.meet_link) && b.ertesit !== false) {
-      try {
-        const t = (await sb(`tanitvanyok?id=eq.${ora.tanitvany_id}&select=*`))[0];
-        const cimek = t ? await F.oraLinkLevel(t, ora) : null;
-        linkLevel = cimek ? { ok: true, cimek } : { ok: false, hiba: 'Nincs e-mail-cím a tanítványnál – a linket küldd el kézzel.' };
-      } catch (e) { linkLevel = { ok: false, hiba: `Az óralinket nem sikerült elküldeni: ${e.message.slice(0, 120)}` }; }
-    }
     // ha áttetted az órát, és a diák kért módosítást, a kérés lezárul, a diák e-mailt kap az új időpontról
     let kerelem = null;
     if (ora && elotte && Date.parse(elotte.kezdes) !== Date.parse(ora.kezdes)) {
@@ -280,7 +270,7 @@ const M = {
         kerelem = await M.kerelem_lezaras({ id: nyitott[0].id, statusz: 'kesz', valasz: szoveg(b.kerelem_valasz, 1000) || 'Áttettem az órát az új időpontra.' }).catch((e) => ({ hiba: e.message }));
       }
     }
-    return Object.assign({}, ora, { _naptar: nap, _kerelem: kerelem, _visszaterites: visszaterites, _link_level: linkLevel });
+    return Object.assign({}, ora, { _naptar: nap, _kerelem: kerelem, _visszaterites: visszaterites });
   },
 
   async kerelem_lezaras(b) {

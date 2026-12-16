@@ -128,7 +128,7 @@ button{border-radius:10px!important;color:#fff!important}
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   if (fizetes === 'sikeres') {
     tar('pm_fogl', null);
-    return uzenet(true, 'Köszönöm, a fizetés sikerült!', 'A foglalás végleges. Pár percen belül e-mailben küldöm a visszaigazolást a naptárfájllal, a számlát pedig külön. Online óránál a Google Meet-linket külön e-mailben kapod, legkésőbb az óra előtti napon. Találkozunk az órán!');
+    return uzenet(true, 'Köszönöm, a fizetés sikerült!', 'A foglalás végleges. Pár percen belül e-mailben küldöm a visszaigazolást a naptárfájllal, a számlát pedig külön. Online óránál a Google Meet-meghívót a diák megadott e-mail-címére küldöm, legkésőbb az óra előtti napon. Találkozunk az órán!');
   }
   if (!token && fizetes === 'megszakitva') token = tar('pm_fogl');
   if (!token) return uzenet(false, 'Hiányzó vagy hibás link', 'Kérem, nyissa meg újra a levélben kapott linket.');
@@ -151,7 +151,7 @@ button{border-radius:10px!important;color:#fff!important}
       $('nev').textContent = d.cimzett || '';
       $('diak').textContent = d.diak + (d.osztaly ? ' (' + d.osztaly + '. osztály)' : '');
       $('ido').textContent = fmt(d.kezdes) + ', ' + d.perc + ' perc';
-      $('hely').textContent = d.helyszin || '–';
+      $('hely').textContent = (d.helyszin || '–') + (d.felvetel ? ' · órafelvétellel (+500 Ft)' : '');
       D = d;
       var ftSz = function (n) { return Math.round(n).toLocaleString('hu-HU') + ' Ft'; };
       $('fog').textContent = d.ingyenes ? 'ingyenes első óra' : (d.dij ? ftSz(d.dij) + ' – online, bankkártyával' : 'a szokásos óradíj');
