@@ -5,7 +5,8 @@
   'use strict';
   if (window.__pmNav) return; window.__pmNav = true;
 
-  var css = ''
+  var WIDE = '(min-width:1200px)';
+  var css = '@media (max-width:1199px){'
     + ':root{--pm-navw:min(300px,84vw)}'
     + 'html.pm-nav-on,html.pm-nav-on body{overflow-x:hidden}'
     + 'html body .menu-toggle{display:flex!important}'
@@ -30,6 +31,7 @@
     + 'html.pm-nav-on .pm-nav-shade{opacity:1;visibility:visible;transition:opacity .32s,visibility 0s}'
     + 'body.pm-nav-anim>*:not(#submenu):not(.pm-nav-shade){transition:translate .32s cubic-bezier(.2,.8,.2,1)}'
     + 'html.pm-nav-on body>*:not(#submenu):not(.pm-nav-shade){translate:var(--pm-navw) 0}'
+    + '}'
     + '@media (prefers-reduced-motion:reduce){html body #submenu.submenu,body.pm-nav-anim>*{transition:none!important}}';
 
   function init() {
@@ -38,10 +40,16 @@
     var st = document.createElement('style'); st.id = 'pm-nav-css'; st.textContent = css;
     document.head.appendChild(st);
 
-    /* a menü a <body> közvetlen gyereke lesz, hogy ne csússzon el az oldallal együtt */
-    document.body.insertBefore(nav, document.body.firstChild);
+    /* keskeny kijelzőn a menü a <body> közvetlen gyereke lesz (betoló menü), asztalin a fejlécben marad */
+    var home = nav.parentNode, mq = window.matchMedia ? window.matchMedia(WIDE) : null;
     var shade = document.createElement('div'); shade.className = 'pm-nav-shade'; shade.setAttribute('aria-hidden', 'true');
-    document.body.insertBefore(shade, nav.nextSibling);
+    function place() {
+      if (mq && mq.matches) { nav.classList.remove('open'); if (nav.parentNode !== home) home.appendChild(nav); }
+      else if (nav.parentNode !== document.body) document.body.insertBefore(nav, document.body.firstChild);
+      if (shade.parentNode !== document.body) document.body.insertBefore(shade, nav.parentNode === document.body ? nav.nextSibling : document.body.firstChild);
+    }
+    place();
+    if (mq) { if (mq.addEventListener) mq.addEventListener('change', function () { place(); sync(); }); else if (mq.addListener) mq.addListener(function () { place(); sync(); }); }
     nav.setAttribute('aria-label', 'Főmenü');
 
     /* az aktuális oldal jelölése */

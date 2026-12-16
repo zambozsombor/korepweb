@@ -32,7 +32,7 @@
   var built = false, dom = {};
   var STYLE = ''
     + '.pmv-overlay{position:fixed;inset:0;z-index:9999;background:rgba(29,39,51,0.45);backdrop-filter:blur(6px);'
-    + 'display:none;align-items:center;justify-content:center;padding:18px;font-family:"Alegreya Sans",system-ui,sans-serif;}'
+    + 'display:none;align-items:center;justify-content:center;padding:18px;font-family:"Hanken Grotesk",system-ui,sans-serif;}'
     + '.pmv-overlay.open{display:flex;}'
     + '.pmv-dialog{width:min(1160px,100%);height:min(92vh,100%);background:#F6F5EF;border:1px solid #DCE0DA;'
     + 'border-radius:22px;box-shadow:0 30px 80px rgba(29,39,51,0.14);display:flex;overflow:hidden;position:relative;}'
