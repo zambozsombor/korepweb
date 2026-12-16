@@ -208,6 +208,7 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         if (res.j && res.j.foglalt) { var e = new Error(res.j.hiba); e.foglalt = true; throw e; }
+        if (res.j && res.j.mezo) { var ev = new Error(res.j.hiba); ev.mezo = res.j.mezo; throw ev; }
         if (!res.ok || !res.j.ok) throw new Error(res.j.hiba || 'hiba');
         try { if (window.gtag) gtag('event', 'generate_lead', { form: 'jelentkezes', ki: ki, osztaly: data.osztaly, visszatero: vissza }); } catch (e) {}
         form.style.display = 'none';
@@ -215,17 +216,19 @@
         var cim = res.j.cimzett || data.email;
         $('#okIdo').innerHTML = (ki === 'szulo' ? 'Az óra' : (vissza ? 'Az órád' : 'Az első órád')) + ' időpontját 24 órára lefoglaltam: <b>' + napSz(data.kezdes) + ', ' + ora(data.kezdes) + '</b> (' + HELYN[data.helyszin] + ').';
         $('#okMeg').innerHTML = vissza
-          ? 'Most küldtem egy megerősítő e-mailt a(z) <b>' + esc(cim) + '</b> címre. ' + (res.j.szulo ? 'A foglalás akkor végleges, ha a szülő 24 órán belül megerősíti.' : 'Kattints 24 órán belül a benne lévő gombra, és az óra végleges.') + ' Ha nem találod, nézd meg a Spam / Promóciók mappát is.'
+          ? 'Most küldtem egy megerősítő e-mailt a(z) <b>' + esc(cim) + '</b> címre. ' + (res.j.szulo ? 'A foglalás akkor végleges, ha a szülő 24 órán belül megerősíti, és online kifizeti az óra díját.' : 'Kattints 24 órán belül a benne lévő gombra, fizesd ki online az óra díját, és az óra végleges.') + ' Ha nem találod, nézd meg a Spam / Promóciók mappát is.'
           : ki === 'diak' && !data.nagykoru
-          ? 'A foglalást a szüleid erősítik meg: a(z) <b>' + esc(cim) + '</b> címre most küldtem egy e-mailt. Ha 24 órán belül megerősítik, az óra végleges.'
-          : 'Most küldtem egy megerősítő e-mailt a(z) <b>' + esc(cim) + '</b> címre. ' + (ki === 'szulo' ? 'Kérem, 24 órán belül kattintson a benne lévő gombra, és az óra végleges. Ha nem találja, nézze meg a Spam / Promóciók mappát is.' : 'Kattints 24 órán belül a benne lévő gombra, és az óra végleges. Ha nem találod, nézd meg a Spam / Promóciók mappát is.');
+          ? 'A foglalást a szüleid erősítik meg: a(z) <b>' + esc(cim) + '</b> címre most küldtem egy e-mailt. Ha 24 órán belül megerősítik, és online kifizetik az óra díját, az óra végleges.'
+          : 'Most küldtem egy megerősítő e-mailt a(z) <b>' + esc(cim) + '</b> címre. ' + (ki === 'szulo' ? 'Kérem, 24 órán belül kattintson a benne lévő gombra, és fizesse ki online az óra díját – ezzel az óra végleges. Ha nem találja, nézze meg a Spam / Promóciók mappát is.' : 'Kattints 24 órán belül a benne lévő gombra, és fizesd ki online az óra díját – ezzel az óra végleges. Ha nem találod, nézd meg a Spam / Promóciók mappát is.');
         var ok = $('#jfOk'); ok.classList.add('on'); ok.focus();
       })
       .catch(function (err) {
         bNext.disabled = false; bNext.textContent = gombSz;
         if (err && err.foglalt) { SL.kulcs = ''; SL.ido = ''; mutat(3); betolt(); }
-        var msg = err && err.message && err.message !== 'hiba' && err.message.length < 200 ? err.message : 'Valami hiba történt a küldés közben.';
-        alertBox.innerHTML = msg + (err && err.foglalt ? '' : ' Próbáld újra pár perc múlva, vagy jelentkezz közvetlenül: <a href="tel:+36302165768">+36 30 216 5768</a> · <a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a>');
+        // adat-ellenőrzési hiba (e-mail-cím / számlázási cím): vissza a hibás mezőhöz, csak az üzenet látszik
+        if (err && err.mezo) mutat(err.mezo === 'szamla' ? 4 : 2);
+        var msg = err && err.message && err.message !== 'hiba' && err.message.length < 320 ? esc(err.message) : 'Valami hiba történt a küldés közben.';
+        alertBox.innerHTML = msg + (err && (err.foglalt || err.mezo) ? '' : ' Próbáld újra pár perc múlva, vagy jelentkezz közvetlenül: <a href="tel:+36302165768">+36 30 216 5768</a> · <a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a>');
         alertBox.classList.add('on'); alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
   }

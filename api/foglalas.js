@@ -1,12 +1,16 @@
 /*
- * /api/foglalas – a foglalás e-mailes megerősítése (a levélben kapott link: /foglalas.html#t=<token>), foglaló nélkül
+ * /api/foglalas – a foglalás e-mailes megerősítése (a levélben kapott link: /foglalas.html#t=<token>) és online kifizetése
  *   GET  ?hely=online|papa|ugod&osztaly=N → a szabad időpontok (jelentkezési űrlap)
  *   GET  ?t=<token>  → csak lekérdezés (állapotot NEM változtat: a levelezők linkellenőrzése nem erősít meg semmit)
- *   POST { t, aszf: true, elallas: true } → rögzíti a hozzájárulásokat, és véglegesíti a foglalást
- *     (tanítványi adatlap / meglévő adatlap, óra, naptár, visszaigazoló levél)
+ *   POST { t, aszf: true, elallas: true, szamla: { nev, irsz, varos, cim } }
+ *     → rögzíti a hozzájárulásokat és a (szigorúan ellenőrzött) számlázási adatokat, majd
+ *       - fizetős óránál (2026. dec. 17-től minden weboldalon foglalt óra): Stripe-fizetőoldal → { ok, fizetes_url };
+ *         a foglalás a sikeres fizetés után, a Stripe-webhookban válik véglegessé (F.oraFizetve)
+ *       - a még a régi szabály szerint ingyenes első óránál: azonnal véglegesít → { ok, kesz }
  */
 const K = require('./_8het-kozos');
 const F = require('./_foglalas-kozos');
+const S = require('./_szamla-ellenorzes');
 const ENGEDETT = ['https://www.papaimatek.hu', 'https://papaimatek.hu'];
 
 async function keres(token) {
@@ -23,12 +27,21 @@ function allapot(j) {
   return 'nyitott';
 }
 
-function osszegzes(j) {
+async function osszegzes(j) {
   const c = F.cimzett(j);
+  const ingyenes = F.elsoIngyenes(j);
+  // a számlázási adatok előtöltése: a jelentkezésből, visszatérő diáknál az adatlapról
+  let sz = { nev: j.szamla_nev, irsz: j.szamla_irsz, varos: j.szamla_varos, cim: j.szamla_cim };
+  if (!sz.nev && j.tanitvany_id) {
+    const t = (await K.supabase(`tanitvanyok?id=eq.${j.tanitvany_id}&select=szamla_nev,szamla_irsz,szamla_varos,szamla_cim`, { method: 'GET' }).catch(() => []))[0];
+    if (t) sz = { nev: t.szamla_nev, irsz: t.szamla_irsz, varos: t.szamla_varos, cim: t.szamla_cim };
+  }
   return {
+    ingyenes, fizetendo: !ingyenes, dij: ingyenes ? 0 : await F.jelentkezesDij(j).catch(() => null),
+    szamla: ingyenes ? null : { nev: sz.nev || c.nev || '', irsz: sz.irsz || '', varos: sz.varos || '', cim: sz.cim || '' },
     allapot: allapot(j), cimzett: c.nev, szulo: c.szulo, diak: F.diakNev(j), osztaly: j.osztaly,
     kezdes: j.elso_ora_kezdes, perc: j.elso_ora_perc || 60, helyszin: F.HELY[j.helyszin] || j.helyszin,
-    lejar: j.token_lejar, visszatero: !!j.visszatero, ingyenes: F.elsoIngyenes(j), lemondasi_hatar: j.elso_ora_kezdes ? F.hatarIdo(j.elso_ora_kezdes) : null,
+    lejar: j.token_lejar, visszatero: !!j.visszatero, lemondasi_hatar: j.elso_ora_kezdes ? F.hatarIdo(j.elso_ora_kezdes) : null,
   };
 }
 
@@ -47,7 +60,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
       const j = await keres(req.query && req.query.t);
       if (!j) return res.status(404).json({ ok: false, allapot: 'ervenytelen' });
-      return res.status(200).json({ ok: true, adat: osszegzes(j) });
+      return res.status(200).json({ ok: true, adat: await osszegzes(j) });
     }
     if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return res.status(405).json({ ok: false }); }
     const origin = req.headers.origin || '';
@@ -64,11 +77,31 @@ module.exports = async function handler(req, res) {
 
     const most = new Date().toISOString();
     const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 60) || null;
-    await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ megerositve_at: most, megerosito_ip: ip, elallas_beleegyezes_at: most, aszf_elfogadva_at: j.aszf_elfogadva_at || most }) });
-    const kesz = await F.veglegesit(Object.assign({}, j, { megerositve_at: most }));
-    return res.status(200).json({ ok: true, kesz });
+    const hozzajarulas = { megerositve_at: most, megerosito_ip: ip, elallas_beleegyezes_at: most, aszf_elfogadva_at: j.aszf_elfogadva_at || most };
+
+    // a régi szabály szerint még ingyenes első óra: nincs fizetés, azonnal végleges
+    if (F.elsoIngyenes(j)) {
+      await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify(hozzajarulas) });
+      const kesz = await F.veglegesit(Object.assign({}, j, { megerositve_at: most }));
+      return res.status(200).json({ ok: true, kesz });
+    }
+
+    // fizetős óra: szigorú számlázási adatok → Stripe-fizetőoldal
+    const sz = b.szamla && typeof b.szamla === 'object' ? b.szamla : {};
+    const str = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max) : '');
+    const e = await S.szamlaEllenoriz({ szamla_nev: str(sz.nev, 160), szamla_irsz: str(sz.irsz, 10), szamla_varos: str(sz.varos, 80), szamla_cim: str(sz.cim, 200) });
+    if (!e.ok) return res.status(400).json({ ok: false, mezo: 'szamla', hiba: e.hiba });
+    const dij = await F.jelentkezesDij(j);
+    if (!dij) {
+      console.error('[foglalas] nincs óradíj a jelentkezéshez', j.id);
+      return res.status(502).json({ ok: false, hiba: 'Az óra díját most nem tudom kiszámolni. Kérem, hívjon (+36 30 216 5768), és rendezzük.' });
+    }
+    const adat = Object.assign({}, hozzajarulas, e.adat, { cim_ellenorizve: e.ellenorizve !== false });
+    await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify(adat) });
+    const url = await F.fizetesInditas(Object.assign({}, j, adat), dij);
+    return res.status(200).json({ ok: true, fizetes_url: url });
   } catch (e) {
     console.error('[foglalas]', e.message);
-    return res.status(502).json({ ok: false, hiba: 'A megerősítést most nem sikerült rögzíteni. Próbálja újra pár perc múlva.' });
+    return res.status(502).json({ ok: false, hiba: /Stripe/.test(e.message) ? 'A fizetőoldalt most nem sikerült megnyitni. Próbálja újra pár perc múlva.' : 'A megerősítést most nem sikerült rögzíteni. Próbálja újra pár perc múlva.' });
   }
 };

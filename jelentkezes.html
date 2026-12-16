@@ -150,7 +150,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 <main>
   <div class="page-head jf-intro">
     <span class="pill solo">Jelentkezés</span>
-    <p>Válaszd ki a szabad időpontot, és foglald le. A foglalást e-mailben kell megerősíteni – 18 év alatt a szülőnek.</p>
+    <p>Válaszd ki a szabad időpontot, és foglald le. A foglalást e-mailben kell megerősíteni – 18 év alatt a szülőnek –, és az óra díját online, bankkártyával előre kell kifizetni.</p>
   </div>
 
   <ol class="steps" id="steps" aria-label="A jelentkezés lépései">
@@ -272,7 +272,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 
     <section class="step" data-step="4" hidden>
       <h2>Számlázási adatok</h2>
-      <p class="sub">Az órák díjáról erre a névre és címre állítom ki a számlát.</p>
+      <p class="sub">Az órák díjáról erre a névre és címre állítom ki a számlát. Valós lakcímet adj meg: az irányítószámot, a települést és az utcát a Magyar Posta jegyzéke és térképadatok alapján ellenőrzöm.</p>
       <div class="fld" data-req="szamla_nev">
         <label for="f_szn">Számlázási név <span class="req">*</span></label>
         <input type="text" id="f_szn" name="szamla_nev" autocomplete="name" maxlength="160">
@@ -298,8 +298,8 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
       <div class="szab">
         <b>Így működik a foglalás</b>
         <ul>
-          <li>Az első óra díja a <a href="/#arak">szokásos óradíj</a> (évfolyamtól függően 4 000–5 000 Ft). A foglalást e-mailben kell megerősíteni: 18 év alatt a szülő kapja a megerősítő linket, egyébként te magad. Ha 24 órán belül nincs megerősítés, az időpont felszabadul.</li>
-          <li><b>24 órás lemondási szabály:</b> minden óra legkésőbb 24 órával a kezdése előtt mondható le díjmentesen. A később lemondott vagy elmulasztott óra díját ki kell fizetni.</li>
+          <li>Az első óra díja a <a href="/#arak">szokásos óradíj</a> (évfolyamtól függően 4 000–5 000 Ft). A foglalást e-mailben kell megerősíteni: 18 év alatt a szülő kapja a megerősítő linket, egyébként te magad. <b>A foglalás az óra díjának online, bankkártyás kifizetésével válik véglegessé.</b> Ha 24 órán belül nincs megerősítés és fizetés, az időpont felszabadul.</li>
+          <li><b>24 órás lemondási szabály:</b> minden óra legkésőbb 24 órával a kezdése előtt mondható le díjmentesen – ilyenkor a kifizetett díjat automatikusan visszautalom a kártyára. A később lemondott vagy elmulasztott óra díja nem jár vissza.</li>
           <li>18 év alatt a foglalást a szülő hagyja jóvá.</li>
         </ul>
       </div>
@@ -340,7 +340,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
   document.addEventListener('click',function(e){if(!sm.contains(e.target)&&!tg.contains(e.target)){sm.classList.remove('open');tg.classList.remove('open');}});
 })();
 </script>
-<script src="/jelentkezes.js?v=7"></script>
+<script src="/jelentkezes.js?v=8"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=25"></script>
 <script src="/cookie-consent.js?v=2"></script>

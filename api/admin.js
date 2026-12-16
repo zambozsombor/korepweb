@@ -248,6 +248,20 @@ const M = {
       ? (await sb(`orak?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(d) }))[0]
       : (await sb('orak', { method: 'POST', body: JSON.stringify(d) }))[0];
     const nap = ora ? await naptarba([ora.id]) : null;
+    // előre (online) kifizetett óra, amelyet lemondottnak / elmaradtnak jelöltél díj nélkül: a díj automatikusan visszajár
+    let visszaterites = null;
+    if (ora && ora.stripe_payment_intent && !ora.visszaterites_at && (ora.statusz === 'lemondott' || ora.statusz === 'elmaradt') && !ora.fizetos) {
+      try {
+        const v = await F.oraVisszaterites(ora, ora.statusz === 'lemondott' ? 'a tanár / díjmentes lemondás' : 'díjmentesen elmaradt óra');
+        visszaterites = v ? { ok: true, osszeg: v.osszeg } : null;
+        if (v && b.ertesit !== false) {
+          const t = (await sb(`tanitvanyok?id=eq.${ora.tanitvany_id}&select=*`))[0];
+          if (t) await F.visszateritesLevel(t, ora, v).catch((e) => console.error('[admin] visszautalás-értesítő', e.message));
+        }
+      } catch (e) {
+        visszaterites = { ok: false, hiba: `A Stripe nem fogadta el a visszautalást: ${e.message}. Indítsd kézzel a Stripe felületén.` };
+      }
+    }
     // ha áttetted az órát, és a diák kért módosítást, a kérés lezárul, a diák e-mailt kap az új időpontról
     let kerelem = null;
     if (ora && elotte && Date.parse(elotte.kezdes) !== Date.parse(ora.kezdes)) {
@@ -256,7 +270,7 @@ const M = {
         kerelem = await M.kerelem_lezaras({ id: nyitott[0].id, statusz: 'kesz', valasz: szoveg(b.kerelem_valasz, 1000) || 'Áttettem az órát az új időpontra.' }).catch((e) => ({ hiba: e.message }));
       }
     }
-    return Object.assign({}, ora, { _naptar: nap, _kerelem: kerelem });
+    return Object.assign({}, ora, { _naptar: nap, _kerelem: kerelem, _visszaterites: visszaterites });
   },
 
   async kerelem_lezaras(b) {
@@ -272,10 +286,18 @@ const M = {
     return Object.assign({}, k, { _ertesites: ertesites });
   },
 
+  // előre (online) kifizetett, vissza nem utalt óra nem törölhető (a pénz nyoma nem veszhet el): előbb le kell mondani
+  // → a díj automatikusan visszajár, vagy „lemondott, fizetős”-ként megmarad
+  async _fizetettVedelem(felt) {
+    const l = await sb(`${felt}&stripe_payment_intent=not.is.null&visszaterites_at=is.null&select=id,kezdes`).catch(() => []);
+    if (l.length) throw hiba(`${l.length === 1 ? 'Ez az óra' : `${l.length} óra`} online ki van fizetve (${l.map((o) => new Date(o.kezdes).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })).join(', ')}), ezért nem törölhető. Állítsd „lemondott” állapotúra: díj nélkül a díj automatikusan visszamegy a kártyára, „fizetős” jelöléssel megmarad.`);
+  },
+
   // egy tanítvány összes jövőbeli, még tervezett órájának törlése (a megtartott / múltbeli órák a számlázás miatt maradnak)
   async ora_torles_tanitvany(b) {
     const id = uuid(b.tanitvany_id); if (!id) throw hiba('Hiányzó azonosító.');
     const felt = `orak?tanitvany_id=eq.${id}&statusz=eq.tervezett&kezdes=gte.${enc(new Date().toISOString())}`;
+    await M._fizetettVedelem(felt);
     await naptarbolTorol(`${felt}&naptar_id=not.is.null&select=naptar_id`);
     const torolt = await sb(felt, { method: 'DELETE' });
     return { ok: true, db: (torolt || []).length };
@@ -286,6 +308,7 @@ const M = {
     const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(uuid).filter(Boolean))].slice(0, 200);
     if (!ids.length) throw hiba('Nincs kijelölt óra.');
     const felt = `orak?id=in.(${ids.join(',')})&statusz=eq.tervezett`;
+    await M._fizetettVedelem(felt);
     await naptarbolTorol(`${felt}&naptar_id=not.is.null&select=naptar_id`);
     const torolt = await sb(felt, { method: 'DELETE' });
     return { ok: true, db: (torolt || []).length };
@@ -303,12 +326,14 @@ const M = {
     if (b.kovetkezok) {
       const o = (await sb(`orak?id=eq.${id}&select=sorozat_id,kezdes`))[0];
       if (o && o.sorozat_id) {
+        await M._fizetettVedelem(`orak?or=(id.eq.${id},and(sorozat_id.eq.${o.sorozat_id},kezdes.gte.${enc(o.kezdes)},statusz.eq.tervezett))`);
         await naptarbolTorol(`orak?or=(id.eq.${id},and(sorozat_id.eq.${o.sorozat_id},kezdes.gte.${enc(o.kezdes)},statusz.eq.tervezett))&naptar_id=not.is.null&select=naptar_id`);
         const torolt = await sb(`orak?sorozat_id=eq.${o.sorozat_id}&kezdes=gte.${enc(o.kezdes)}&statusz=eq.tervezett`, { method: 'DELETE' });
         await sb(`orak?id=eq.${id}`, { method: 'DELETE' });
         return { ok: true, db: (torolt || []).length };
       }
     }
+    await M._fizetettVedelem(`orak?id=eq.${id}`);
     await naptarbolTorol(`orak?id=eq.${id}&naptar_id=not.is.null&select=naptar_id`);
     await sb(`orak?id=eq.${id}`, { method: 'DELETE' });
     return { ok: true };
@@ -870,7 +895,7 @@ module.exports = async function handler(req, res) {
   try {
     const u = await adminFelhasznalo(req);
     if (!u) return res.status(403).json({ ok: false, hiba: 'Nincs jogosultságod az admin felülethez.' });
-    const fn = M[b.muvelet];
+    const fn = /^_/.test(String(b.muvelet)) ? null : M[b.muvelet];
     if (!fn) return res.status(400).json({ ok: false, hiba: 'Ismeretlen művelet.' });
     HIBAK = [];
     const adat = await fn(b);

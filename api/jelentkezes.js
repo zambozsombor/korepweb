@@ -6,7 +6,9 @@
  *     alapján megkeressük az adatlapot; ha nincs találat, nincs foglalás. A nevet, az osztályt és a megerősítő címet
  *     az adatlapról vesszük (nem az űrlapról): a megerősítés a nyilvántartott szülői címre megy. Az óra fizetős.
  *   - POST { muvelet: 'keres', azonosito, diak_nev? } → { ok, talalt, tobb?, nincs_cim?, osztaly?, cimzett? } (az űrlap 1. lépése)
- * Mindig e-mailes megerősítés kell: 18 év alatt a szülőtől, nagykorú diáknál tőle magától.
+ * Mindig e-mailes megerősítés kell: 18 év alatt a szülőtől, nagykorú diáknál tőle magától; a megerősítéskor az óra díját
+ * online, előre kell kifizetni (lásd /api/foglalas). Az e-mail-címeket (formátum, elírás, eldobható cím, DNS/MX) és az új
+ * jelentkező számlázási adatait (név, Posta-irányítószám + település, utca létezése) szigorúan ellenőrizzük.
  * Az időpont 24 óráig foglalt; a linket a /api/foglalas dolgozza fel.
  * A válasz: { ok, cimzett, szulo }
  *
@@ -14,6 +16,7 @@
  */
 const K = require('./_8het-kozos');
 const F = require('./_foglalas-kozos');
+const S = require('./_szamla-ellenorzes');
 const ENGEDETT = ['https://www.papaimatek.hu', 'https://papaimatek.hu'];
 const KI = { szulo: 'szülő (a gyermeke nevében)', diak: 'diák (a saját nevében)' };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -95,6 +98,7 @@ function sorok(d) {
     [d.ki === 'szulo' ? 'A gyermek osztálya' : 'Osztály', `${d.osztaly}. osztály`],
     [d.visszatero ? 'Óra' : 'Első óra', `${F.mikor(d.kezdes)} (${d.perc} perc)`],
     ['Helyszín', F.HELY[d.helyszin]],
+    ['Díj', d.dij ? `${d.dij.toLocaleString('hu-HU')} Ft – a megerősítéskor online fizetendő` : '–'],
   );
   if (d.szamla_nev) s.push(['Számlázás', `${d.szamla_nev}, ${d.szamla_irsz} ${d.szamla_varos}, ${d.szamla_cim}`]);
   return s;
@@ -103,7 +107,7 @@ function sorok(d) {
 function ertesitoLevel(d) {
   const s = sorok(d);
   const td = 'border-bottom:1px solid #E6E9E2';
-  const allapot = `${d.cimzett.szulo ? 'A szülő' : 'A diák'} (${d.cimzett.email}) megkapta a megerősítő linket; az időpont 24 óráig foglalt. Megerősítéskor „✅ … megerősítve” levelet kapsz.`;
+  const allapot = `${d.cimzett.szulo ? 'A szülő' : 'A diák'} (${d.cimzett.email}) megkapta a megerősítő linket; az időpont 24 óráig foglalt. A foglalás az óra díjának online kifizetésével válik véglegessé – ekkor „✅ … megerősítve” levelet kapsz.`;
   return {
     from: K.FELADO(), to: [K.CIMZETT()], reply_to: d.email,
     subject: `${d.visszatero ? 'Új órafoglalás (visszatérő)' : 'Új jelentkezés'}: ${d.diak_nev || d.nev} – ${F.mikor(d.kezdes)} (${F.HELY_ROVID[d.helyszin]})`,
@@ -122,7 +126,7 @@ function diakLevel(d) {
     from: K.FELADO(), to: [d.email], reply_to: K.CIMZETT(), subject: 'Megkaptam a jelentkezést – papaimatek.hu',
     html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1D2733;line-height:1.55"><p>Szia ${esc(F.keresztnev(d.nev))}!</p>
 <p>${d.visszatero ? 'Köszönöm a foglalást.' : 'Köszönöm, hogy jelentkeztél.'} Az ${d.visszatero ? 'órád' : 'első órád'} időpontját 24 órára lefoglaltam: <b>${esc(F.mikor(d.kezdes))}</b> (${esc(F.HELY[d.helyszin])}).</p>
-<p>A foglalást a szüleid erősítik meg: ${esc(d.cimzett.nev || 'a szülőd')} (${esc(d.cimzett.email)}) most kapott tőlem egy e-mailt. Ha 24 órán belül nem erősítik meg, az időpont felszabadul.</p>
+<p>A foglalást a szüleid erősítik meg, és ők fizetik ki online az óra díját: ${esc(d.cimzett.nev || 'a szülőd')} (${esc(d.cimzett.email)}) most kapott tőlem egy e-mailt. Ha 24 órán belül nem erősítik meg, az időpont felszabadul.</p>
 <p>Üdvözlettel:<br>Zámbó Zsombor<br>+36 30 216 5768 · papaimatek.hu</p></div>`,
   };
 }
@@ -157,6 +161,7 @@ module.exports = async function handler(req, res) {
   }
 
   let d;
+  let cimEllenorizve = null;
   if (b.visszatero === true) {
     let r;
     try { r = await visszateroAdatok(b); } catch (e) { console.error('[jelentkezes] visszatérő:', e.message); return res.status(502).json({ ok: false, hiba: 'A foglalást most nem sikerült elküldeni.' }); }
@@ -166,12 +171,34 @@ module.exports = async function handler(req, res) {
     const e = ellenoriz(b);
     if (e.hibak.length) return res.status(400).json({ ok: false, hiba: `Hiányzó vagy hibás adat: ${e.hibak.join(', ')}.` });
     d = e.d;
+    // szigorú ellenőrzés: valódi (levelet fogadó) e-mail-címek, létező számlázási cím
+    try {
+      const em = await S.emailEllenoriz(d.email, 'A megadott e-mail-cím');
+      if (!em.ok) return res.status(400).json({ ok: false, mezo: 'email', hiba: em.hiba });
+      if (d.szulo_email && d.szulo_email.toLowerCase() !== d.email.toLowerCase()) {
+        const es = await S.emailEllenoriz(d.szulo_email, 'A szülő e-mail-címe');
+        if (!es.ok) return res.status(400).json({ ok: false, mezo: 'szulo_email', hiba: es.hiba });
+      }
+      const sz = await S.szamlaEllenoriz(d);
+      if (!sz.ok) return res.status(400).json({ ok: false, mezo: 'szamla', hiba: sz.hiba });
+      Object.assign(d, sz.adat);
+      cimEllenorizve = sz.ellenorizve !== false;
+    } catch (x) {
+      console.error('[jelentkezes] ellenőrzés:', x.message);
+      return res.status(502).json({ ok: false, hiba: 'Az adatok ellenőrzése most nem sikerült. Próbáld újra pár perc múlva.' });
+    }
   }
 
   try {
     d.perc = await F.percOsztalyra(d.osztaly);
     d.kezdes = new Date(Date.parse(d.kezdes)).toISOString();
     if (!(await F.szabadE(d.helyszin, d.perc, d.kezdes))) return res.status(409).json({ ok: false, foglalt: true, hiba: 'Ez az időpont közben foglalt lett. Kérlek, válassz másikat.' });
+    // az óra díja (a megerősítéskor ezt kell online kifizetni)
+    d.dij = await F.jelentkezesDij({ tanitvany_id: d.tan ? d.tan.id : null, osztaly: d.osztaly });
+    if (!d.dij) {
+      console.error('[jelentkezes] nincs óradíj', d.osztaly, d.tan && d.tan.id);
+      return res.status(502).json({ ok: false, hiba: 'Ehhez az órához most nem tudok díjat számolni, ezért online nem foglalható. Kérlek, hívj (+36 30 216 5768) vagy írj (papaimatek@gmail.com).' });
+    }
 
     const most = new Date();
     const token = F.ujToken();
@@ -182,13 +209,16 @@ module.exports = async function handler(req, res) {
       szamla_nev: d.szamla_nev || null, szamla_irsz: d.szamla_irsz || null, szamla_varos: d.szamla_varos || null, szamla_cim: d.szamla_cim || null,
       aszf_elfogadva_at: d.visszatero ? null : most.toISOString(), statusz: 'megerositesre_var',
       elso_ora_kezdes: d.kezdes, elso_ora_perc: d.perc, token_hash: F.tokenHash(token), token_lejar: lejar.toISOString(),
+      ora_dij: d.dij,
     };
+    if (cimEllenorizve !== null) sor.cim_ellenorizve = cimEllenorizve;
     // a visszatero oszlop csak akkor kerül a sorba, ha igaz (így az SQL-migráció előtt is működnek az új jelentkezések)
     if (d.visszatero) Object.assign(sor, { visszatero: true, tanitvany_id: d.tan.id });
     d.cimzett = F.cimzett(sor);
     let j;
     try { j = (await K.supabase('jelentkezesek', { method: 'POST', body: JSON.stringify(sor) }))[0]; } catch (e) {
       if (/visszatero/.test(e.message)) console.error('[jelentkezes] HIÁNYZIK A visszatero OSZLOP – futtasd le a 2026-12-foglalo-nelkul.sql-t!');
+      if (/ora_dij|cim_ellenorizve/.test(e.message)) console.error('[jelentkezes] HIÁNYZIK AZ ora_dij / cim_ellenorizve OSZLOP – futtasd le a 0023_elore_fizetes.sql-t!');
       throw e;
     }
 

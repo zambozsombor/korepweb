@@ -3,7 +3,7 @@
 // a teljes diákfelület (Feladataim: feladatok, órák, lemondás, kérések) még nincs kiadva – később külön projekt
 const DIAK_FELULET = false;
 // a diák saját órafoglalása (Feladataim) egyelőre KI van kapcsolva – később, szülői jóváhagyással jön (külön projekt)
-const DIAK_FOGLALAS = false;
+const DIAK_FOGLALAS = false; // bekapcsolás előtt: a weboldali foglalás előre fizetős (F.fizetesInditas) – ide is kell!
 const FOGLALAS_KI = 'Új órát egyelőre a papaimatek.hu/jelentkezes.html oldalon („Már jártam órára”) vagy telefonon foglalhatsz.';
 const K = require('./_8het-kozos.js');
 const T = require('./_tanitvany-kozos.js');
@@ -151,13 +151,23 @@ const M = {
     if (o.naptar_id) {
       try { await G.szinkronOra(u, t); await sb(`orak?id=eq.${o.id}`, { method: 'PATCH', body: JSON.stringify({ naptar_id: null }) }); } catch (e) { console.error('[diak] naptár', e.message); }
     }
+    // előre (online) kifizetett óra: díjmentes lemondásnál a díj automatikusan visszajár; 24 órán belül nem
+    let vissza = null;
+    if (!fizetos && o.stripe_payment_intent) {
+      try { vissza = await F.oraVisszaterites(o, kesoi ? 'lemondás (díjmentes)' : 'lemondás 24 órán túl'); } catch (e) {
+        console.error('[diak] visszautalás', e.message);
+        vissza = { hiba: true };
+        await K.level({ from: K.FELADO(), to: [K.CIMZETT()], subject: `⚠️ Sikertelen automatikus visszautalás: ${t.nev} – ${F.mikor(o.kezdes)}`,
+          html: K.keret('Sikertelen automatikus visszautalás', `<p>A diák időben lemondta az előre kifizetett órát, de a Stripe nem fogadta el a visszautalást (${K.esc(e.message)}). Indítsd kézzel a Stripe felületén (fizetés: ${K.esc(o.stripe_payment_intent)}).</p>`) }).catch(() => {});
+      }
+    }
     try { await T.ertesitAdminOra(t, Object.assign({}, o, { fizetos, kesoi_lemondas: kesoi }), 'lemondas', uzenet); } catch (e) { console.error('[diak] értesítő', e.message); }
     try {
       const teljes = (await sb(`tanitvanyok?id=eq.${t.id}&select=*`))[0] || t;
       const cimek = await F.tanitvanyCimek(teljes);
-      if (cimek.length) await F.lemondasLevel(cimek, teljes, o, fizetos, kesoi);
+      if (cimek.length) await F.lemondasLevel(cimek, teljes, o, fizetos, kesoi, vissza);
     } catch (e) { console.error('[diak] lemondás-visszaigazolás', e.message); }
-    return { ok: true, kesoi, fizetos, dij: fizetos ? o.ar : 0 };
+    return { ok: true, kesoi, fizetos, dij: fizetos ? o.ar : 0, visszautalva: !!(vissza && !vissza.hiba), visszautalas_osszeg: vissza && !vissza.hiba ? vissza.osszeg : 0 };
   },
 
   // szabad időpontok a diák saját óraíhoz (a helyszíne + online)

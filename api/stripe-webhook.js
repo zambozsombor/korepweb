@@ -1,7 +1,8 @@
 /*
  * POST /api/stripe-webhook – a Stripe értesítései a fizetés eredményéről
  * Stripe → Developers → Webhooks → végpont: https://www.papaimatek.hu/api/stripe-webhook
- * Két program: a „8 hét” csoportos felkészítő és az egyéni órák első órájának foglalója (metadata.program).
+ * Programok (metadata.program): a „8 hét” csoportos felkészítő, az egyéni órák előre fizetett díja (ora-elore-fizetes)
+ * és a régi, első órához tartozó foglaló (foglalo-egyeni).
  * Események: checkout.session.completed, checkout.session.async_payment_succeeded,
  *   checkout.session.async_payment_failed, checkout.session.expired
  *
@@ -114,7 +115,17 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ ok: true, figyelmen_kivul: true });
   }
   const sess = ev.data && ev.data.object;
-  // egyéni órák: az első óra foglalója
+  // egyéni órák: az óra díja előre, online (2026. dec. 17-től minden weboldalon foglalt óra)
+  if (sess && sess.object === 'checkout.session' && sess.metadata && sess.metadata.program === F.ORA_PROGRAM) {
+    try {
+      if ((ev.type === 'checkout.session.completed' && sess.payment_status === 'paid') || ev.type === 'checkout.session.async_payment_succeeded') await F.oraFizetve(sess);
+    } catch (e) {
+      console.error('[stripe-webhook] óradíj', e.message);
+      return res.status(500).json({ ok: false }); // a Stripe később újrapróbálja
+    }
+    return res.status(200).json({ ok: true });
+  }
+  // egyéni órák: a régi, első órához tartozó foglaló
   if (sess && sess.object === 'checkout.session' && sess.metadata && sess.metadata.program === F.PROGRAM) {
     try {
       if ((ev.type === 'checkout.session.completed' && sess.payment_status === 'paid') || ev.type === 'checkout.session.async_payment_succeeded') await F.foglaloFizetve(sess);

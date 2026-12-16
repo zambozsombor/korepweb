@@ -1,12 +1,15 @@
-/* Közös segédek az egyéni órák foglalásához: szülői/saját e-mailes megerősítés, 24 órás lemondási szabály
-   (az _ előtag miatt nem önálló végpont). Foglaló nincs (2026. dec. óta); a foglalós részek a régi, már
-   befizetett foglalók lezárásához maradtak meg. */
+/* Közös segédek az egyéni órák foglalásához: szülői/saját e-mailes megerősítés, online előre fizetés (Stripe),
+   24 órás lemondási szabály (az _ előtag miatt nem önálló végpont).
+   2026. dec. 17-től minden weboldalon foglalt óra díját a megerősítéskor online, előre kell kifizetni
+   (ORA_PROGRAM); a 24 óránál korábban lemondott óra díja automatikusan visszajár (oraVisszaterites).
+   A foglalós részek (PROGRAM) a régi, már befizetett foglalók lezárásához maradtak meg. */
 const crypto = require('crypto');
 const K = require('./_8het-kozos.js');
 const T = require('./_tanitvany-kozos.js');
 const G = require('./_gcal.js');
 
 const PROGRAM = 'foglalo-egyeni';          // a régi foglalós Stripe-munkamenetek metadata.program értéke
+const ORA_PROGRAM = 'ora-elore-fizetes';    // az előre fizetett órák Stripe-munkameneteinek metadata.program értéke
 const FOGLALO_FT = 2000;                    // a régi foglaló összege (csak a még lezáratlan régi foglalókhoz)
 const LEMONDASI_HATAR_ORA = 24;             // ennyi órával előtte még díjmentes a lemondás
 // a 24 órán belüli lemondás ettől az időponttól díjköteles (a meglévő tanítványok 15 napos előzetes értesítése miatt)
@@ -88,10 +91,12 @@ async function megerositoLevel(j, token) {
     belso: p(`Kedves ${esc(c.nev)}!`)
       + p(c.szulo ? `${esc(diakNev(j))} ${vissza ? 'új órát foglalt' : 'jelentkezett hozzám matekórára'}. Az óra időpontját lefoglaltam:` : `Lefoglaltam a${vissza ? 'z órád' : 'z első órád'} időpontját:`)
       + doboz(oraAdatok(j.elso_ora_kezdes, j.elso_ora_perc, j.helyszin, j.meet_link), '#FFC21A')
-      + p(`<br>${elsoIngyenes(j) ? '<b>Az első óra ingyenes</b> és kötelezettségmentes.' : 'Az óra díja a szokásos óradíj.'} A foglalás akkor válik véglegessé, ha a lenti gombbal megerősíti, és elfogadja a feltételeket.`)
-      + doboz(`<b>Lemondási szabály:</b> minden óra legkésőbb <b>24 órával a kezdése előtt</b> mondható le díjmentesen. Később lemondott vagy elmulasztott óra díját ki kell fizetni.`, '#C8432F')
+      + p(elsoIngyenes(j)
+        ? '<br><b>Az első óra ingyenes</b> és kötelezettségmentes. A foglalás akkor válik véglegessé, ha a lenti gombbal megerősíti, és elfogadja a feltételeket.'
+        : `<br>Az óra díja <b>${j.ora_dij ? ft(j.ora_dij) : 'a szokásos óradíj'}</b>, amelyet a foglaláskor <b>online, bankkártyával</b> kell kifizetni. A foglalás akkor válik véglegessé, ha a lenti gombbal megerősíti, megadja a számlázási adatokat, és kifizeti az óra díját.`)
+      + doboz(`<b>Lemondási szabály:</b> minden óra legkésőbb <b>24 órával a kezdése előtt</b> mondható le díjmentesen${elsoIngyenes(j) ? '' : ' – ilyenkor a kifizetett díjat automatikusan visszautalom a kártyára'}. Később lemondott vagy elmulasztott óra díja nem jár vissza.`, '#C8432F')
       + p(`<br>A link <b>${esc(mikor(j.token_lejar))}</b>-ig érvényes; ha addig nincs megerősítés, az időpontot felszabadítom.`),
-    gombUrl: link, gombSzoveg: 'A foglalás megerősítése',
+    gombUrl: link, gombSzoveg: elsoIngyenes(j) ? 'A foglalás megerősítése' : 'Megerősítés és fizetés',
     labjegyzet: `A feltételek: <a href="${ASZF_URL}" style="color:#1F6F64">papaimatek.hu/aszf-orak.html</a> · Ha nem Ön kérte a foglalást, hagyja figyelmen kívül ezt a levelet. Kérdés esetén válaszoljon erre a levélre, vagy hívjon: +36 30 216 5768.`,
   });
   await K.level({ from: K.FELADO(), to: [c.email], reply_to: K.CIMZETT(), subject: `Kérem, erősítse meg: ${vissza ? 'matekóra' : 'első matekóra'} ${mikor(j.elso_ora_kezdes)}`, html });
@@ -108,9 +113,9 @@ async function veglegesLevel(j, ora) {
     elonezet: `Az óra időpontja: ${mikor(ora.kezdes)}`, felirat: 'A FOGLALÁS VÉGLEGES', cim: j.visszatero ? 'Találkozunk az órán!' : 'Találkozunk az első órán!',
     belso: p(`Kedves ${esc(c.nev)}!`)
       + p(j.foglalo_osszeg ? `Megkaptam a ${ft(j.foglalo_osszeg)} foglalót, ${c.szulo ? `${esc(diakNev(j))} első órája` : 'az első órád'} végleges:`
-        : `Köszönöm a megerősítést, ${c.szulo ? `${esc(diakNev(j))} ${j.visszatero ? 'órája' : 'első órája'}` : (j.visszatero ? 'az órád' : 'az első órád')} végleges:`)
+        : `${j.fizetve_osszeg ? `Megkaptam az óra díját (${ft(j.fizetve_osszeg)}), köszönöm` : 'Köszönöm a megerősítést'}, ${c.szulo ? `${esc(diakNev(j))} ${j.visszatero ? 'órája' : 'első órája'}` : (j.visszatero ? 'az órád' : 'az első órád')} végleges:`)
       + doboz(oraAdatok(ora.kezdes, ora.perc, j.helyszin, ora.meet_link || j.meet_link), '#1F6F64')
-      + p(`<br>Díjmentes lemondás eddig: <b>${esc(mikor(hatar))}</b>.${j.foglalo_osszeg ? ' A foglalót az óra után 3 munkanapon belül visszautalom a kártyára.' : ''}`)
+      + p(`<br>Díjmentes lemondás eddig: <b>${esc(mikor(hatar))}</b>.${j.foglalo_osszeg ? ' A foglalót az óra után 3 munkanapon belül visszautalom a kártyára.' : ''}${j.fizetve_osszeg ? ' Ha eddig lemondja, a díjat automatikusan visszautalom a kártyára; később lemondott vagy elmulasztott óra díja nem jár vissza. A számlát e-mailben küldöm.' : ''}`)
       + p(`A csatolt naptárfájllal az óra egy kattintással felvehető a telefon naptárába.`),
     labjegyzet: `Feltételek: <a href="${ASZF_URL}" style="color:#1F6F64">papaimatek.hu/aszf-orak.html</a> · Lemondás: válasz erre a levélre vagy +36 30 216 5768.`,
   });
@@ -149,14 +154,21 @@ async function emlekeztetoLevel(cimek, t, ora) {
 }
 
 // 5) lemondás visszaigazolása a diáknak/szülőnek
-async function lemondasLevel(cimek, t, ora, fizetos, kesoi) {
+// vissza: null | { osszeg } (sikeres automatikus visszatérítés) | { hiba: true } (a visszatérítést kézzel kell indítani)
+async function lemondasLevel(cimek, t, ora, fizetos, kesoi, vissza) {
+  const elore = !!ora.stripe_payment_intent;
+  const visszaSzoveg = !vissza ? '' : (vissza.hiba
+    ? ' Az előre kifizetett díjat visszautalom a kártyára – erről külön értesítést kapsz.'
+    : ` Az előre kifizetett díjat (<b>${ft(vissza.osszeg || ora.ar)}</b>) visszautaltam arra a kártyára, amellyel fizettél; a bank általában 5–10 munkanapon belül jóváírja.`);
   const html = T.sablon({
-    elonezet: fizetos ? `Az óra díja (${ft(ora.ar)}) fizetendő.` : 'Az óra lemondása díjmentes.', felirat: 'ÓRALEMONDÁS', cim: 'Az órát lemondtad',
+    elonezet: fizetos ? (elore ? 'Az előre kifizetett díj nem jár vissza.' : `Az óra díja (${ft(ora.ar)}) fizetendő.`) : (vissza ? 'Az óra díját visszautaltam.' : 'Az óra lemondása díjmentes.'), felirat: 'ÓRALEMONDÁS', cim: 'Az órát lemondtad',
     belso: p('Szia!') + p(`Rögzítettem, hogy ${esc(t.nev)} órája elmarad:`)
       + doboz(`<b>Óra:</b> ${esc(mikor(ora.kezdes))}`, '#1F6F64')
       + (fizetos
-        ? doboz(`A lemondás 24 órán belül érkezett, ezért az óra díját (<b>${ft(ora.ar)}</b>) ki kell fizetni. A következő számlán szerepel.`, '#C8432F')
-        : p(kesoi ? '<br>A lemondás 24 órán belül érkezett. Ezúttal nem számolok fel díjat, de a jövőben a 24 órán belül lemondott óra díját ki kell fizetni.' : '<br>A lemondás időben érkezett, díjat nem számolok fel.')),
+        ? doboz(elore
+          ? `A lemondás 24 órán belül érkezett, ezért a feltételek szerint az előre kifizetett díj (<b>${ft(ora.ar)}</b>) nem jár vissza.`
+          : `A lemondás 24 órán belül érkezett, ezért az óra díját (<b>${ft(ora.ar)}</b>) ki kell fizetni. A következő számlán szerepel.`, '#C8432F')
+        : p((kesoi ? '<br>A lemondás 24 órán belül érkezett. Ezúttal nem számolok fel díjat, de a jövőben a 24 órán belül lemondott óra díja nem jár vissza.' : '<br>A lemondás időben érkezett, díjat nem számolok fel.') + visszaSzoveg)),
   });
   await K.level({ from: K.FELADO(), to: cimek, reply_to: K.CIMZETT(), subject: `Óralemondás: ${mikor(ora.kezdes)}${fizetos ? ' (díjköteles)' : ''}`, html });
 }
@@ -241,14 +253,18 @@ async function naptarSzinkron(oraId) {
 }
 
 /* ---------- a megerősítő link elfogadása: a foglalás végleges (foglaló nélkül) ---------- */
-async function veglegesit(j0) {
-  const sorok = await K.supabase(`jelentkezesek?id=eq.${j0.id}&statusz=eq.megerositesre_var&foglalo_statusz=is.null`, {
-    method: 'PATCH', body: JSON.stringify({ statusz: 'vegleges' }), // a link megmarad: újra megnyitva „már végleges”
+// extra: a jelentkezésbe a véglegesítéssel együtt írandó mezők (online fizetésnél a fizetés adatai);
+// allapotok: mely állapotból véglegesíthető (fizetés után a „lejart” is, ha az időpont még szabad)
+async function veglegesit(j0, extra, allapotok) {
+  const all = (allapotok || ['megerositesre_var']).join(',');
+  const sorok = await K.supabase(`jelentkezesek?id=eq.${j0.id}&statusz=in.(${all})&foglalo_statusz=is.null`, {
+    method: 'PATCH', body: JSON.stringify(Object.assign({ statusz: 'vegleges' }, extra || {})), // a link megmarad: újra megnyitva „már végleges”
   });
   let j = sorok && sorok[0];
   if (!j) return false; // közben már véglegesítették
-  const { ora } = await tanitvanyEsOra(j);
+  const { tanId, ora } = await tanitvanyEsOra(j);
   j = Object.assign({}, j, { ora_id: ora.id });
+  if (j.stripe_payment_intent && j.fizetes_statusz === 'fizetve') await fizetesRogzites(j, tanId, ora).catch((e) => console.error('[foglalas] fizetés rögzítése', e.message));
   const c = cimzett(j);
   const ki = [veglegesLevel(j, ora)];
   ki.push(K.level({
@@ -256,9 +272,9 @@ async function veglegesit(j0) {
     subject: `✅ ${j.visszatero ? 'Óra' : 'Első óra'} megerősítve: ${diakNev(j)} – ${mikor(ora.kezdes)}`,
     html: K.keret(j.visszatero ? 'Visszatérő diák órája megerősítve' : 'Első óra megerősítve', K.tabla([
       ['Diák', diakNev(j)], ['Osztály', `${j.osztaly}.`], ['Időpont', `${mikor(ora.kezdes)} (${ora.perc} perc)`], ['Helyszín', HELY[j.helyszin] || j.helyszin],
-      ['Megerősítette', `${c.nev} <${c.email}>`], ['Díj', elsoIngyenes(j) ? 'ingyenes első óra' : ft(ora.ar)],
-      ...(j.szamla_nev ? [['Számlázás', `${j.szamla_nev}, ${j.szamla_irsz} ${j.szamla_varos}, ${j.szamla_cim}`]] : []),
-    ]) + `<p style="margin-top:14px">${j.visszatero && !j0.tanitvany_id ? '<b>Teendő:</b> e-mail alapján nem találtam meglévő adatlapot, ezért újat hoztam létre – ellenőrizd a Tanítványok között. ' : ''}Az óra és a naptárbejegyzés elkészült.${j.helyszin === 'online' && !ora.meet_link ? ' Online óra: adj meg hozzá Meet-linket az adminban.' : ''}</p>`),
+      ['Megerősítette', `${c.nev} <${c.email}>`], ['Díj', elsoIngyenes(j) ? 'ingyenes első óra' : (j.fizetve_osszeg ? `${ft(j.fizetve_osszeg)} – online kifizetve (Stripe)` : ft(ora.ar))],
+      ...(j.szamla_nev ? [['Számlázás', `${j.szamla_nev}, ${j.szamla_irsz} ${j.szamla_varos}, ${j.szamla_cim}${j.cim_ellenorizve === false ? ' ⚠️ az utca létezését nem sikerült automatikusan ellenőrizni' : ''}`]] : []),
+    ]) + `<p style="margin-top:14px">${j.fizetve_osszeg ? '<b>Teendő:</b> állítsd ki a számlát a fenti adatokra (a befizetés a tanítvány adatlapján „kártya” módon rögzítve). ' : ''}${j.visszatero && !j0.tanitvany_id ? '<b>Teendő:</b> e-mail alapján nem találtam meglévő adatlapot, ezért újat hoztam létre – ellenőrizd a Tanítványok között. ' : ''}Az óra és a naptárbejegyzés elkészült.${j.helyszin === 'online' && !ora.meet_link ? ' Online óra: adj meg hozzá Meet-linket az adminban.' : ''}</p>`),
   }));
   (await Promise.allSettled(ki)).forEach((x) => { if (x.status === 'rejected') console.error('[foglalas] e-mail:', x.reason && x.reason.message); });
   return true;
@@ -309,7 +325,156 @@ function visszateroCimzett(t) {
 const tanitvanyOsztaly = (t) => { const o = parseInt(t.evfolyam, 10); return Number.isFinite(o) && o >= 4 && o <= 12 ? o : 12; };
 const takar = (e) => String(e || '').replace(/^(.{2})[^@]*(@.*)$/, '$1…$2');
 
-/* ---------- a Stripe-webhook ága: a foglaló befizetve ---------- */
+/* ---------- online előre fizetés (Stripe Checkout) ---------- */
+// a jelentkezéshez tartozó óradíj: a jelentkezéskor rögzített összeg, különben a tanítvány / az osztály szerinti árlista
+async function jelentkezesDij(j) {
+  if (j.ora_dij > 0) return j.ora_dij;
+  let ar = null;
+  if (j.tanitvany_id) {
+    const t = (await K.supabase(`tanitvanyok?id=eq.${j.tanitvany_id}&select=*`, { method: 'GET' }))[0];
+    if (t) ar = (await tanitvanyAr(t)).ar;
+  }
+  if (ar == null && j.osztaly) {
+    const id = await szolgaltatasOsztalyra(j.osztaly);
+    if (id) { const s0 = (await K.supabase(`szolgaltatasok?id=eq.${id}&select=ar`, { method: 'GET' }).catch(() => []))[0]; ar = s0 ? s0.ar : null; }
+  }
+  return ar > 0 ? Math.round(ar) : null;
+}
+
+// Stripe Checkout munkamenet az óra díjára; a munkamenet legfeljebb a megerősítő link lejártáig él (min. 30 perc, a Stripe szabálya)
+async function fizetesInditas(j, dij) {
+  const c = cimzett(j);
+  const most = Date.now();
+  const lejarMs = Math.min(Math.max(Date.parse(j.token_lejar) || 0, most + 31 * 60e3), most + 23.5 * 3600e3);
+  if (j.stripe_session_id && j.fizetes_statusz === 'folyamatban') {
+    // az előző, félbehagyott munkamenet lezárása (különben két fizetés is sikerülhetne – a második úgyis visszajárna)
+    await K.stripe(`checkout/sessions/${encodeURIComponent(j.stripe_session_id)}/expire`, {}).catch(() => {});
+  }
+  const leiras = `${mikor(j.elso_ora_kezdes)}, ${j.elso_ora_perc || 60} perc, ${HELY[j.helyszin] || j.helyszin}`;
+  const sess = await K.stripe('checkout/sessions', {
+    mode: 'payment',
+    locale: 'hu',
+    customer_email: c.email,
+    client_reference_id: `ora-${j.id}`,
+    'line_items[0][quantity]': '1',
+    'line_items[0][price_data][currency]': 'huf',
+    'line_items[0][price_data][unit_amount]': String(dij * 100), // a Stripe a HUF-ot két tizedessel kéri
+    'line_items[0][price_data][product_data][name]': `Matekóra – ${diakNev(j)}`.slice(0, 200),
+    'line_items[0][price_data][product_data][description]': `Egyéni matekóra (Zámbó Zsombor): ${leiras}. 24 órával a kezdés előtt díjmentesen lemondható, a díj ilyenkor visszajár.`.slice(0, 500),
+    'metadata[program]': ORA_PROGRAM,
+    'metadata[jelentkezes_id]': String(j.id),
+    'metadata[szamla_nev]': String(j.szamla_nev || '').slice(0, 450),
+    'metadata[szamla_cim]': `${j.szamla_irsz || ''} ${j.szamla_varos || ''}, ${j.szamla_cim || ''}`.slice(0, 450),
+    'payment_intent_data[description]': `Matekóra – ${diakNev(j)} – ${leiras}`.slice(0, 900),
+    'payment_intent_data[metadata][program]': ORA_PROGRAM,
+    'payment_intent_data[metadata][jelentkezes_id]': String(j.id),
+    expires_at: String(Math.floor(lejarMs / 1000)),
+    success_url: `${ALAP_URL}/foglalas.html?fizetes=sikeres`,
+    cancel_url: `${ALAP_URL}/foglalas.html?fizetes=megszakitva`,
+  });
+  // az időpont a fizetés idejére is foglalt marad (a link lejárta legalább a munkamenet lejártáig kitolódik)
+  const tokenLejar = new Date(Math.max(Date.parse(j.token_lejar) || 0, lejarMs)).toISOString();
+  await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ stripe_session_id: sess.id, fizetes_statusz: 'folyamatban', ora_dij: dij, token_lejar: tokenLejar }) });
+  return sess.url;
+}
+
+// sikeres fizetés után: a befizetés a tanítvány egyenlegébe, a fizetés azonosítója az órához, a számlázási adatok az adatlapra
+async function fizetesRogzites(j, tanId, ora) {
+  await K.supabase(`orak?id=eq.${ora.id}`, { method: 'PATCH', body: JSON.stringify({ stripe_payment_intent: j.stripe_payment_intent, ar: j.fizetve_osszeg, fizetos: true }) });
+  const mar = await K.supabase(`befizetesek?stripe_payment_intent=eq.${encodeURIComponent(j.stripe_payment_intent)}&select=id`, { method: 'GET' }).catch(() => []);
+  if (!mar.length) {
+    await K.supabase('befizetesek', { method: 'POST', body: JSON.stringify({
+      tanitvany_id: tanId, datum: bpDatum(Date.now()), osszeg: j.fizetve_osszeg, mod: 'kartya', szamlazva: false,
+      stripe_payment_intent: j.stripe_payment_intent, ora_id: ora.id,
+      megjegyzes: `Online előre fizetve (Stripe) – óra: ${mikor(ora.kezdes)} (jelentkezés #${j.id})`,
+    }) });
+  }
+  if (j.szamla_nev && j.tanitvany_id) {
+    // visszatérő diák: a most megadott (ellenőrzött) számlázási adatok az adatlapra
+    await K.supabase(`tanitvanyok?id=eq.${tanId}`, { method: 'PATCH', body: JSON.stringify({ szamla_nev: j.szamla_nev, szamla_irsz: j.szamla_irsz, szamla_varos: j.szamla_varos, szamla_cim: j.szamla_cim }) }).catch(() => {});
+  }
+}
+
+// visszautalás a fizetőnek (pl. a foglalás közben lejárt és az időpontot más vette el, vagy dupla fizetés)
+async function fizetesVisszautal(pi, j, ok, szoveg) {
+  if (!pi) return;
+  try { await K.stripe('refunds', { payment_intent: pi, 'metadata[jelentkezes_id]': String((j && j.id) || ''), 'metadata[ok]': ok }); } catch (e) {
+    if (!/already been refunded|charge_already_refunded/i.test(e.message)) throw e;
+  }
+  const ki = [K.level({ from: K.FELADO(), to: [K.CIMZETT()], subject: `↩️ Automatikus visszautalás: ${j ? diakNev(j) : pi} – ${ok}`,
+    html: K.keret('Automatikus visszautalás (Stripe)', K.tabla([['Ok', ok], ['Fizetés', pi], ...(j ? [['Jelentkezés', `#${j.id} – ${diakNev(j)}`], ['Időpont', j.elso_ora_kezdes ? mikor(j.elso_ora_kezdes) : '–']] : [])])) })];
+  if (j && szoveg) {
+    const c = cimzett(j);
+    ki.push(K.level({ from: K.FELADO(), to: [c.email], reply_to: K.CIMZETT(), subject: 'Visszautaltam az óra díját – papaimatek.hu',
+      html: T.sablon({ elonezet: 'Visszautaltam a befizetett összeget.', felirat: 'VISSZAUTALÁS', cim: 'Visszautaltam a befizetést',
+        belso: p(`Kedves ${esc(c.nev)}!`) + p(szoveg) + p('A bank általában 5–10 munkanapon belül jóváírja. Új időpontot a <a href="https://www.papaimatek.hu/jelentkezes.html">papaimatek.hu/jelentkezes.html</a> oldalon foglalhat.') }) }));
+  }
+  (await Promise.allSettled(ki)).forEach((x) => { if (x.status === 'rejected') console.error('[foglalas] e-mail:', x.reason && x.reason.message); });
+}
+
+// a Stripe-webhook ága: az óra díja befizetve → a foglalás végleges (ha az időpont még érvényes), különben visszautalás
+async function oraFizetve(sess) {
+  const id = Number(sess.metadata && sess.metadata.jelentkezes_id);
+  if (!id) return;
+  const pi = typeof sess.payment_intent === 'string' ? sess.payment_intent : (sess.payment_intent && sess.payment_intent.id) || null;
+  const osszeg = Math.round((sess.amount_total || 0) / 100);
+  const j = (await K.supabase(`jelentkezesek?id=eq.${id}&select=*`, { method: 'GET' }))[0];
+  if (!j) return fizetesVisszautal(pi, null, 'nincs ilyen jelentkezés');
+  if (j.fizetes_statusz === 'fizetve') {
+    if (j.stripe_payment_intent && j.stripe_payment_intent !== pi) return fizetesVisszautal(pi, j, 'dupla fizetés', 'Ugyanarra az órára kétszer érkezett befizetés, a másodikat visszautaltam. A foglalás érvényes.');
+    return; // ugyanannak az eseménynek az ismétlése
+  }
+  // érvényes-e még a foglalás: nyitott vagy épp lejárt, jövőbeli, és az időpontot közben senki más nem vette el
+  const t0 = Date.parse(j.elso_ora_kezdes), t1 = t0 + (j.elso_ora_perc || 60) * 60e3, sz = SZUNET_PERC * 60e3;
+  let ok = null;
+  if (!['megerositesre_var', 'lejart'].includes(j.statusz) || j.foglalo_statusz) ok = 'a foglalás már lezárult';
+  else if (!(t0 > Date.now())) ok = 'az óra időpontja már elmúlt';
+  else if ((await foglaltSavok(t0, t1, j.id)).some((x) => t0 < x.e + sz && t1 > x.s - sz)) ok = 'az időpontot közben más foglalta le';
+  if (ok) {
+    await K.supabase(`jelentkezesek?id=eq.${j.id}`, { method: 'PATCH', body: JSON.stringify({ fizetes_statusz: 'visszautalva', stripe_payment_intent: pi }) }).catch(() => {});
+    return fizetesVisszautal(pi, j, ok, `A(z) ${mikor(j.elso_ora_kezdes)} időpontra szóló foglalás a fizetés beérkezésekor már nem volt érvényes (${ok}), ezért a befizetett ${ft(osszeg)} összeget visszautaltam arra a kártyára, amellyel fizetett.`);
+  }
+  const kesz = await veglegesit(j, { fizetes_statusz: 'fizetve', fizetve_osszeg: osszeg, fizetve_at: new Date().toISOString(), stripe_session_id: sess.id, stripe_payment_intent: pi }, ['megerositesre_var', 'lejart']);
+  if (!kesz) {
+    // közben (párhuzamosan) már véglegesítették: ha másik fizetéssel, ezt visszautaljuk
+    const m = (await K.supabase(`jelentkezesek?id=eq.${id}&select=stripe_payment_intent`, { method: 'GET' }))[0];
+    if (m && m.stripe_payment_intent && m.stripe_payment_intent !== pi) await fizetesVisszautal(pi, j, 'dupla fizetés', 'Ugyanarra az órára kétszer érkezett befizetés, a másodikat visszautaltam. A foglalás érvényes.');
+  }
+}
+
+// lemondáskor (24 óránál korábban, vagy ha a tanár mondja le): az előre kifizetett díj automatikus visszautalása
+// → null (nem volt online fizetés / már visszautalva) | { id, osszeg }; hibánál kivételt dob
+async function oraVisszaterites(ora, ok) {
+  if (!ora || !ora.stripe_payment_intent || ora.visszaterites_at) return null;
+  let r;
+  try {
+    r = await K.stripe('refunds', { payment_intent: ora.stripe_payment_intent, 'metadata[ora_id]': String(ora.id), 'metadata[ok]': String(ok || 'lemondás').slice(0, 400) });
+  } catch (e) {
+    if (/already been refunded|charge_already_refunded/i.test(e.message)) r = { id: 'mar_visszautalva', amount: null };
+    else throw e;
+  }
+  const most = new Date().toISOString();
+  await K.supabase(`orak?id=eq.${ora.id}`, { method: 'PATCH', body: JSON.stringify({ visszaterites_at: most, visszaterites_id: r.id }) });
+  const bef = await K.supabase(`befizetesek?stripe_payment_intent=eq.${encodeURIComponent(ora.stripe_payment_intent)}&select=id,osszeg,megjegyzes`, { method: 'GET' }).catch(() => []);
+  for (const x of bef) {
+    // a befizetés nullázódik (az egyenleg így helyes marad), a megjegyzés megőrzi az eredeti összeget
+    await K.supabase(`befizetesek?id=eq.${x.id}`, { method: 'PATCH', body: JSON.stringify({ osszeg: 0, megjegyzes: `${x.megjegyzes || ''} – VISSZAUTALVA ${bpDatum(Date.now())} (${ft(x.osszeg)}, ${ok || 'lemondás'})`.slice(0, 1000) }) }).catch(() => {});
+  }
+  return { id: r.id, osszeg: r.amount ? Math.round(r.amount / 100) : (ora.ar || 0) };
+}
+
+// a tanár / admin mondta le (vagy jelölte díjmentesen elmaradtnak) az előre fizetett órát: visszautalás + értesítés
+async function visszateritesLevel(t, ora, vissza) {
+  const cimek = await tanitvanyCimek(t);
+  if (!cimek.length) return;
+  await K.level({ from: K.FELADO(), to: cimek, reply_to: K.CIMZETT(), subject: `Visszautaltam az óra díját – ${mikor(ora.kezdes)}`,
+    html: T.sablon({ elonezet: 'Az óra elmarad, a díjat visszautaltam.', felirat: 'VISSZAUTALÁS', cim: 'Az óra díját visszautaltam',
+      belso: p('Szia!') + p(`${esc(t.nev)} ${esc(mikor(ora.kezdes))}-kor kezdődő órája elmarad.`)
+        + doboz(`Az előre kifizetett díjat (<b>${ft(vissza.osszeg)}</b>) visszautaltam arra a kártyára, amellyel fizettél. A bank általában 5–10 munkanapon belül jóváírja.`, '#1F6F64')
+        + p('<br>Kérdés esetén válaszolj erre a levélre, vagy hívj: +36 30 216 5768.') }) });
+}
+
+/* ---------- a Stripe-webhook ága: a régi foglaló befizetve ---------- */
 async function foglaloFizetve(sess) {
   const id = Number(sess.metadata && sess.metadata.jelentkezes_id);
   if (!id) return;
@@ -430,9 +595,10 @@ async function tanitvanyAr(t) {
 
 module.exports = {
   HETI_REND, SZUNET_PERC, ELORE_MIN_ORA, ELORE_MAX_NAP, HELY_ROVID, bpIdo, bpDatum, bpNap, foglaltSavok, szabadIdopontok, szabadE, percOsztalyra, tanitvanyAr,
-  PROGRAM, FOGLALO_FT, LEMONDASI_HATAR_ORA, DIJ_TOL, MEGEROSITES_ORA, ASZF_URL, HELY,
+  PROGRAM, ORA_PROGRAM, FOGLALO_FT, LEMONDASI_HATAR_ORA, DIJ_TOL, MEGEROSITES_ORA, ASZF_URL, HELY,
   ujToken, tokenHash, dijKoteles, elsoIngyenes, INGYENES_ELSO_ORA_VEGE, hatarIdo, mikor, cimzett, diakNev, keresztnev, ft,
   megerositoLevel, veglegesLevel, foglaloLevel, foglalasLevel, emlekeztetoLevel, lemondasLevel, tanitvanyCimek,
   tanitvanyEsOra, naptarSzinkron, foglaloFizetve, veglegesit, tanitvanyKeres,
+  jelentkezesDij, fizetesInditas, oraFizetve, oraVisszaterites, visszateritesLevel, szolgaltatasOsztalyra,
   tanitvanyAzonositora, visszateroCimzett, tanitvanyOsztaly, takar,
 };
