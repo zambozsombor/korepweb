@@ -26,8 +26,8 @@ var KARACSONY_VEGE = '2027-01-07';
   function css(t) { var s = document.createElement('style'); s.id = 'pm-xmas-css'; s.textContent = t; document.head.appendChild(s); }
   css(
     '#pm-ho{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}' +
-    '.pm-x{position:absolute;pointer-events:none;user-select:none}' +
-    '.pm-x svg{display:block;width:100%;height:100%;overflow:visible}' +
+    '.pm-dsz{position:absolute;top:auto;right:auto;bottom:auto;left:auto;pointer-events:none;user-select:none}' +
+    '.pm-dsz svg{display:block;width:100%;height:100%;overflow:visible}' +
     /* sapka: a karima átlósan ráül a kártya sarkára, a csúcs kifelé lóg */
     '.pm-sapka{top:-67px;right:-66px;width:112px;height:103px;z-index:3;transform:rotate(40deg);filter:drop-shadow(0 6px 8px rgba(20,33,31,.22))}' +
     /* magyalág a kártya bal felső sarkán */
@@ -44,7 +44,7 @@ var KARACSONY_VEGE = '2027-01-07';
     '.pm-izzo-feny{animation:pm-vill 2.8s ease-in-out infinite alternate}' +
     '@keyframes pm-vill{from{opacity:.15}to{opacity:.75}}' +
     /* hóember a hullámon */
-    '.pm-hoember{width:86px;height:118px;z-index:1;left:calc(22.9% - 43px);bottom:196px;filter:drop-shadow(0 6px 8px rgba(20,33,31,.14))}' +
+    '.pm-hoember{width:86px;height:118px;z-index:3;left:calc(22.9% - 43px);bottom:196px;filter:drop-shadow(0 6px 8px rgba(20,33,31,.14))}' +
     '@media (min-width:1200px){.pm-hoember{width:100px;height:137px;left:calc(22.9% - 50px)}}' +
     '@media (prefers-reduced-motion:reduce){.pm-izzo-feny{animation:none;opacity:.45}}' +
     '@media (max-width:1100px){.pm-gombok{right:auto;left:calc(50% - 100px)}}' +
@@ -149,7 +149,7 @@ var KARACSONY_VEGE = '2027-01-07';
   function hely(el) { if (el && getComputedStyle(el).position === 'static') el.style.position = 'relative'; return el; }
   function tesz(el, cls, html) {
     if (!el || el.querySelector('.' + cls)) return null;
-    hely(el); var d = document.createElement('div'); d.className = 'pm-x ' + cls; d.setAttribute('aria-hidden', 'true'); d.innerHTML = html; el.appendChild(d); return d;
+    hely(el); var d = document.createElement('div'); d.className = 'pm-dsz ' + cls; d.setAttribute('aria-hidden', 'true'); d.innerHTML = html; el.appendChild(d); return d;
   }
 
   function dekor() {
