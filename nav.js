@@ -83,3 +83,11 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* Karácsonyi díszítés betöltése – a be/ki kapcsoló a karacsony.js első soraiban van */
+(function () {
+  if (document.getElementById('pm-xmas-js')) return;
+  var s = document.createElement('script'); s.id = 'pm-xmas-js'; s.defer = true;
+  s.src = 'https://www.papaimatek.hu/karacsony.js';
+  (document.head || document.documentElement).appendChild(s);
+})();
