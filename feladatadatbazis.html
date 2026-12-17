@@ -88,7 +88,7 @@
 }
 </script>
 <!--va--><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};window.va("beforeSend",function(e){try{var u=new URL(e.url);u.search="";u.hash="";if(window.__vaLast===u.pathname)return null;window.__vaLast=u.pathname;e.url=u.toString();}catch(x){}return e;});</script><script defer src="/_vercel/insights/script.js"></script>
-<link rel="stylesheet" href="/erettsegi/style.css?v=20261112">
+<link rel="stylesheet" href="/erettsegi/style.css?v=20261217">
 <style>
 /* felvételi feladatbank: témasáv + osztályválasztó az érettségi rendszerében */
 .band-fv{display:flex;flex-wrap:wrap}
@@ -131,7 +131,7 @@ body.panel-closed .ptoggle{background:var(--patina);border-color:var(--patina);c
 .pm-social-in{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px 26px;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}
 .pm-social-head{flex:1 1 280px;min-width:0}
 .pm-social-head .ps-k{display:inline-block;color:var(--ochre);background:var(--ochre-soft);font-weight:700;font-size:12px;letter-spacing:.1em;padding:4px 11px;border-radius:999px;margin-bottom:10px}
-.pm-social-head .ps-title{font:800 clamp(21px,2.6vw,26px)/1.15 var(--head);color:var(--ink)}
+.pm-social-head .ps-title{font:600 clamp(21px,2.6vw,26px)/1.15 var(--head);color:var(--ink)}
 .pm-social-head p{margin:6px 0 0;color:var(--muted);font-size:16px}
 .pm-social-btns{display:flex;gap:10px;flex-wrap:wrap}
 .ps-btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:15.5px;padding:11px 18px;border-radius:10px;color:var(--ink);background:var(--bg);border:1px solid var(--line)}
@@ -146,16 +146,15 @@ body.panel-closed .ptoggle{background:var(--patina);border-color:var(--patina);c
 <header class="pm-header">
   <div class="header-inner">
     <div class="header-left">
-      <a class="logo" href="https://www.papaimatek.hu/">papaimatek<span>.hu</span></a>
-      <button class="menu-toggle" id="menuToggle" aria-label="Menü megnyitása" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
-      <nav class="submenu" id="submenu" aria-label="Almenü">
-        <div class="submenu-title">Menü</div><a href="https://www.papaimatek.hu/">Főoldal</a><a href="https://www.papaimatek.hu/#arak">Órák és árak</a><a href="https://www.papaimatek.hu/feladatadatbazis.html" aria-current="page">Felvételi feladatok</a><a href="https://www.papaimatek.hu/erettsegi/">Érettségi feladatok</a><a href="https://www.papaimatek.hu/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="https://www.papaimatek.hu/matekozz-app/">Matekozz app</a><a href="https://www.papaimatek.hu/haladas.html">Haladásom</a></nav>
+      <a class="logo" href="/">papaimatek<span>.hu</span></a>
+      <nav class="submenu" id="submenu" aria-label="Főmenü">
+        <div class="submenu-title">Menü</div><a href="/">Főoldal</a><a href="/#arak">Órák és árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="/matekozz-app/">Matekozz app</a><a class="sm-only" href="/haladas.html">Haladásom</a><a class="sm-only" href="/jelentkezes.html">Első órát foglalok</a></nav>
     </div>
     <div class="header-right">
       <div id="authArea" class="auth-area"></div>
+      <a class="header-link" href="/haladas.html">Haladásom</a>
       <a class="header-cta" href="/jelentkezes.html">Első órát foglalok</a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Menü megnyitása" aria-expanded="false" aria-controls="submenu"><span></span><span></span><span></span></button>
     </div>
   </div>
 </header>
@@ -274,6 +273,6 @@ body.panel-closed .ptoggle{background:var(--patina);border-color:var(--patina);c
     document.addEventListener('click',function(e){ if(!m.contains(e.target)){ m.classList.remove('open'); t.classList.remove('open'); t.setAttribute('aria-expanded',false); } }); })();
 </script>
 <script src="/promo.js?v=4" defer></script>
-<script src="/nav.js?v=2" defer></script>
+<script src="/nav.js?v=3" defer></script>
 </body>
 </html>

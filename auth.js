@@ -44,14 +44,14 @@
       + '.auth-area{display:flex;align-items:center;}.auth-area .pm-reg{display:none}'
       + '.pm-btn{font-family:"Hanken Grotesk",sans-serif;font-weight:700;border-radius:999px;cursor:pointer;border:none;line-height:1;transition:filter .15s ease,background .15s ease;}'
       + '.pm-btn:hover{filter:brightness(1.05);}'
-      + '.pm-login{background:var(--patina-soft);color:#164F47;padding:10px 18px;font-size:15.5px;}'
+      + '.pm-login{background:var(--patina-soft);color:#163F3A;padding:10px 18px;font-size:15.5px;}'
       + '.pm-user{display:flex;align-items:center;gap:9px;}'
       + '.pm-hi{color:var(--ink);font-weight:700;font-size:15px;white-space:nowrap;}'
-      + '.pm-logout{background:transparent;border:1.5px solid #DCE0DA;color:var(--ink);padding:7px 13px;font-size:14px;}'
+      + '.pm-logout{background:transparent;border:1.5px solid #DCE3E0;color:var(--ink);padding:7px 13px;font-size:14px;}'
       + '.pm-overlay{position:fixed;inset:0;background:rgba(29,39,51,0.45);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s ease;}'
       + '.pm-overlay.open{opacity:1;pointer-events:auto;}'
-      + '.pm-card{background:var(--paper);color:var(--ink);border:1px solid #DCE0DA;border-radius:24px;box-shadow:0 24px 60px rgba(29,39,51,0.14);max-width:420px;width:100%;max-height:88vh;overflow:auto;padding:30px 26px;position:relative;transform:translateY(8px);transition:transform .2s ease;}'
-      + '.pm-acc-label select{display:block;width:100%;margin-top:6px;padding:11px 14px;border-radius:12px;border:1.5px solid #DCE0DA;background:var(--bg);color:var(--ink);font-family:"Hanken Grotesk",sans-serif;font-size:16px;box-sizing:border-box;}'
+      + '.pm-card{background:var(--paper);color:var(--ink);border:1px solid #DCE3E0;border-radius:24px;box-shadow:0 24px 60px rgba(29,39,51,0.14);max-width:420px;width:100%;max-height:88vh;overflow:auto;padding:30px 26px;position:relative;transform:translateY(8px);transition:transform .2s ease;}'
+      + '.pm-acc-label select{display:block;width:100%;margin-top:6px;padding:11px 14px;border-radius:12px;border:1.5px solid #DCE3E0;background:var(--bg);color:var(--ink);font-family:"Hanken Grotesk",sans-serif;font-size:16px;box-sizing:border-box;}'
       + '.pm-overlay.open .pm-card{transform:translateY(0);}'
       + '.pm-card h3{font-family:"Hanken Grotesk",sans-serif;margin:0 0 8px;font-size:23px;color:var(--ink);}'
       + '.pm-card p{margin:0 0 18px;font-size:15.5px;line-height:1.55;color:var(--muted);}'
@@ -70,28 +70,28 @@
       + '.pm-primary:disabled{opacity:.5;cursor:not-allowed;}'
       + '.pm-linkbtn{display:inline-block;background:none;border:none;color:var(--muted);font-size:13.5px;text-decoration:underline;cursor:pointer;margin-top:12px;padding:0;}'
       + '.pm-user{position:relative;display:flex;align-items:center;}'
-      + '.pm-avatar{width:40px;height:40px;border-radius:50%;border:2px solid #DCE0DA;background:var(--patina);color:#fff;font-family:"Hanken Grotesk",sans-serif;font-weight:800;font-size:18.5px;cursor:pointer;overflow:hidden;padding:0;display:flex;align-items:center;justify-content:center;}'
+      + '.pm-avatar{width:40px;height:40px;border-radius:50%;border:2px solid #DCE3E0;background:var(--patina);color:#fff;font-family:"Hanken Grotesk",sans-serif;font-weight:600;font-size:18.5px;cursor:pointer;overflow:hidden;padding:0;display:flex;align-items:center;justify-content:center;}'
       + '.pm-avatar img{width:100%;height:100%;object-fit:cover;display:block;}'
       + '.pm-avatar:hover{filter:brightness(1.05);}'
-      + '.pm-menu{position:absolute;top:calc(100% + 10px);right:0;background:var(--paper);border:1px solid #DCE0DA;border-radius:16px;box-shadow:0 18px 40px rgba(29,39,51,0.14);padding:8px;min-width:210px;display:flex;flex-direction:column;gap:2px;z-index:300;}'
+      + '.pm-menu{position:absolute;top:calc(100% + 10px);right:0;background:var(--paper);border:1px solid #DCE3E0;border-radius:16px;box-shadow:0 18px 40px rgba(29,39,51,0.14);padding:8px;min-width:210px;display:flex;flex-direction:column;gap:2px;z-index:300;}'
       + '.pm-menu[hidden]{display:none!important;}'
-      + '.pm-menu-name{font-family:"Hanken Grotesk",sans-serif;font-weight:700;font-size:15px;color:var(--ink);padding:8px 12px 8px;border-bottom:1px solid #DCE0DA;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+      + '.pm-menu-name{font-family:"Hanken Grotesk",sans-serif;font-weight:700;font-size:15px;color:var(--ink);padding:8px 12px 8px;border-bottom:1px solid #DCE3E0;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
       + '.pm-menu-item{display:block;text-align:left;background:transparent;border:none;color:var(--ink);font-family:"Hanken Grotesk",sans-serif;font-weight:600;font-size:15.5px;padding:11px 12px;border-radius:10px;cursor:pointer;text-decoration:none;}'
       + '.pm-menu-item:hover{background:var(--hover);}'
       + '.pm-menu-item.pm-danger{color:#b3261e;}'
       + '.pm-acc-av{display:flex;align-items:center;gap:16px;margin:6px 0 18px;}'
-      + '.pm-acc-avpic{width:72px;height:72px;border-radius:50%;overflow:hidden;background:var(--patina);color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Hanken Grotesk",sans-serif;font-weight:800;font-size:30px;flex:none;}'
+      + '.pm-acc-avpic{width:72px;height:72px;border-radius:50%;overflow:hidden;background:var(--patina);color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Hanken Grotesk",sans-serif;font-weight:600;font-size:30px;flex:none;}'
       + '.pm-acc-avpic img{width:100%;height:100%;object-fit:cover;}'
-      + '.pm-acc-upload{background:transparent;border:1.5px solid #DCE0DA;color:var(--ink);font-family:"Hanken Grotesk",sans-serif;font-weight:700;font-size:14.5px;padding:9px 14px;border-radius:999px;cursor:pointer;display:inline-block;}'
+      + '.pm-acc-upload{background:transparent;border:1.5px solid #DCE3E0;color:var(--ink);font-family:"Hanken Grotesk",sans-serif;font-weight:700;font-size:14.5px;padding:9px 14px;border-radius:999px;cursor:pointer;display:inline-block;}'
       + '.pm-acc-label{display:block;font-size:14px;color:var(--muted);margin-bottom:16px;font-weight:600;}'
-      + '.pm-acc-label input{display:block;width:100%;margin-top:6px;padding:11px 14px;border-radius:12px;border:1.5px solid #DCE0DA;background:var(--bg);color:var(--ink);font-family:"Hanken Grotesk",sans-serif;font-size:16px;box-sizing:border-box;}'
+      + '.pm-acc-label input{display:block;width:100%;margin-top:6px;padding:11px 14px;border-radius:12px;border:1.5px solid #DCE3E0;background:var(--bg);color:var(--ink);font-family:"Hanken Grotesk",sans-serif;font-size:16px;box-sizing:border-box;}'
       + '.pm-acc-check{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:var(--ink);cursor:pointer;line-height:1.5;margin:2px 0 18px;}'
       + '.pm-acc-check input[type=checkbox]{margin-top:2px;width:18px;height:18px;flex:none;accent-color:var(--patina);}'
-      + '.pm-login-cta{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;background:var(--paper);border:1px solid #DCE0DA;border-radius:18px;padding:14px 20px;margin:0 auto 18px;max-width:680px;text-align:center;}'
+      + '.pm-login-cta{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;background:var(--paper);border:1px solid #DCE3E0;border-radius:18px;padding:14px 20px;margin:0 auto 18px;max-width:680px;text-align:center;}'
       + '.pm-login-cta .cta-txt{font-family:"Hanken Grotesk",sans-serif;font-weight:700;font-size:16px;color:var(--ink);}'
-      + '.pm-cta-login{background:var(--patina-soft);color:#164F47;font-family:"Hanken Grotesk",sans-serif;font-weight:700;font-size:15px;border:none;border-radius:999px;padding:9px 18px;cursor:pointer;white-space:nowrap;}'
+      + '.pm-cta-login{background:var(--patina-soft);color:#163F3A;font-family:"Hanken Grotesk",sans-serif;font-weight:700;font-size:15px;border:none;border-radius:999px;padding:9px 18px;cursor:pointer;white-space:nowrap;}'
       + '.pm-cta-login:hover{filter:brightness(1.05);}'
-      + '.pm-reg{background:transparent;border:1.5px solid #DCE0DA;color:var(--ink);padding:8.5px 16px;font-size:15px;margin-right:8px;}'
+      + '.pm-reg{background:transparent;border:1.5px solid #DCE3E0;color:var(--ink);padding:8.5px 16px;font-size:15px;margin-right:8px;}'
       + '.pm-tabs{display:flex;gap:4px;background:rgba(29,39,51,0.072);border-radius:999px;padding:4px;margin:0 30px 18px 0;}'
       + '.pm-tabs button{flex:1;border:none;background:transparent;color:var(--muted);font-family:"Hanken Grotesk",sans-serif;font-weight:700;font-size:16px;padding:9px 12px;border-radius:999px;cursor:pointer;}'
       + '.pm-tabs button[aria-selected="true"]{background:var(--patina);color:#fff;}'
@@ -104,23 +104,23 @@
       + '.pm-switch .pm-linkbtn{margin:0;font-size:14.5px;color:var(--patina);}'
       + '.pm-google:disabled{opacity:.5;cursor:not-allowed;}'
       + '.pm-tabs[hidden],.pm-pane[hidden]{display:none!important;}'
-      + '.pm-login{background:#1F6F64;color:#fff;border-radius:8px;}.pm-login:hover{background:#185A51;filter:none;}.pm-reg{border-radius:8px;}.pm-card{font-family:"Hanken Grotesk",system-ui,sans-serif;border-radius:18px;}.pm-linkbtn,.pm-tabs button,.pm-menu-item,.pm-primary,.pm-google{font-family:inherit;}.pm-primary{border-radius:10px;}.pm-google{border:1px solid #DCE0DA;border-radius:10px;}.pm-cta-login{background:#1F6F64;color:#fff;border-radius:8px;}.pm-login-cta{background:#FFFFFD;border:1px solid #DCE0DA;}'
-      + '.pm-rate-pop{position:fixed;z-index:3000;background:#FFFFFD;border:1px solid #DCE0DA;border-radius:14px;box-shadow:0 18px 40px rgba(29,39,51,.16);padding:12px;font-family:"Hanken Grotesk",system-ui,sans-serif;color:#1D2733;width:248px;}'
+      + '.pm-login{background:#1F7A6E;color:#fff;border-radius:8px;}.pm-login:hover{background:#163F3A;filter:none;}.pm-reg{border-radius:8px;}.pm-card{font-family:"Hanken Grotesk",system-ui,sans-serif;border-radius:18px;}.pm-linkbtn,.pm-tabs button,.pm-menu-item,.pm-primary,.pm-google{font-family:inherit;}.pm-primary{border-radius:10px;}.pm-google{border:1px solid #DCE3E0;border-radius:10px;}.pm-cta-login{background:#1F7A6E;color:#fff;border-radius:8px;}.pm-login-cta{background:#FFFFFF;border:1px solid #DCE3E0;}'
+      + '.pm-rate-pop{position:fixed;z-index:3000;background:#FFFFFF;border:1px solid #DCE3E0;border-radius:14px;box-shadow:0 18px 40px rgba(29,39,51,.16);padding:12px;font-family:"Hanken Grotesk",system-ui,sans-serif;color:#14211F;width:248px;}'
       + '.pm-rate-pop .pr-t{font-weight:700;font-size:15px;margin:0 0 8px;}'
       + '.pm-rate-row{display:flex;gap:6px;}'
-      + '.pm-rate-b{flex:1;height:38px;border-radius:9px;border:1.5px solid #DCE0DA;background:#F6F5EF;color:#1D2733;font:800 16px "Hanken Grotesk",sans-serif;cursor:pointer;padding:0;transition:transform .1s;}'
+      + '.pm-rate-b{flex:1;height:38px;border-radius:9px;border:1.5px solid #DCE3E0;background:#F3F7F5;color:#14211F;font:600 16px "Hanken Grotesk",sans-serif;cursor:pointer;padding:0;transition:transform .1s;}'
       + '.pm-rate-b:hover{transform:translateY(-1px);border-color:var(--rc);}'
       + '.pm-rate-b.on{background:var(--rc);border-color:var(--rc);color:#fff;}'
-      + '.pm-rate-lbl{display:flex;justify-content:space-between;font-size:12.5px;color:#5B6672;margin-top:5px;}'
-      + '.pm-rate-x{margin-top:10px;background:none;border:0;color:#5B6672;text-decoration:underline;font:500 13.5px "Hanken Grotesk",sans-serif;cursor:pointer;padding:0;}'
-      + '.pm-rate-chip{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 5px;border-radius:8px;border:2px solid #DCE0DA;background:#FFFFFD;color:transparent;font:800 14.5px "Hanken Grotesk",sans-serif;cursor:pointer;flex:none;line-height:1;}'
-      + '.pm-rate-chip:hover{border-color:#1F6F64;}'
-      + '.pm-rate-chip.on{border-color:var(--rc,#1F6F64);background:var(--rc,#1F6F64);color:#fff;}'
+      + '.pm-rate-lbl{display:flex;justify-content:space-between;font-size:12.5px;color:#56605E;margin-top:5px;}'
+      + '.pm-rate-x{margin-top:10px;background:none;border:0;color:#56605E;text-decoration:underline;font:500 13.5px "Hanken Grotesk",sans-serif;cursor:pointer;padding:0;}'
+      + '.pm-rate-chip{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 5px;border-radius:8px;border:2px solid #DCE3E0;background:#FFFFFF;color:transparent;font:600 14.5px "Hanken Grotesk",sans-serif;cursor:pointer;flex:none;line-height:1;}'
+      + '.pm-rate-chip:hover{border-color:#1F7A6E;}'
+      + '.pm-rate-chip.on{border-color:var(--rc,#1F7A6E);background:var(--rc,#1F7A6E);color:#fff;}'
       + '.pm-rate-inline{display:inline-flex;align-items:center;}'
-      + '.pri-tog{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 12px;border:1.5px solid #DCE0DA;border-radius:999px;background:#FFFFFD;color:#1D2733;font:700 14.5px "Hanken Grotesk",sans-serif;cursor:pointer;white-space:nowrap;}'
-      + '.pri-tog:hover{border-color:#1F6F64;}'
-      + '.pri-v{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:var(--rc);color:#fff;font-weight:800;font-size:13.5px;}'
-      + '.pri-c{font-size:11px;color:#5B6672;transition:transform .15s;}'
+      + '.pri-tog{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 12px;border:1.5px solid #DCE3E0;border-radius:999px;background:#FFFFFF;color:#14211F;font:700 14.5px "Hanken Grotesk",sans-serif;cursor:pointer;white-space:nowrap;}'
+      + '.pri-tog:hover{border-color:#1F7A6E;}'
+      + '.pri-v{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:var(--rc);color:#fff;font-weight:600;font-size:13.5px;}'
+      + '.pri-c{font-size:11px;color:#56605E;transition:transform .15s;}'
       + '.pri-tog[aria-expanded="true"] .pri-c{transform:rotate(180deg);}'
       + '.pm-rate-badge{display:inline-flex;align-items:center;gap:5px;font:700 12.5px "Hanken Grotesk",sans-serif;color:#fff;background:var(--rc);border-radius:999px;padding:2px 9px;white-space:nowrap;}'
       + '@media(max-width:760px){.header-right{gap:8px;}.pm-login,.pm-reg{padding:7px 11px;font-size:13px;}.pm-reg{margin-right:4px;}.header-cta{font-size:12.5px;padding:7px 11px;}}';
@@ -612,7 +612,7 @@
 
   /* ---------- 1–5 értékelés (feladatbankok, haladás) ---------- */
   PM.RATE = {
-    colors: { 1: '#B3261E', 2: '#C25E1F', 3: '#9A6E1C', 4: '#3E8C7D', 5: '#1F6F64' },
+    colors: { 1: '#B3261E', 2: '#C25E1F', 3: '#9A6E1C', 4: '#3E8C7D', 5: '#1F7A6E' },
     labels: { 1: 'Nagyon nehezen ment', 2: 'Nehezen ment', 3: 'Közepesen ment', 4: 'Jól ment', 5: 'Nagyon jól ment' },
     short: { 1: 'nagyon nehéz', 2: 'nehéz', 3: 'közepes', 4: 'jól ment', 5: 'nagyon jól' }
   };
@@ -624,7 +624,7 @@
   PM.rateChip = function (el, rate) {
     var on = rate !== null && rate !== undefined;
     el.classList.toggle('on', on);
-    el.style.setProperty('--rc', rate ? PM.RATE.colors[rate] : '#1F6F64');
+    el.style.setProperty('--rc', rate ? PM.RATE.colors[rate] : '#1F7A6E');
     el.textContent = on ? (rate ? String(rate) : '\u2713') : '';
     el.title = on ? (rate ? PM.RATE.labels[rate] + ' (' + rate + '/5)' : 'Kész – kattints az értékeléshez') : 'Értékeld 1–5-ig, hogy ment';
     el.setAttribute('aria-label', el.title);
@@ -670,7 +670,7 @@
     function draw(c) {
       val = c; var on = c !== null && c !== undefined;
       btn.innerHTML = '<span class="pri-t">Hogy ment?</span>'
-        + (on ? '<span class="pri-v" style="--rc:' + (c ? PM.RATE.colors[c] : '#1F6F64') + '">' + (c ? c : '\u2713') + '</span>' : '')
+        + (on ? '<span class="pri-v" style="--rc:' + (c ? PM.RATE.colors[c] : '#1F7A6E') + '">' + (c ? c : '\u2713') + '</span>' : '')
         + '<span class="pri-c" aria-hidden="true">\u25BE</span>';
       btn.title = on ? (c ? PM.RATE.labels[c] + ' (' + c + '/5) – kattints a módosításhoz' : 'Kész – kattints az értékeléshez') : 'Értékeld 1–5-ig, hogy ment';
     }

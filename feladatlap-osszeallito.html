@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Poppins:wght@300;400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/pm.css?v=20261216">
+<link rel="stylesheet" href="/pm.css?v=20261217">
 <style>
 main{max-width:1180px;margin:0 auto;padding:30px 22px 80px}
 .top h1{margin:0;font-size:36px}.top p{margin:6px 0 22px;color:var(--muted);max-width:760px}
@@ -44,7 +44,7 @@ main{max-width:1180px;margin:0 auto;padding:30px 22px 80px}
 .segs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}.segs .seg{margin:0}
 .seg.sm button{font-size:14px;padding:8px 13px}
 .mrow{justify-content:space-between;align-items:center;margin:-2px 0 8px}.talalat{font:700 13px/1.2 var(--sans);color:var(--muted)}
-.bd{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:30px;height:26px;padding:0 6px;border-radius:7px;color:#fff;font:800 13px/1 var(--sans);font-style:normal;letter-spacing:.02em}
+.bd{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:30px;height:26px;padding:0 6px;border-radius:7px;color:#fff;font:600 13px/1 var(--sans);font-style:normal;letter-spacing:.02em}
 .dd{position:relative;display:block}
 .ddb{display:flex;align-items:center;gap:8px;height:43px;padding:0 10px 0 9px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
 .ddb .chev{color:var(--muted);font-size:13px}
@@ -56,11 +56,11 @@ main{max-width:1180px;margin:0 auto;padding:30px 22px 80px}
 select,input[type=text]{min-width:0;max-width:100%;font:500 16px/1.2 var(--sans);color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
 .tl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .tl li{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line)}
-.tl .n{font:800 16px/1 var(--serif);min-width:34px;color:var(--patina)}
+.tl .n{font:600 16px/1 var(--serif);min-width:34px;color:var(--patina)}
 .tl .tx{flex:1;min-width:0;font-size:15px;line-height:1.3}
 .tl .tx small{display:block;color:var(--muted);font-size:13px}
 .tl .tx span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.add{font:800 18px/1 var(--sans);width:36px;height:36px;border-radius:10px;border:1px solid var(--patina);background:#fff;color:var(--patina);cursor:pointer;flex:none}
+.add{font:600 18px/1 var(--sans);width:36px;height:36px;border-radius:10px;border:1px solid var(--patina);background:#fff;color:var(--patina);cursor:pointer;flex:none}
 .add.in{background:var(--patina);color:#fff}
 .mini{font:700 13px/1 var(--sans);border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:7px 10px;cursor:pointer}
 .mini:hover{border-color:var(--patina);color:var(--patina)}
@@ -104,8 +104,8 @@ select,input[type=text]{min-width:0;max-width:100%;font:500 16px/1.2 var(--sans)
  .acts{grid-template-columns:1fr}
  .acts .btn{padding:15px}
  .mbar{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:50;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:16px;background:var(--ink);color:#fff;box-shadow:0 12px 34px rgba(15,25,35,.3);transition:transform .2s,opacity .2s}
- .mbar b{font:800 16px/1.2 var(--sans);flex:1}.mbar b small{display:block;font:500 13px/1.2 var(--sans);opacity:.75}
- .mbar button{font:800 15px/1 var(--sans);border:0;border-radius:11px;padding:12px 14px;background:var(--patina);color:#fff;cursor:pointer}
+ .mbar b{font:600 16px/1.2 var(--sans);flex:1}.mbar b small{display:block;font:500 13px/1.2 var(--sans);opacity:.75}
+ .mbar button{font:600 15px/1 var(--sans);border:0;border-radius:11px;padding:12px 14px;background:var(--patina);color:#fff;cursor:pointer}
  .mbar.hide{transform:translateY(140%);opacity:0;pointer-events:none}
 }
 .kh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.kh h2{margin:0}
@@ -114,19 +114,18 @@ select,input[type=text]{min-width:0;max-width:100%;font:500 16px/1.2 var(--sans)
 </head>
 <body>
 
-<header>
+<header class="pm-header">
   <div class="header-inner">
     <div class="header-left">
       <a class="logo" href="/">papaimatek<span>.hu</span></a>
-      <button class="menu-toggle" id="menuToggle" aria-label="Menü megnyitása" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
-      <nav class="submenu" id="submenu" aria-label="Almenü">
-        <div class="submenu-title">Menü</div><a href="/">Főoldal</a><a href="/#arak">Órák és árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="/matekozz-app/">Matekozz app</a><a href="/haladas.html">Haladásom</a></nav>
+      <nav class="submenu" id="submenu" aria-label="Főmenü">
+        <div class="submenu-title">Menü</div><a href="/">Főoldal</a><a href="/#arak">Órák és árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="/matekozz-app/">Matekozz app</a><a class="sm-only" href="/haladas.html">Haladásom</a><a class="sm-only" href="/jelentkezes.html">Első órát foglalok</a></nav>
     </div>
     <div class="header-right">
       <div id="authArea" class="auth-area"></div>
+      <a class="header-link" href="/haladas.html">Haladásom</a>
       <a class="header-cta" href="/jelentkezes.html">Első órát foglalok</a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Menü megnyitása" aria-expanded="false" aria-controls="submenu"><span></span><span></span><span></span></button>
     </div>
   </div>
 </header>
@@ -174,6 +173,6 @@ select,input[type=text]{min-width:0;max-width:100%;font:500 16px/1.2 var(--sans)
 <script src="/feladatsor/pdf-lib.min.js"></script>
 <script src="/feladatsor/fontkit.umd.min.js"></script>
 <script src="/feladatsor/fs-app.js?v=5"></script>
-<script src="/nav.js?v=2" defer></script>
+<script src="/nav.js?v=3" defer></script>
 </body>
 </html>

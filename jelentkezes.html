@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Poppins:wght@300;400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/pm.css?v=20261216">
+<link rel="stylesheet" href="/pm.css?v=20261217">
 <style>
 main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 .jf-intro{max-width:600px}
@@ -35,7 +35,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 .steps{display:flex;align-items:flex-start;justify-content:center;gap:0;margin:0 auto 22px;max-width:560px;list-style:none;padding:0}
 .steps li{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;text-align:center;font-weight:700;font-size:15px;color:var(--muted)}
 .steps li+li::before{content:"";position:absolute;top:19px;right:calc(50% + 26px);left:calc(-50% + 26px);height:2px;background:var(--line);transition:background .25s}
-.steps .dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:2px solid var(--line);font:800 17px/1 var(--sans);color:var(--muted);transition:all .25s;position:relative;z-index:1}
+.steps .dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:2px solid var(--line);font:600 17px/1 var(--sans);color:var(--muted);transition:all .25s;position:relative;z-index:1}
 .steps li.on{color:var(--ink)}
 .steps li.on .dot{border-color:var(--patina);color:var(--patina);box-shadow:0 0 0 4px var(--patina-soft)}
 .steps li.done .dot{background:var(--patina);border-color:var(--patina);color:#fff}
@@ -50,7 +50,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 .who button:hover{border-color:var(--patina);transform:translateY(-1px)}
 .who button[aria-pressed="true"]{border-color:var(--patina);background:#F1F7F5;box-shadow:0 0 0 3px var(--patina-soft)}
 .who .ic{width:46px;height:46px;border-radius:12px;background:var(--patina-soft);display:grid;place-items:center;margin-bottom:6px}
-.who b{font:800 19px/1.2 var(--serif)}
+.who b{font:600 19px/1.2 var(--serif)}
 .who span{color:var(--muted);font-size:15px;line-height:1.4}
 /* 2. lépés */
 .fld{margin:0 0 16px}
@@ -96,7 +96,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 .hopt b{display:block;font-size:17px}
 .hopt small{display:block;color:var(--muted);font-size:14.5px}
 #helyErr{margin-top:8px}
-.idocim{font:800 19px/1.3 var(--serif);margin:26px 0 12px;color:var(--ink)}
+.idocim{font:600 19px/1.3 var(--serif);margin:26px 0 12px;color:var(--ink)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .chk{display:flex;gap:11px;align-items:flex-start;font-size:16px;line-height:1.45;cursor:pointer;margin:0 0 16px;color:var(--ink)}
 .chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--patina)}
@@ -131,19 +131,18 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 </head>
 <body>
 
-<header>
+<header class="pm-header">
   <div class="header-inner">
     <div class="header-left">
       <a class="logo" href="/">papaimatek<span>.hu</span></a>
-      <button class="menu-toggle" id="menuToggle" aria-label="Menü megnyitása" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
-      <nav class="submenu" id="submenu" aria-label="Almenü">
-        <div class="submenu-title">Menü</div><a href="/">Főoldal</a><a href="/#arak">Órák és árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="/matekozz-app/">Matekozz app</a><a href="/haladas.html">Haladásom</a></nav>
+      <nav class="submenu" id="submenu" aria-label="Főmenü">
+        <div class="submenu-title">Menü</div><a href="/">Főoldal</a><a href="/#arak">Órák és árak</a><a href="/feladatadatbazis.html">Felvételi feladatok</a><a href="/erettsegi/">Érettségi feladatok</a><a href="/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="/matekozz-app/">Matekozz app</a><a class="sm-only" href="/haladas.html">Haladásom</a><a class="sm-only" href="/jelentkezes.html">Első órát foglalok</a></nav>
     </div>
     <div class="header-right">
       <div id="authArea" class="auth-area"></div>
+      <a class="header-link" href="/haladas.html">Haladásom</a>
       <a class="header-cta" href="/jelentkezes.html">Első órát foglalok</a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Menü megnyitása" aria-expanded="false" aria-controls="submenu"><span></span><span></span><span></span></button>
     </div>
   </div>
 </header>
@@ -344,12 +343,11 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 <section class="pm-social"><div class="pm-social-in"><div class="pm-social-head"><span class="ps-k">KÖZÖSSÉGI MÉDIA</span><div class="ps-title">Kövess minket, hogy ne maradj le!</div><p>Friss felvételi tippek, feladatok és hírek a Facebookon és a TikTokon.</p></div><div class="pm-social-btns"><a class="ps-btn fb" href="https://www.facebook.com/profile.php?id=61594216435905" target="_blank" rel="noopener" aria-label="Facebook-oldal"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.12 5.32H17V2.14A26.1 26.1 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.6H6.6v3.56h3.08V22h3.68v-9.14h3.06l.46-3.56h-3.52V7.05c0-1.03.28-1.73 1.76-1.73z"/></svg><span>Facebook</span></a><a class="ps-btn tt" href="https://www.tiktok.com/@papaimatek.hu" target="_blank" rel="noopener" aria-label="TikTok-oldal"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-2.59-2.59c.27 0 .53.04.78.12v-3.2a5.8 5.8 0 0 0-.78-.05 5.79 5.79 0 1 0 5.79 5.79V9.01a7.35 7.35 0 0 0 4.28 1.37V7.3a4.28 4.28 0 0 1-3.11-1.48z"/></svg><span>TikTok</span></a></div></div></section>
 <footer class="pm-foot">
 <div class="pf-in">
-  <div><a class="logo" href="/">papaimatek<span>.hu</span></a><p>Zámbó Zsombor – matematika korrepetálás 5–12. osztályosoknak és felvételi felkészítés, személyesen Pápán és online.</p></div>
-  <div class="pf-col"><h4>Kapcsolat</h4><a href="tel:+36302165768">+36 30 216 5768</a><a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a><a href="https://www.facebook.com/profile.php?id=61594216435905" target="_blank" rel="noopener">Facebook</a><a href="https://www.tiktok.com/@papaimatek.hu" target="_blank" rel="noopener">TikTok</a></div>
-  <div class="pf-col"><h4>Gyakorlás</h4><a href="/feladatadatbazis.html">Felvételi feladatbank</a><a href="/felveteli/">Felvételi feladatsorok – 8. osztály</a><a href="/6-osztaly/felveteli/">6. osztály</a><a href="/4-osztaly/felveteli/">4. osztály</a><a href="/temakor/">Témakörök</a><a href="/erettsegi/">Érettségi feladatbank</a><a href="/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="/matekozz-app/">Matekozz Milóval! app</a></div>
-  <div class="pf-col"><h4>Információ</h4><a href="/#arak">Órák és árak</a><a href="/jelentkezes.html">Jelentkezés</a><a href="/aszf-orak.html">ÁSZF – egyéni órák</a><a href="/aszf.html">ÁSZF – weboldal</a><a href="/adatkezeles.html">Adatkezelési tájékoztató</a></div>
+  <div><a class="logo" href="/">papaimatek<span>.hu</span></a><p>© 2026 Zámbó Zsombor</p><p>A feladatsorok forrása: Oktatási Hivatal</p></div>
+  <div class="pf-col"><h4>Kapcsolat</h4><a href="tel:+36302165768">+36 30 216 5768</a><a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a><span class="pf-soc"><a href="https://m.me/61594216435905" target="_blank" rel="noopener">Messenger</a> · <a href="https://www.facebook.com/profile.php?id=61594216435905" target="_blank" rel="noopener">Facebook</a> · <a href="https://www.tiktok.com/@papaimatek.hu" target="_blank" rel="noopener">TikTok</a></span></div>
+  <div class="pf-col"><h4>Gyakorlás</h4><a href="/feladatadatbazis.html">Felvételi feladatbank</a><a href="/erettsegi/">Érettségi feladatbank</a><a href="/feladatlap-osszeallito.html">Feladatlap-összeállító</a><a href="/matekozz-app/">Matekozz app</a></div>
+  <div class="pf-col"><h4>Információ</h4><a href="/aszf-orak.html">ÁSZF – egyéni órák</a><a href="/adatkezeles.html">Adatkezelés</a><a href="/jelentkezes.html">Jelentkezés</a></div>
 </div>
-<div class="pf-bot"><span>© 2026 Zámbó Zsombor</span><span>A felvételi és érettségi feladatsorok forrása: Oktatási Hivatal</span></div>
 </footer>
 
 <script>
@@ -363,6 +361,6 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=25"></script>
 <script src="/cookie-consent.js?v=2"></script>
-<script src="/nav.js?v=2" defer></script>
+<script src="/nav.js?v=3" defer></script>
 </body>
 </html>

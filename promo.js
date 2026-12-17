@@ -17,7 +17,7 @@
       var main = document.querySelector('main'); if (!main) return;
       var utan = main.querySelector('.pdfrow') || main.querySelector('p.lead') || main.querySelector('h1');
       if (!utan) return;
-      stilus(".pm8c{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;background:#FFFFFD;border:1px solid #DCE0DA;border-left:4px solid #1F6F64;border-radius:12px;padding:12px 16px;margin:18px 0 22px;font-family:\"Hanken Grotesk\",system-ui,sans-serif;color:#1D2733;line-height:1.4}.pm8c-tx{flex:1 1 320px;font-size:15.5px}.pm8c-tx b{font-weight:800}.pm8c-n{display:inline-block;background:#F3DE9A;color:#1D2733;font-size:11.5px;font-weight:800;letter-spacing:.08em;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}.pm8c-tx .pm8c-s{display:block;color:#5B6672;font-size:14.5px;margin-top:2px}.pm8c-go{flex:none;display:inline-flex;align-items:center;white-space:nowrap;border:1.5px solid #1F6F64;color:#1F6F64;font-weight:800;font-size:14.5px;text-decoration:none;border-radius:999px;padding:7px 14px}.pm8c-go:hover{background:#1F6F64;color:#fff}", 'pm8c-css');
+      stilus(".pm8c{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;background:#FFFFFF;border:1px solid #DCE3E0;border-left:4px solid #1F7A6E;border-radius:12px;padding:12px 16px;margin:18px 0 22px;font-family:\"Hanken Grotesk\",system-ui,sans-serif;color:#14211F;line-height:1.4}.pm8c-tx{flex:1 1 320px;font-size:15.5px}.pm8c-tx b{font-weight:600}.pm8c-n{display:inline-block;background:#F6DDA4;color:#14211F;font-size:11.5px;font-weight:600;letter-spacing:.08em;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}.pm8c-tx .pm8c-s{display:block;color:#56605E;font-size:14.5px;margin-top:2px}.pm8c-go{flex:none;display:inline-flex;align-items:center;white-space:nowrap;border:1.5px solid #1F7A6E;color:#1F7A6E;font-weight:600;font-size:14.5px;text-decoration:none;border-radius:999px;padding:7px 14px}.pm8c-go:hover{background:#1F7A6E;color:#fff}", 'pm8c-css');
       var w = document.createElement('div'); w.innerHTML = "<aside class=\"pm8c\" aria-label=\"8 alkalmas online felvételi felkészítő\"><div class=\"pm8c-tx\"><span class=\"pm8c-n\">ÚJ</span><b>8 alkalmas online felvételi felkészítő 8. osztályosoknak</b><span class=\"pm8c-s\">8 × 60 perc · minden órán egy teljes felvételi feladatsor · visszanézhető órák · 19 990 Ft (kevesebb mint 2 500 Ft / alkalom)</span></div><a class=\"pm8c-go\" href=\"/8het-8feladatsor\">Részletek</a></aside>";
       var el = w.firstChild; el.querySelector('a').addEventListener('click', function () { esemeny('feladatoldal'); });
       utan.insertAdjacentElement('afterend', el);
@@ -40,26 +40,26 @@
   var ua = navigator.userAgent || '', IOS = /iPhone|iPad|iPod/i.test(ua), ANDROID = /Android/i.test(ua);
   var appTxt = '<b>Új app: Matekozz Milóval!</b> Felvételi gyakorló 8. osztályosoknak – rövid leckék, próbafelvételi, Miló, a kapibara.';
   var KAL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>';
-  var css = '.pm-promo{background:transparent;font-family:"Hanken Grotesk",system-ui,sans-serif;color:#1D2733}'
+  var css = '.pm-promo{background:transparent;font-family:"Hanken Grotesk",system-ui,sans-serif;color:#14211F}'
     + '.pm-promo-in{max-width:1100px;margin:0 auto;padding:10px 14px 4px;position:relative}'
     + '.pm-promo-vp{overflow:hidden;border-radius:14px}'
     + '.pm-promo-tr{display:flex;transition:transform .6s cubic-bezier(.65,0,.35,1)}'
     + '.pm-promo-k{flex:0 0 100%;display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:14px;min-height:58px;box-sizing:border-box;text-decoration:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:box-shadow .2s,border-color .2s}'
-    + '.pm-promo-k:focus-visible{outline:3px solid #F3DE9A;outline-offset:-3px}'
-    + '.pm-promo-k.ora:hover{border-color:#1F6F64;box-shadow:0 2px 10px rgba(31,111,100,.12)}'
+    + '.pm-promo-k:focus-visible{outline:3px solid #F6DDA4;outline-offset:-3px}'
+    + '.pm-promo-k.ora:hover{border-color:#1F7A6E;box-shadow:0 2px 10px rgba(31,111,100,.12)}'
     + '.pm-promo-k.ora{background:#fff;border:1px solid #D3E2DC}'
-    + '.pm-promo-k.app{background:#22104A;color:#fff}'
-    + '.pm-promo-ic{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:#D5E6E1;color:#1F6F64}'
+    + '.pm-promo-k.app{background:#163F3A;color:#fff}'
+    + '.pm-promo-ic{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:#E3EFEB;color:#1F7A6E}'
     + '.pm-promo-k.app .pm-promo-ic{background:none;overflow:hidden}.pm-promo-k.app .pm-promo-ic img{width:40px;height:40px;border-radius:11px;display:block}'
-    + '.pm-promo-tx{flex:1;min-width:0;font-size:15.5px;line-height:1.3}.pm-promo-tx b{font-weight:800}'
+    + '.pm-promo-tx{flex:1;min-width:0;font-size:15.5px;line-height:1.3}.pm-promo-tx b{font-weight:600}'
     + '.pm-promo-k.app .pm-promo-tx{color:rgba(255,255,255,.88)}.pm-promo-k.app .pm-promo-tx b{color:#fff}'
-    + '.pm-promo-go{flex:none;display:inline-flex;align-items:center;white-space:nowrap;background:#1F6F64;color:#fff;font-weight:800;text-decoration:none;border-radius:999px;padding:8px 15px;font-size:14.5px}'
-    + '.pm-promo-k.ora:hover .pm-promo-go{background:#185A51}'
-    + '.pm-promo-k.app .pm-promo-go{background:#4FD6C4;color:#12082B}.pm-promo-k.app:hover .pm-promo-go{background:#7BE3D5}'
+    + '.pm-promo-go{flex:none;display:inline-flex;align-items:center;white-space:nowrap;background:#1F7A6E;color:#fff;font-weight:600;text-decoration:none;border-radius:999px;padding:8px 15px;font-size:14.5px}'
+    + '.pm-promo-k.ora:hover .pm-promo-go{background:#163F3A}'
+    + '.pm-promo-k.app .pm-promo-go{background:#4FD6C4;color:#0E2A26}.pm-promo-k.app:hover .pm-promo-go{background:#7BE3D5}'
     + '.pm-promo-k.app .pm-promo-ios{flex:none;font-size:13px;color:rgba(255,255,255,.7);white-space:nowrap}'
     + '.pm-promo-dots{display:flex;justify-content:center;gap:6px;margin-top:6px}'
     + '.pm-promo-dots button{width:7px;height:7px;padding:0;border:0;border-radius:99px;background:#B9CBC4;cursor:pointer;transition:width .3s,background .3s}'
-    + '.pm-promo-dots button.on{width:20px;background:#1F6F64}'
+    + '.pm-promo-dots button.on{width:20px;background:#1F7A6E}'
     + '@media(max-width:640px){.pm-promo-in{padding:8px 10px 2px}.pm-promo-k{gap:10px;padding:8px 10px;align-items:center}.pm-promo-tx{font-size:13.8px}.pm-promo-go{padding:7px 11px;font-size:13px}.pm-promo-ic,.pm-promo-k.app .pm-promo-ic img{width:34px;height:34px}}'
     + '.pm-promo .pm-r{display:none}'
     + '@media(max-width:640px){.pm-promo .pm-l{display:none}.pm-promo .pm-r{display:inline}}'
