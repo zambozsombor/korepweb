@@ -180,3 +180,25 @@ body.pm-static .faq summary{cursor:pointer;font-weight:600}
 body.pm-static .faq p{margin:8px 0 0;color:var(--ink)}
 
 .tasks{align-items:start}
+
+/* ===== Aloldalak – a Claude Designos tervek szerinti közös elrendezés (2026-12) ===== */
+body:not(.home) main{max-width:1328px!important;margin-left:auto!important;margin-right:auto!important;padding-left:24px!important;padding-right:24px!important}
+.page-head{text-align:left;max-width:none;margin:0;padding:56px 0 30px}
+.page-head .pill{background:var(--patina-soft);color:var(--patina-d);font-size:14px;padding:5px 14px}
+.page-head .pill.solo{display:block;font-family:var(--serif)!important;font-size:clamp(36px,4.4vw,52px);font-weight:500;letter-spacing:-.03em;line-height:1.1;color:var(--ink);background:none;padding:0;border-radius:0}
+.page-head h1{font-size:clamp(36px,4.4vw,52px);font-weight:500;letter-spacing:-.03em;margin:16px 0 0}
+.page-head p{margin:16px 0 0;max-width:760px;font-size:18.5px}
+body.pm-static main h1,main .top h1{font-size:clamp(36px,4.4vw,52px)!important;font-weight:500!important;letter-spacing:-.03em}
+/* űrlap és jogi szöveg: olvasható szélesség, balra a fejléc alatt */
+main .jf,main ol.steps,main .doc,main .gate{max-width:880px;margin-left:0!important;margin-right:auto!important}
+ol.steps{justify-content:flex-start!important;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 18px!important;gap:6px!important;max-width:880px!important;margin-bottom:22px!important}
+.jf{border-radius:24px!important;box-shadow:none!important;padding:34px 36px 30px!important}
+.doc{border-radius:24px!important;padding:40px 44px!important}
+.doc h2{color:var(--ink)!important;font-weight:600!important}
+main .choose-grid{max-width:none!important;margin:0!important}
+.choose-card{border-radius:24px!important;border-width:1px!important;padding:28px!important}
+.choose-note{text-align:left!important;margin-left:0!important}
+main .cols{gap:26px!important}
+main .card{border-radius:24px!important;box-shadow:none!important;padding:24px!important}
+.cta-band{max-width:1280px!important}
+@media(max-width:640px){.page-head{padding:34px 0 20px}.jf{padding:24px 20px!important}.doc{padding:26px 20px!important}}
