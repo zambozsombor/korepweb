@@ -5,8 +5,8 @@
   'use strict';
   if (window.__pmNav) return; window.__pmNav = true;
 
-  var WIDE = '(min-width:1360px)';
-  var css = '@media (max-width:1359px){'
+  var WIDE = '(min-width:100000px)';
+  var css = '@media all{'
     + ':root{--pm-navw:min(300px,84vw)}'
     + 'html.pm-nav-on,html.pm-nav-on body{overflow-x:hidden}'
     + 'html body .menu-toggle{display:flex!important}'

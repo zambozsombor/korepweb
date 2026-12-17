@@ -25,44 +25,33 @@ h3,h4{font-weight:600;letter-spacing:-.015em}
 ::selection{background:var(--marker);color:var(--ink)}
 :focus-visible{outline:2px solid var(--patina);outline-offset:2px}
 
-/* ---------- Fejléc (Figma: Header / asztali, Header / telefon) ---------- */
+/* ---------- Fejléc: logó + hamburger balra, közösségi ikonok + belépés jobbra (2026-12-17) ---------- */
 header.pm-header,body>header:not(.top){position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.header-inner{position:relative;max-width:1440px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 80px;height:86px}
-.header-left{display:flex;align-items:center;gap:56px;position:relative;min-width:0}
-.logo{font-family:var(--sans);font-weight:600;font-size:25px;letter-spacing:-.03em;line-height:1;color:var(--patina-d);text-decoration:none;display:flex;white-space:nowrap}
-.logo span{color:var(--patina)}
-.menu-toggle{display:none;width:44px;height:44px;flex:none;flex-direction:column;justify-content:center;align-items:center;gap:5px;background:transparent;border:0;border-radius:12px;cursor:pointer;padding:0;color:var(--ink)}
+.header-inner{position:relative;max-width:1328px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px;height:72px}
+.header-left{display:flex;align-items:center;gap:14px;position:relative;min-width:0}
+.logo{font-family:var(--sans);font-weight:600;font-size:25px;letter-spacing:-.03em;line-height:1;color:var(--patina-d);text-decoration:none;display:flex;gap:0;white-space:nowrap;background:none}
+.logo span{color:var(--patina);background:none}
+.menu-toggle{display:flex;width:44px;height:44px;flex:none;flex-direction:column;justify-content:center;align-items:center;gap:5px;background:transparent;border:0;border-radius:12px;cursor:pointer;padding:0;color:var(--ink)}
 .menu-toggle span{display:block;width:22px;height:2px;border-radius:2px;background:currentColor;transition:transform .25s,opacity .2s}
 .menu-toggle:hover{background:var(--hover)}
 .menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
 .menu-toggle.open span:nth-child(2){opacity:0}
 .menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
-.submenu{display:flex;align-items:center;gap:28px}
-.submenu-title,.submenu .sm-only{display:none}
-.submenu a{text-decoration:none;color:var(--ink);font-weight:400;font-size:16.5px;white-space:nowrap;transition:color .15s}
-.submenu a:hover,.submenu a[aria-current="page"],.submenu a.active{color:var(--patina)}
-.header-right{display:flex;align-items:center;gap:22px}
-.header-link{color:var(--patina-d);font-weight:500;font-size:16.5px;text-decoration:none;white-space:nowrap}
-.header-link:hover{color:var(--patina)}
-.header-cta{display:inline-flex;align-items:center;background:var(--patina);color:#fff;font-weight:500;font-size:16.5px;height:44px;padding:0 22px;border-radius:999px;text-decoration:none;white-space:nowrap;transition:background .15s}
-.header-cta:hover{background:var(--patina-d)}
-.pm-social-ic{display:none}
-.auth-area .pm-login,.auth-area .pm-reg{font-family:var(--sans)!important;font-weight:500!important;font-size:15.5px!important;background:transparent!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:999px!important;height:40px;padding:0 16px!important}
-.auth-area .pm-login:hover{border-color:var(--patina)!important;color:var(--patina)!important}
-.header-left .submenu a[href="/"],.header-left .submenu a[href$="papaimatek.hu/"]{display:none}
-@media(max-width:1440px){.header-inner{padding:0 48px}.header-left{gap:40px}.submenu{gap:22px}}
-@media(max-width:1359px){
-  .header-inner{padding:0 24px;height:72px}
-  .menu-toggle{display:flex;order:9}
-  .submenu{position:absolute;top:calc(100% + 10px);left:0;flex-direction:column;align-items:stretch;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg);padding:8px;min-width:250px;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-6px);transition:opacity .2s,transform .2s,visibility .2s;z-index:60}
-  .submenu.open{opacity:1;visibility:visible;pointer-events:auto;transform:none}
-  .submenu-title{display:block;font-family:var(--label);font-size:13px;font-weight:300;color:var(--muted);padding:6px 12px 4px}
-  .submenu a,.submenu .sm-only{display:block;padding:11px 12px;font-size:17px;border-radius:10px}
-  .submenu a:hover{background:var(--hover)}
-  .header-left .submenu a[href="/"],.header-left .submenu a[href$="papaimatek.hu/"]{display:block}
-  .header-right{gap:12px}
-}
-@media(max-width:900px){.header-link,.header-cta{display:none}.header-inner{height:64px;padding:0 20px}.logo{font-size:22px}}
+.submenu{position:absolute;top:calc(100% + 12px);left:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg);padding:8px;min-width:250px;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-6px);transition:opacity .2s,transform .2s,visibility .2s;z-index:60}
+.submenu.open{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.submenu-title{display:block;font-family:var(--label);font-size:13px;font-weight:300;color:var(--muted);padding:6px 12px 4px}
+.submenu a{display:block;padding:11px 12px;font-size:17px;border-radius:10px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.submenu a:hover{background:var(--hover)}
+.submenu a[aria-current="page"]{color:var(--patina)}
+.header-right{display:flex;align-items:center;gap:6px}
+.pm-social-ic{display:inline-flex;width:40px;height:40px;align-items:center;justify-content:center;border-radius:50%;color:var(--muted);transition:background .15s,color .15s}
+.pm-social-ic:hover{background:var(--hover);color:var(--ink)}
+.pm-social-ic svg{width:18px;height:18px;display:block}
+.auth-area{margin-left:6px}
+.auth-area .pm-login,.auth-area .pm-reg{font-family:var(--sans)!important;font-weight:500!important;font-size:15.5px!important;background:var(--patina)!important;color:#fff!important;border:0!important;border-radius:999px!important;height:40px;padding:0 18px!important}
+.auth-area .pm-login:hover{background:var(--patina-d)!important}
+@media(max-width:600px){.header-inner{height:64px;padding:0 16px}.logo{font-size:22px}.header-left{gap:8px}.pm-social-ic{width:36px;height:36px}}
+@media(max-width:380px){.pm-social-ic{display:none}}
 
 /* ---------- Közös elemek ---------- */
 .btn,.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--patina);color:#fff;font-family:var(--sans);font-weight:600;font-size:16px;text-decoration:none;padding:13px 24px;border-radius:999px;border:1px solid var(--patina);box-shadow:none;transition:background .15s,transform .15s;cursor:pointer}
