@@ -111,7 +111,7 @@
       + '.pm-rate-b{flex:1;height:38px;border-radius:9px;border:1.5px solid #DCE3E0;background:#F3F7F5;color:#14211F;font:600 16px "Hanken Grotesk",sans-serif;cursor:pointer;padding:0;transition:transform .1s;}'
       + '.pm-rate-b:hover{transform:translateY(-1px);border-color:var(--rc);}'
       + '.pm-rate-b.on{background:var(--rc);border-color:var(--rc);color:#fff;}'
-      + '.pm-rate-lbl{display:flex;justify-content:space-between;font-size:12.5px;color:#56605E;margin-top:5px;}'
+      + '.pm-rate-lbl{display:flex;justify-content:space-between;font-size:11px;line-height:1.2;color:#56605E;margin-top:5px;}.pm-rate-lbl span{white-space:nowrap;}.pm-rate-lbl span:last-child{text-align:right;}'
       + '.pm-rate-x{margin-top:10px;background:none;border:0;color:#56605E;text-decoration:underline;font:500 13.5px "Hanken Grotesk",sans-serif;cursor:pointer;padding:0;}'
       + '.pm-rate-chip{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 5px;border-radius:8px;border:2px solid #DCE3E0;background:#FFFFFF;color:transparent;font:600 14.5px "Hanken Grotesk",sans-serif;cursor:pointer;flex:none;line-height:1;}'
       + '.pm-rate-chip:hover{border-color:#1F7A6E;}'
@@ -648,7 +648,7 @@
     closeRatePop();
     var pop = document.createElement('div'); pop.className = 'pm-rate-pop'; pop.setAttribute('role', 'dialog');
     pop.innerHTML = '<p class="pr-t">Hogy ment ez a feladat?</p><div class="pm-rate-row">' + rateButtons(cur) + '</div>'
-      + '<div class="pm-rate-lbl"><span>1 = nagyon nehezen</span><span>5 = nagyon jól</span></div>'
+      + '<div class="pm-rate-lbl"><span>nagyon rosszul<br>ment</span><span>nagyon jól<br>ment</span></div>'
       + (cur !== null && cur !== undefined ? '<button type="button" class="pm-rate-x">Jelölés törlése (nincs kész)</button>' : '');
     document.body.appendChild(pop); ratePop = pop;
     var r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
