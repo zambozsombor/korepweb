@@ -410,6 +410,7 @@
     const PM = window.PM;
     const rate = {};
     let user = null;
+    let authKnown = false; // a belépési állapot kiderüléséig ne villanjon fel a „Kövesd a haladásod!” sáv
     const key = (f) => (f._full ? `s:${f.v.sk}` : `t:${f.v.sk}_${f.n}`);
     const rOf = (k) => (k in rate ? rate[k] : null);
     const nav = document.querySelector('.vbar .nav');
@@ -481,7 +482,7 @@
         const hard = all.filter((f) => { const r = rOf(key(f)); return r && r <= 2; }).length;
         line.className = 'progressline in';
         line.innerHTML = `<b>Megoldva: ${n} / ${all.length}</b> ${GR[st.g].nev}os feladat${hard ? ` · ${hard} nehezen ment` : ''} · <a href="/haladas-felveteli.html">Részletes haladás</a>`;
-      } else if (PM) {
+      } else if (PM && authKnown) {
         line.className = 'progressline nudge';
         line.innerHTML = '<span><b>Kövesd a haladásod!</b> Lépj be, és értékeld 1–5-ig, hogy ment egy-egy feladat – a Haladásom oldalon témakörönként visszanézheted a nehezebbeket.</span><button type="button" class="nudge-btn">Belépés</button>';
         line.querySelector('button').onclick = () => { if (PM.openLogin) PM.openLogin(); };
@@ -495,8 +496,8 @@
       });
     }
     if (PM) {
-      PM.onChange((u) => { user = u; if (u) refresh(); else { Object.keys(rate).forEach((k) => delete rate[k]); paint(); } });
-      PM.getUser().then((u) => { user = u; if (u) refresh(); else paint(); });
+      PM.onChange((u) => { user = u; authKnown = true; if (u) refresh(); else { Object.keys(rate).forEach((k) => delete rate[k]); paint(); } });
+      PM.getUser().then((u) => { user = u; authKnown = true; if (u) refresh(); else paint(); });
     }
     return { check, paint, doneBtn };
   })();
