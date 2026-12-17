@@ -45,7 +45,7 @@
       if (!b || b.__c) return; b.__c = 1;
       var t = b.textContent, m = t.match(/^(\d[\d\s]*)(.*)$/);
       if (!m || /–|-/.test(t)) return;
-      var target = parseInt(m[1].replace(/\s/g, ''), 10), suf = m[2], sep = /\s/.test(m[1]);
+      var num = m[1].replace(/\s+$/, ''), sp = m[1].slice(num.length), target = parseInt(num.replace(/\s/g, ''), 10), suf = sp + m[2], sep = /\s/.test(num);
       var t0 = null, dur = 1400;
       function fmt(n) { var s = String(n); return sep ? s.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') : s; }
       function step(ts) {

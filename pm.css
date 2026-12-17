@@ -238,3 +238,52 @@ header.pm-header.scrolled{box-shadow:0 10px 30px rgba(20,33,31,.08)}
 .step .hand{display:inline-block;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
 .step:hover .hand{transform:scale(1.25) rotate(-8deg)}
 @media(prefers-reduced-motion:reduce){html.pm-anim [data-anim]{opacity:1!important;transform:none!important;filter:none!important}.hero-anim .hero>*,.hero-anim .doodle{opacity:1!important;transform:none!important;filter:none!important}.dark-band,.final-cta,.hero-anim .doodle{animation:none!important}.hero-anim .hero-wave path{stroke-dashoffset:0!important}}
+
+/* ===== Mobil finomhangolás (2026-12-17) ===== */
+html,body{overflow-x:hidden}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+img,svg,video,iframe,table{max-width:100%}
+h1,h2,h3{overflow-wrap:break-word;hyphens:manual}
+@media(max-width:900px){
+  html.pm-anim [data-anim="left"],html.pm-anim [data-anim="right"]{transform:translateY(40px)}
+  html.pm-anim [data-anim="pop"]{transform:translateY(40px) scale(.95)}
+}
+@media(max-width:640px){
+  .page-head .pill.solo,.page-head h1,body.pm-static main h1,main .top h1{font-size:30px!important;line-height:1.15}
+  .page-head p,body.pm-static .lead{font-size:16.5px!important;line-height:1.55}
+  body.pm-static main h2{font-size:23px}
+  .pm-social-in{padding:22px 18px}
+  .ps-btn{padding:10px 14px}
+  /* főoldal */
+  .hero h1{font-size:33px!important;letter-spacing:-.03em}
+  .hero h1 br,.final-cta h2 br{display:none}
+  .hero .pm-pill{font-size:13px!important}
+  .paths{gap:14px!important}
+  .path .short{font-size:14px!important;line-height:1.4}
+  .path h3{font-size:20px!important}
+  .app-strip b{font-size:19px}.app-strip span{font-size:15px}
+  .app-strip .btn-line{width:100%}
+  .about-h{flex-wrap:wrap;gap:6px}
+  .about-h .hand{order:-1;font-size:28px!important}
+  .about{padding:28px 22px!important}
+  .avatar{width:150px!important;height:150px!important;margin:0 auto}
+  .chips{gap:8px}.chips span{font-size:14px}
+  .dark-band h2{font-size:28px!important;margin-bottom:30px!important}
+  .step{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:baseline;padding:20px 20px!important}
+  .step .hand{grid-row:1/3;font-size:34px!important}
+  .step h4{margin:0 0 6px!important;font-size:18px!important}
+  .step p{font-size:15px!important}
+  .price-card{padding:26px 22px!important}
+  .price-card .amt b{font-size:40px!important}
+  .bank .btns{flex-direction:column}
+  .bank .btns a{width:100%}
+  .bank li{font-size:16.5px}
+  .mock{display:none}
+  .faq-list summary{font-size:16.5px!important;padding:16px 18px!important}
+  .faq-list details p{padding:0 18px 18px!important;font-size:15.5px!important}
+  .final-cta h2{font-size:30px!important}
+  .final-cta .hand{font-size:24px!important}
+  .final-cta .btn-white{width:100%;justify-content:center}
+  .pm-trust-i span{font-size:14.5px}
+  footer{margin-top:64px}
+}
