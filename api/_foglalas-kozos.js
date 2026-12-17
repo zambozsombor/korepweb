@@ -61,7 +61,8 @@ function cimzett(j) {
 const diakNev = (j) => j.diak_nev || (j.ki === 'diak' ? j.nev : '') || 'a diák';
 const keresztnev = (nev) => { const n = String(nev || '').trim().split(/\s+/); return n.length > 1 ? n.slice(1).join(' ') : n[0] || ''; };
 const p = (html) => `<p style="margin:0 0 12px">${html}</p>`;
-const doboz = (html, szin) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 4px"><tr><td style="background:#F6F5EF;border-left:4px solid ${szin || '#1F6F64'};border-radius:0 12px 12px 0;padding:14px 18px;font-family:'Alegreya Sans',Arial,sans-serif;font-size:17px;line-height:1.5;color:#1D2733">${html}</td></tr></table>`;
+const SZIN = { '#FFC21A': '#E0A63A', '#C9A227': '#E0A63A', '#1F6F64': '#1F7A6E' };
+const doboz = (html, szin) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 4px"><tr><td style="background:#F3F7F5;border-left:4px solid ${SZIN[szin] || szin || '#1F7A6E'};border-radius:0 12px 12px 0;padding:14px 18px;font-family:'Hanken Grotesk',Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#14211F">${html}</td></tr></table>`;
 
 function oraAdatok(kezdes, perc, helyszin, link) {
   return `<b>Időpont:</b> ${esc(mikor(kezdes))} (${perc || 60} perc)<br><b>Helyszín:</b> ${esc(HELY[helyszin] || helyszin || '–')}${link ? `<br><b>Óralink:</b> <a href="${esc(link)}">${esc(link)}</a>` : ''}`;
@@ -104,7 +105,7 @@ async function megerositoLevel(j, token) {
       + doboz(`<b>Lemondási szabály:</b> minden óra legkésőbb <b>24 órával a kezdése előtt</b> mondható le díjmentesen${elsoIngyenes(j) ? '' : ' – ilyenkor a kifizetett díjat automatikusan visszautalom a kártyára'}. Később lemondott vagy elmulasztott óra díja nem jár vissza.`, '#C8432F')
       + p(`<br>A link <b>${esc(mikor(j.token_lejar))}</b>-ig érvényes; ha addig nincs megerősítés, az időpontot felszabadítom.`),
     gombUrl: link, gombSzoveg: elsoIngyenes(j) ? 'A foglalás megerősítése' : 'Megerősítés és fizetés',
-    labjegyzet: `A feltételek: <a href="${ASZF_URL}" style="color:#1F6F64">papaimatek.hu/aszf-orak.html</a> · Ha nem Ön kérte a foglalást, hagyja figyelmen kívül ezt a levelet. Kérdés esetén válaszoljon erre a levélre, vagy hívjon: +36 30 216 5768.`,
+    labjegyzet: `A feltételek: <a href="${ASZF_URL}" style="color:#9FD8CC">papaimatek.hu/aszf-orak.html</a> · Ha nem Ön kérte a foglalást, hagyja figyelmen kívül ezt a levelet. Kérdés esetén válaszoljon erre a levélre, vagy hívjon: +36 30 216 5768.`,
   });
   await K.level({ from: K.FELADO(), to: [c.email], reply_to: K.CIMZETT(), subject: `Kérem, erősítse meg: ${vissza ? 'matekóra' : 'első matekóra'} ${mikor(j.elso_ora_kezdes)}`, html });
   return c.email;
@@ -125,7 +126,7 @@ async function veglegesLevel(j, ora) {
       + p(`<br>Díjmentes lemondás eddig: <b>${esc(mikor(hatar))}</b>.${j.foglalo_osszeg ? ' A foglalót az óra után 3 munkanapon belül visszautalom a kártyára.' : ''}${j.fizetve_osszeg ? ' Ha eddig lemondja, a díjat automatikusan visszautalom a kártyára; később lemondott vagy elmulasztott óra díja nem jár vissza. A számlát e-mailben küldöm.' : ''}`)
       + (j.helyszin === 'online' && !(ora.meet_link || j.meet_link) ? doboz(linkSzabaly(diakEmailJ(j)) + felvetelSzoveg(j), '#FFC21A') : '')
       + p(`A csatolt naptárfájllal az óra egy kattintással felvehető a telefon naptárába.`),
-    labjegyzet: `Feltételek: <a href="${ASZF_URL}" style="color:#1F6F64">papaimatek.hu/aszf-orak.html</a> · Lemondás: válasz erre a levélre vagy +36 30 216 5768.`,
+    labjegyzet: `Feltételek: <a href="${ASZF_URL}" style="color:#9FD8CC">papaimatek.hu/aszf-orak.html</a> · Lemondás: válasz erre a levélre vagy +36 30 216 5768.`,
   });
   const naptar = ics({ uid: ora.id, kezdes: ora.kezdes, perc: ora.perc, cim: `Matekóra – Zámbó Zsombor (${diakNev(j)})`, hely: j.helyszin === 'online' ? (ora.meet_link || j.meet_link || 'Online, Google Meet') : (HELY_ROVID[j.helyszin] || 'Pápa'), leiras: `Díjmentes lemondás: ${mikor(hatar)}-ig. papaimatek.hu` });
   await K.level({

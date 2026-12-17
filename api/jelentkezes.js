@@ -16,6 +16,7 @@
  */
 const K = require('./_8het-kozos');
 const F = require('./_foglalas-kozos');
+const T = require('./_tanitvany-kozos');
 const S = require('./_szamla-ellenorzes');
 const ENGEDETT = ['https://www.papaimatek.hu', 'https://papaimatek.hu'];
 const KI = { szulo: 'szülő (a gyermeke nevében)', diak: 'diák (a saját nevében)' };
@@ -130,7 +131,7 @@ function ertesitoLevel(d, azonnal) {
     from: K.FELADO(), to: [K.CIMZETT()], reply_to: d.email,
     subject: `${d.visszatero ? 'Új órafoglalás (visszatérő)' : 'Új jelentkezés'}: ${d.diak_nev || d.nev} – ${F.mikor(d.kezdes)} (${F.HELY_ROVID[d.helyszin]})`,
     html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1D2733">
-<h2 style="margin:0 0 12px;color:#1F6F64">Új jelentkezés – papaimatek.hu</h2>
+<h2 style="margin:0 0 12px;color:#1F7A6E">Új jelentkezés – papaimatek.hu</h2>
 <table cellpadding="7" style="border-collapse:collapse">${s.map(([k, v]) => `<tr><td style="vertical-align:top;color:#5B6672;white-space:nowrap;${td}"><b>${esc(k)}</b></td><td style="${td}">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>
 <p style="margin-top:16px">${esc(allapot)}</p>
 <p>${d.telefon ? `<a href="tel:${esc(d.telefon.replace(/[^\d+]/g, ''))}">Hívás: ${esc(d.telefon)}</a> · ` : ''}Ha válaszolsz erre a levélre, a jelentkezőnek megy.</p></div>`,
@@ -142,10 +143,14 @@ function ertesitoLevel(d, azonnal) {
 function diakLevel(d) {
   return {
     from: K.FELADO(), to: [d.email], reply_to: K.CIMZETT(), subject: 'Megkaptam a jelentkezést – papaimatek.hu',
-    html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1D2733;line-height:1.55"><p>Szia ${esc(F.keresztnev(d.nev))}!</p>
-<p>${d.visszatero ? 'Köszönöm a foglalást.' : 'Köszönöm, hogy jelentkeztél.'} Az ${d.visszatero ? 'órád' : 'első órád'} időpontját 24 órára lefoglaltam: <b>${esc(F.mikor(d.kezdes))}</b> (${esc(F.HELY[d.helyszin])}).</p>
-<p>A foglalást a szüleid erősítik meg, és ők fizetik ki online az óra díját: ${esc(d.cimzett.nev || 'a szülőd')} (${esc(d.cimzett.email)}) most kapott tőlem egy e-mailt. Ha 24 órán belül nem erősítik meg, az időpont felszabadul.</p>
-<p>Üdvözlettel:<br>Zámbó Zsombor<br>+36 30 216 5768 · papaimatek.hu</p></div>`,
+    html: T.sablon({
+      elonezet: `Az időpontot 24 órára lefoglaltam: ${F.mikor(d.kezdes)}.`,
+      felirat: 'JELENTKEZÉS', cim: d.visszatero ? 'Megkaptam a foglalásod' : 'Megkaptam a jelentkezésed',
+      belso: `<p style="margin:0 0 12px">Szia ${esc(F.keresztnev(d.nev))}!</p>`
+        + `<p style="margin:0 0 12px">${d.visszatero ? 'Köszönöm a foglalást.' : 'Köszönöm, hogy jelentkeztél.'} Az ${d.visszatero ? 'órád' : 'első órád'} időpontját 24 órára lefoglaltam: <b>${esc(F.mikor(d.kezdes))}</b> (${esc(F.HELY[d.helyszin])}).</p>`
+        + `<p style="margin:0 0 12px">A foglalást a szüleid erősítik meg, és ők fizetik ki online az óra díját: ${esc(d.cimzett.nev || 'a szülőd')} (${esc(d.cimzett.email)}) most kapott tőlem egy e-mailt. Ha 24 órán belül nem erősítik meg, az időpont felszabadul.</p>`
+        + `<p style="margin:0">Üdvözlettel:<br>Zámbó Zsombor</p>`,
+    }),
   };
 }
 

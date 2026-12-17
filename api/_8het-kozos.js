@@ -66,6 +66,6 @@ function sorok(d) {
 }
 const td = 'border-bottom:1px solid #E6E9E2';
 const tabla = (s) => `<table cellpadding="7" style="border-collapse:collapse">${s.map(([k, v]) => `<tr><td style="vertical-align:top;color:#5B6672;white-space:nowrap;${td}"><b>${esc(k)}</b></td><td style="${td}">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>`;
-const keret = (cim, belso) => `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1D2733;line-height:1.5"><h2 style="margin:0 0 12px;color:#1F6F64">${esc(cim)}</h2>${belso}</div>`;
+const keret = (cim, belso) => `<div style="font-family:'Hanken Grotesk',Arial,Helvetica,sans-serif;font-size:15px;color:#14211F;line-height:1.55"><h2 style="margin:0 0 12px;font-weight:600;color:#1F7A6E">${esc(cim)}</h2>${belso}</div>`;
 
 module.exports = { PROGRAM, PROGRAM_NEV, AR_FT, JELENTKEZES_NYITVA, IDOPONTOK, tesztMod, esc, supabase, stripe, level, FELADO, CIMZETT, sorok, tabla, keret };

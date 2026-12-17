@@ -63,28 +63,34 @@ async function diakEmail(t) {
   return t.diak_email || null;
 }
 
-// PápaiMatek e-mail sablon (ugyanaz a stílus, mint a hírlevélé)
-const F_SANS = "'Alegreya Sans',Arial,sans-serif", F_SERIF = "'Alegreya',Georgia,serif";
-const gomb = (url, szoveg) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 6px"><tr><td style="background:#FFC21A;border-radius:999px"><a href="${url}" style="display:inline-block;padding:15px 30px;font-family:${F_SANS};font-size:18px;font-weight:800;color:#0B2B27;text-decoration:none">${K.esc(szoveg)}</a></td></tr></table>`;
-const doboz = (html, szin) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 4px"><tr><td style="background:#F6F5EF;border-left:4px solid ${szin || '#1F6F64'};border-radius:0 12px 12px 0;padding:14px 18px;font-family:${F_SANS};font-size:17px;line-height:1.5;color:#1D2733">${html}</td></tr></table>`;
+// papaimatek.hu e-mail sablon – a 2026-12-es arculat (Hanken Grotesk, patinazöld, sötét lábléc)
+const F_SANS = "'Hanken Grotesk',Arial,Helvetica,sans-serif", F_SERIF = F_SANS;
+const SZIN = { '#FFC21A': '#E0A63A', '#C9A227': '#E0A63A', '#1F6F64': '#1F7A6E' };
+const gomb = (url, szoveg) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 6px"><tr><td style="background:#163F3A;border-radius:999px"><a href="${url}" style="display:inline-block;padding:14px 28px;font-family:${F_SANS};font-size:16px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:999px">${K.esc(szoveg)}</a></td></tr></table>`;
+const doboz = (html, szin) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 4px"><tr><td style="background:#F3F7F5;border-left:4px solid ${SZIN[szin] || szin || '#1F7A6E'};border-radius:0 12px 12px 0;padding:14px 18px;font-family:${F_SANS};font-size:16px;line-height:1.55;color:#14211F">${html}</td></tr></table>`;
+const logo = (szin, hu) => `<a href="${ALAP_URL}/" style="font-family:${F_SANS};font-weight:600;font-size:24px;letter-spacing:-.02em;color:${szin};text-decoration:none">papaimatek<span style="color:${hu}">.hu</span></a>`;
 function sablon({ elonezet, felirat, cim, belso, gombUrl, gombSzoveg, labjegyzet }) {
-  return `<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@800&family=Alegreya+Sans:wght@500;700;800&display=swap" rel="stylesheet">
-<style>@media (max-width:620px){.wrap{width:100%!important}.px{padding-left:22px!important;padding-right:22px!important}.h1{font-size:28px!important}}</style></head>
-<body style="margin:0;padding:0;background:#F4F1EA">
+  return `<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>@media (max-width:620px){.wrap{width:100%!important}.px{padding-left:22px!important;padding-right:22px!important}.h1{font-size:25px!important}.mobilrejt{display:none!important}}a{color:#1F7A6E}</style></head>
+<body style="margin:0;padding:0;background:#F3F7F5">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${K.esc(elonezet || '')}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4F1EA"><tr><td align="center" style="padding:28px 12px">
-<table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#FFFFFD;border-radius:20px;overflow:hidden;border:1px solid #E3DED3">
-<tr><td style="background:#0F3F39;padding:22px 32px" class="px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="padding-right:12px"><img src="${ALAP_URL}/icon-192.png" width="40" height="40" alt="" style="display:block;border-radius:10px"></td>
-<td style="font-family:${F_SERIF};font-weight:800;font-size:26px;color:#FFFFFF">Pápai<span style="color:#9FE3D3">Matek</span></td></tr></table></td></tr>
-<tr><td class="px" style="padding:32px 40px 30px;font-family:${F_SANS};color:#1D2733;font-size:17px;line-height:1.55">
-${felirat ? `<p style="margin:0 0 6px;font-size:13px;font-weight:800;letter-spacing:.12em;color:#1F6F64">${K.esc(felirat)}</p>` : ''}
-<h1 class="h1" style="margin:0 0 16px;font-family:${F_SERIF};font-weight:800;font-size:32px;line-height:1.15;color:#123631">${K.esc(cim)}</h1>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F7F5"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#FFFFFF;border-radius:20px;overflow:hidden;border:1px solid #DCE3E0">
+<tr><td class="px" style="padding:22px 36px;border-bottom:1px solid #E6ECE9"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td>${logo('#14211F', '#1F7A6E')}</td>
+<td class="mobilrejt" align="right" style="font-family:${F_SANS};font-size:13px;color:#5A6B67">matek korrepetálás · feladatbankok</td></tr></table></td></tr>
+<tr><td class="px" style="padding:32px 36px 30px;font-family:${F_SANS};color:#14211F;font-size:16px;line-height:1.6">
+${felirat ? `<p style="margin:0 0 14px"><span style="display:inline-block;background:#E3EFEB;color:#163F3A;font-family:${F_SANS};font-size:12px;font-weight:600;letter-spacing:.08em;padding:5px 12px;border-radius:999px">${K.esc(felirat)}</span></p>` : ''}
+<h1 class="h1" style="margin:0 0 16px;font-family:${F_SANS};font-weight:600;font-size:28px;line-height:1.2;letter-spacing:-.01em;color:#14211F">${K.esc(cim)}</h1>
 ${belso}
 ${gombUrl ? gomb(gombUrl, gombSzoveg) : ''}
 </td></tr>
-<tr><td class="px" style="padding:18px 40px 24px;border-top:1px solid #ECE8DF;font-family:${F_SANS};font-size:13.5px;line-height:1.5;color:#6B7480">${labjegyzet || 'Zámbó Zsombor · papaimatek.hu'}</td></tr>
+<tr><td class="px" style="padding:22px 36px 24px;background:#152321;font-family:${F_SANS};font-size:13px;line-height:1.55;color:#B9C7C3">
+<p style="margin:0 0 8px">${logo('#FFFFFF', '#9FD8CC').replace('font-size:24px', 'font-size:18px')}</p>
+<p style="margin:0 0 8px">${labjegyzet || 'Zámbó Zsombor · matek korrepetálás Pápán, Ugodon és online'}</p>
+<p style="margin:0;color:#8FA39E"><a href="mailto:papaimatek@gmail.com" style="color:#9FD8CC;text-decoration:none">papaimatek@gmail.com</a> · <a href="tel:+36302165768" style="color:#9FD8CC;text-decoration:none">+36 30 216 5768</a></p>
+</td></tr>
 </table></td></tr></table></body></html>`;
 }
 const hatarSzoveg = (h) => (h ? new Date(h).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' }) : null);
@@ -98,7 +104,7 @@ async function ertesitDiak(t, kiadas, tipus) {
   const h = hatarSzoveg(kiadas.hatarido);
   const fel = (kiadas.feladatok || []).map((f) => `<li style="margin:0 0 4px">${K.esc(String(f.cim || '').replace(/^\d+\. o\. · /, ''))}</li>`).join('');
   let html, targy;
-  const tanari = kiadas._tanari ? doboz(`📎 Feltöltöttem a <b>javított megoldást</b> (${kiadas._tanari} fájl) – a Feladataim oldalon megnyithatod.`, '#1F6F64') : '';
+  const tanari = kiadas._tanari ? doboz(`Feltöltöttem a <b>javított megoldást</b> (${kiadas._tanari} fájl) – a Feladataim oldalon megnyithatod.`, '#1F6F64') : '';
   if (tipus === 'kesz') {
     targy = `Átnéztem: ${kiadas.cim}`;
     html = sablon({
