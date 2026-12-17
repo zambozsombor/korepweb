@@ -39,10 +39,21 @@ var KARACSONY_VEGE = '2027-01-07';
     '.pm-gomb:nth-child(2){animation-duration:6.6s;animation-delay:-2s}.pm-gomb:nth-child(3){animation-duration:4.8s;animation-delay:-1s}' +
     '@keyframes pm-leng{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}' +
     '@media (prefers-reduced-motion:reduce){.pm-gomb{animation:none}}' +
+    /* égősor a nyitó rész tetején */
+    '.pm-egosor{top:0;left:0;right:0;height:56px;z-index:2}' +
+    '.pm-izzo-feny{animation:pm-vill 2.8s ease-in-out infinite alternate}' +
+    '@keyframes pm-vill{from{opacity:.15}to{opacity:.75}}' +
+    /* hóember a hullámon */
+    '.pm-hoember{width:86px;height:118px;z-index:1;left:calc(22.9% - 43px);bottom:196px;filter:drop-shadow(0 6px 8px rgba(20,33,31,.14))}' +
+    '@media (min-width:1200px){.pm-hoember{width:100px;height:137px;left:calc(22.9% - 50px)}}' +
+    '@media (prefers-reduced-motion:reduce){.pm-izzo-feny{animation:none;opacity:.45}}' +
     '@media (max-width:1100px){.pm-gombok{right:auto;left:calc(50% - 100px)}}' +
     '@media (max-width:900px){.pm-sapka{top:-50px;right:-14px;width:84px;height:77px;transform:rotate(22deg)}' +
       '.pm-magyal{top:-22px;left:-16px;width:76px;height:61px}' +
       '.final-cta.pm-xmas{padding-top:96px}' +
+      '.pm-egosor{height:44px}' +
+      '.pm-hoember{left:auto;width:56px;height:77px;right:16px;bottom:2px}' +
+      '.hero-wrap.pm-xmas .hero{padding-top:58px}' +
       '.pm-gombok{left:auto;right:34px;width:150px;height:90px;top:8px}' +
       '.pm-gomb svg{transform:scale(.78);transform-origin:50% 0}}'
   );
@@ -95,6 +106,46 @@ var KARACSONY_VEGE = '2027-01-07';
     return d + ' Z';
   }
 
+
+  // Hóember: patinazöld sál és sapka, okker bojt, répaorr.
+  var HOEMBER = '<svg viewBox="0 0 86 118" aria-hidden="true"><defs>' +
+    '<radialGradient id="pmHo" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".72" stop-color="#F2F7F5"/><stop offset="1" stop-color="#D3E3DE"/></radialGradient></defs>' +
+    '<path d="M20 70 L4 56 M8 60 L3 62 M66 70 L82 54 M78 58 L83 59" stroke="#7A5A33" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
+    '<ellipse cx="43" cy="112" rx="34" ry="5" fill="#DCE8E4"/>' +
+    '<circle cx="43" cy="88" r="25" fill="url(#pmHo)" stroke="#CADBD5" stroke-width="1"/>' +
+    '<circle cx="43" cy="56" r="18" fill="url(#pmHo)" stroke="#CADBD5" stroke-width="1"/>' +
+    '<circle cx="43" cy="31" r="15" fill="url(#pmHo)" stroke="#CADBD5" stroke-width="1"/>' +
+    '<circle cx="43" cy="52" r="2.1" fill="#163F3A"/><circle cx="43" cy="61" r="2.1" fill="#163F3A"/><circle cx="43" cy="82" r="2.3" fill="#163F3A"/>' +
+    '<circle cx="37.5" cy="29" r="2" fill="#14211F"/><circle cx="48.5" cy="29" r="2" fill="#14211F"/>' +
+    '<path d="M43 33 L56 36 L43 37 Z" fill="#E8892B"/>' +
+    '<path d="M37 39 q6 4 12 0" fill="none" stroke="#56605E" stroke-width="1.4" stroke-linecap="round"/>' +
+    '<path d="M25 43 Q43 50 61 43 L61 49 Q43 56 25 49 Z" fill="#1F7A6E"/>' +
+    '<path d="M52 49 L56 68 L49 68 L47 50 Z" fill="#24877A"/><path d="M50 60 h6 M50 64 h6" stroke="#E0A63A" stroke-width="1.4"/>' +
+    '<path d="M28 22 Q43 8 58 22 Q43 18 28 22 Z" fill="#163F3A"/><path d="M29 19 Q43 -2 57 19 Z" fill="#1F7A6E"/>' +
+    '<rect x="27" y="17" width="32" height="7" rx="3.5" fill="#163F3A"/><circle cx="43" cy="5" r="5" fill="#E0A63A"/></svg>';
+
+  // Égősor: belógó vezeték, rajta okker, piros, menta és zöld izzók; a fényük lassan pulzál.
+  function egosor(W, mobil) {
+    var iv = mobil ? 120 : 190, n = Math.max(2, Math.round(W / iv)), lep = W / n, belog = mobil ? 14 : 20;
+    var SZ = ['#E0A63A', '#D62839', '#7FCBBE', '#24877A'];
+    var d = 'M-10 2', izzok = '', k = 0;
+    for (var i = 0; i < n; i++) {
+      var a = i * lep, b = a + lep;
+      d += ' Q' + (a + lep / 2).toFixed(1) + ' ' + (2 + belog * 2) + ' ' + b.toFixed(1) + ' 2';
+      var db = mobil ? 3 : 4;
+      for (var j = 1; j <= db; j++) {
+        var t = j / (db + 1), px = a + lep * t, py = 2 + 2 * t * (1 - t) * belog * 2, sz = SZ[k % 4], ford = (t - .5) * -40;
+        izzok += '<g transform="translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ') rotate(' + ford.toFixed(0) + ')">' +
+          '<circle class="pm-izzo-feny" cx="0" cy="11" r="9" fill="' + sz + '" style="animation-delay:-' + ((k * 0.7) % 2.8).toFixed(1) + 's"/>' +
+          '<rect x="-2.6" y="0" width="5.2" height="5" rx="1.2" fill="#56605E"/>' +
+          '<path d="M0 4 C 5 6 5.2 13 0 17 C -5.2 13 -5 6 0 4 Z" fill="' + sz + '"/>' +
+          '<ellipse cx="-1.4" cy="9" rx="1.2" ry="2.4" fill="#fff" opacity=".55"/></g>';
+        k++;
+      }
+    }
+    return '<svg viewBox="0 0 ' + W + ' 56" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="none" stroke="#3E4B48" stroke-width="1.4"/>' + izzok + '</svg>';
+  }
+
   function hely(el) { if (el && getComputedStyle(el).position === 'static') el.style.position = 'relative'; return el; }
   function tesz(el, cls, html) {
     if (!el || el.querySelector('.' + cls)) return null;
@@ -104,19 +155,27 @@ var KARACSONY_VEGE = '2027-01-07';
   function dekor() {
     tesz(document.querySelector('.price-card.hl'), 'pm-sapka', SAPKA);
     tesz(document.querySelector('.path.p1'), 'pm-magyal', MAGYAL);
+    var hw = document.querySelector('.hero-wrap');
+    if (hw) {
+      hw.classList.add('pm-xmas');
+      var eg = tesz(hw, 'pm-egosor', '');
+      if (eg) { var egr = function () { eg.innerHTML = egosor(hw.clientWidth, innerWidth <= 900); }; egr(); addEventListener('resize', egr); }
+      tesz(innerWidth <= 900 ? (hw.querySelector('.hero') || hw) : hw, 'pm-hoember', HOEMBER);
+    }
     var cta = document.querySelector('.final-cta');
     if (cta) {
       cta.classList.add('pm-xmas');
       tesz(cta, 'pm-gombok', GOMBOK);
-      var h = tesz(cta, 'pm-hosapka', '');
-      if (h) {
-        var rajzol = function () {
-          var W = cta.clientWidth, rad = parseFloat(getComputedStyle(cta).borderTopLeftRadius) || 28;
-          h.innerHTML = '<svg viewBox="0 0 ' + W + ' 40" preserveAspectRatio="none" aria-hidden="true"><path d="' + hoUt(W, rad) + '" fill="#FFFFFF" stroke="#D3E3DE" stroke-width="1"/></svg>';
-        };
-        rajzol(); addEventListener('resize', rajzol);
-      }
     }
+    [cta, document.querySelector('#folyamat .dark-band')].forEach(function (doboz) {
+      var h = tesz(doboz, 'pm-hosapka', '');
+      if (!h) return;
+      var rajzol = function () {
+        var W = doboz.clientWidth, rad = parseFloat(getComputedStyle(doboz).borderTopLeftRadius) || 28;
+        h.innerHTML = '<svg viewBox="0 0 ' + W + ' 40" preserveAspectRatio="none" aria-hidden="true"><path d="' + hoUt(W, rad) + '" fill="#FFFFFF" stroke="#D3E3DE" stroke-width="1"/></svg>';
+      };
+      rajzol(); addEventListener('resize', rajzol);
+    });
   }
 
   function ho() {
