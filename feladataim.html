@@ -229,7 +229,7 @@ function rajzol() {
   [].forEach.call($app.querySelectorAll('.hero [data-mod], .hero [data-lem]'), function (b) { b.onclick = function () { kerelemAblak(elso, b.hasAttribute('data-lem')); }; });
 
   var ny = document.getElementById('ny'), tb = document.getElementById('tb');
-  if (!nyitott.length) ny.innerHTML = '<div class="ures">Most nincs megoldásra váró feladatod. 🎉</div>';
+  if (!nyitott.length) ny.innerHTML = '<div class="ures">Most nincs megoldásra váró feladatod.</div>';
   nyitott.forEach(function (k) { ny.appendChild(kartya(k, true)); });
   if (!tobbi.length) tb.innerHTML = '<div class="ures">Még nincs beadott feladatod.</div>';
   tobbi.forEach(function (k) { tb.appendChild(kartya(k, false)); });
@@ -357,7 +357,7 @@ function kartya(k, nyitott) {
   var tanari = (k.beadas_fajlok || []).filter(function (f) { return f.tanartol; });
   if (tanari.length) {
     var tb = c.querySelector('.tanari');
-    tb.innerHTML = '<div class="vj" style="margin-top:14px"><b>📎 Javított megoldás tőlem:</b><div class="files" style="margin:8px 0 0"></div></div>';
+    tb.innerHTML = '<div class="vj" style="margin-top:14px"><b>Javított megoldás tőlem:</b><div class="files" style="margin:8px 0 0"></div></div>';
     tanari.forEach(function (f) {
       var e = document.createElement('div'); e.className = 'file'; e.style.background = '#fff';
       e.innerHTML = '<span>' + (f.tipus === 'application/pdf' ? '📄' : '🖼️') + '</span><a href="#">' + esc(f.nev || 'javítás') + '</a>';
@@ -381,7 +381,7 @@ function kartya(k, nyitott) {
     btns.innerHTML = '';
     if (!szerk) return;
     var inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'image/*,application/pdf'; inp.hidden = true;
-    var up = document.createElement('button'); up.className = 'b'; up.type = 'button'; up.textContent = lista.length ? '+ Még egy fájl' : '📷 Fénykép / PDF feltöltése';
+    var up = document.createElement('button'); up.className = 'b'; up.type = 'button'; up.textContent = lista.length ? '+ Még egy fájl' : 'Fénykép / PDF feltöltése';
     up.onclick = function () { inp.click(); };
     inp.onchange = function () { feltolt([].slice.call(inp.files), up); };
     var bead = document.createElement('button'); bead.className = 'b p'; bead.type = 'button'; bead.textContent = k.statusz === 'javitando' ? 'Javítás beadása' : 'Beadás';
