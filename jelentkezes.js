@@ -32,7 +32,10 @@
   var esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var ora = function (iso) { return new Date(iso).toLocaleTimeString('hu-HU', Object.assign({ hour: '2-digit', minute: '2-digit' }, TZ)); };
   var napSz = function (iso) { return new Date(iso).toLocaleDateString('hu-HU', Object.assign({ month: 'long', day: 'numeric', weekday: 'long' }, TZ)); };
-  var sajat = function () { return ki === 'szulo' || (ki === 'diak' && form.elements.nagykoru.checked); };
+  // nagykorúnak csak a 11–12. osztályos diák jelölheti magát; különben a szülő adatai kötelezők
+  var nagyOk = function () { var o = Number(form.elements.osztaly.value || 0); return form.elements.nagykoru.checked && (o === 11 || o === 12); };
+  var norm = function (v) { return String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' '); };
+  var sajat = function () { return ki === 'szulo' || (ki === 'diak' && nagyOk()); };
   var utolso = function () { return vissza ? 3 : 4; };
   var azonnal = function () { return !vissza && sajat(); };
   var helyErtek = function () { return (form.querySelector('input[name=helyszin]:checked') || {}).value || ''; };
@@ -114,8 +117,14 @@
   });
 
   // diákként: 18 év alatt a szülő neve és e-mail-címe kötelező (ő hagyja jóvá a foglalást)
-  function szuloMezok() { $('#w_szulo').hidden = !(ki === 'diak' && !$('#f_nagy').checked); }
+  function szuloMezok() {
+    var o = Number(form.elements.osztaly.value || 0), pip = $('#f_nagy').checked;
+    var nincsSzulo = pip && (!o || o === 11 || o === 12);
+    $('#w_szulo').hidden = !(ki === 'diak' && !nincsSzulo);
+    var h = $('#nagyHint'); if (h) h.hidden = !(ki === 'diak' && pip && o && o < 11);
+  }
   $('#f_nagy').addEventListener('change', szuloMezok);
+  form.elements.osztaly.addEventListener('change', szuloMezok);
 
   /* 3. lépés: helyszín → szabad időpontok */
   $all('input[name=helyszin]').forEach(function (r) { r.addEventListener('change', function () { $('#helyErr').style.display = 'none'; onlineFrissit(); betolt(); }); });
@@ -170,9 +179,9 @@
     telefon: function (v) { return v.replace(/\D/g, '').length >= 8; },
     email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); },
     osztaly: function (v) { return !!v; },
-    diak_nev: function (v) { return v.length >= 2; },
-    szulo_nev: function (v) { return v.length >= 2; },
-    diak_email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); },
+    diak_nev: function (v) { return v.length >= 2 && norm(v) !== norm(mezo('nev')); },
+    szulo_nev: function (v) { return v.length >= 2 && norm(v) !== norm(mezo('nev')); },
+    diak_email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.toLowerCase() !== mezo('email').toLowerCase(); },
     szulo_email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.toLowerCase() !== mezo('email').toLowerCase(); },
     szamla_nev: function (v) { return v.length >= 2; },
     szamla_irsz: function (v) { return /^\d{4}$/.test(v); },
@@ -221,7 +230,7 @@
       ki: ki, visszatero: vissza, nev: mezo('nev'), telefon: vissza ? '' : mezo('telefon'), email: mezo('email'), osztaly: Number(mezo('osztaly')),
       helyszin: helyErtek(), kezdes: SL.ido, weboldal: mezo('weboldal'), eltelt_ms: Date.now() - start,
       forras: document.referrer ? document.referrer.slice(0, 200) : '',
-      diak_nev: ki === 'szulo' ? mezo('diak_nev') : '', nagykoru: ki === 'diak' && form.elements.nagykoru.checked,
+      diak_nev: ki === 'szulo' ? mezo('diak_nev') : '', nagykoru: ki === 'diak' && nagyOk(),
       szulo_nev: mezo('szulo_nev'), szulo_email: mezo('szulo_email'),
       szamla_nev: vissza ? '' : mezo('szamla_nev'), szamla_irsz: vissza ? '' : mezo('szamla_irsz'), szamla_varos: vissza ? '' : mezo('szamla_varos'), szamla_cim: vissza ? '' : mezo('szamla_cim'),
       aszf: !vissza && form.elements.aszf.checked, elallas: azonnal() && form.elements.elallas.checked,

@@ -224,17 +224,18 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
       <div class="fld" data-req="diak_nev" id="w_diak" hidden>
         <label for="f_diak">A gyermek neve <span class="req">*</span></label>
         <input type="text" id="f_diak" name="diak_nev" autocomplete="off" maxlength="120">
-        <p class="err-msg">Kérem, adja meg a gyermek nevét.</p>
+        <p class="err-msg">Kérem, adja meg a gyermek nevét (nem egyezhet az Önével).</p>
       </div>
       <div id="w_nagy" hidden>
         <label class="chk"><input type="checkbox" id="f_nagy" name="nagykoru"><span>Elmúltam 18 éves</span></label>
+        <p class="hint" id="nagyHint" hidden style="color:#B53A27">18 év felett csak 11. vagy 12. osztályos diák jelentkezhet szülő nélkül. A választott osztály alapján kérlek, add meg a szülőd adatait is.</p>
       </div>
       <div id="w_szulo" hidden>
         <p class="hint">18 év alatt a foglalást a szülőd hagyja jóvá: neki küldöm a megerősítő e-mailt.</p>
         <div class="fld" data-req="szulo_nev">
           <label for="f_szulo_nev">Szülőd neve <span class="req">*</span></label>
           <input type="text" id="f_szulo_nev" name="szulo_nev" autocomplete="off" maxlength="120">
-          <p class="err-msg">Add meg a szülőd nevét.</p>
+          <p class="err-msg">Add meg a szülőd nevét (nem egyezhet a sajátoddal).</p>
         </div>
         <div class="fld" data-req="szulo_email">
           <label for="f_szulo_email">Szülőd e-mail-címe <span class="req">*</span></label>
@@ -264,7 +265,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
         <div class="fld" data-req="diak_email" id="w_diak_email" hidden>
           <label for="f_diak_email">A gyermek e-mail-címe <span class="req">*</span></label>
           <input type="email" id="f_diak_email" name="diak_email" autocomplete="off" maxlength="160" placeholder="ide küldöm az óra linkjét">
-          <p class="err-msg">Adja meg a gyermek e-mail-címét – ide küldöm az online óra linkjét.</p>
+          <p class="err-msg">Adja meg a gyermek e-mail-címét (az Önétől eltérőt) – ide küldöm az online óra linkjét.</p>
         </div>
         <label class="chk"><input type="checkbox" id="f_felvetel" name="felvetel"><span><b>Kérek felvételt az óráról (+500 Ft)</b> – az óra után a videó linkjét e-mailben küldöm, így otthon újra megnézhető.</span></label>
       </div>
@@ -357,7 +358,7 @@ main{max-width:720px;margin:0 auto;padding:10px 24px 80px}
   document.addEventListener('click',function(e){if(!sm.contains(e.target)&&!tg.contains(e.target)){sm.classList.remove('open');tg.classList.remove('open');}});
 })();
 </script>
-<script src="/jelentkezes.js?v=11"></script>
+<script src="/jelentkezes.js?v=12"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=25"></script>
 <script src="/cookie-consent.js?v=2"></script>

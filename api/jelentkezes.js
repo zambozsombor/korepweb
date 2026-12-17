@@ -24,6 +24,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const str = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max) : '');
 const esc = K.esc;
 
+const nevNorm = (v) => String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
 function ellenoriz(b) {
   const osztaly = Number(b.osztaly);
   const d = {
@@ -50,6 +51,8 @@ function ellenoriz(b) {
   if (d.ki === 'szulo') { d.nagykoru = false; d.szulo_nev = d.nev; d.szulo_email = d.email; }
   if (d.ki === 'diak') d.diak_email = d.email;
   if (d.helyszin !== 'online') { d.felvetel = false; if (d.ki === 'szulo') d.diak_email = ''; }
+  // nagykorú (szülő nélküli) jelentkezés csak 11–12. osztályosnak: különben a szülő adatai kötelezők
+  if (d.ki === 'diak' && d.nagykoru && d.osztaly !== 11 && d.osztaly !== 12) d.nagykoru = false;
   if (d.ki === 'diak') { d.diak_nev = d.nev; if (d.nagykoru) { d.szulo_nev = ''; d.szulo_email = ''; } }
   const hibak = [];
   if (!KI[d.ki]) hibak.push('ki jelentkezik');
@@ -60,10 +63,13 @@ function ellenoriz(b) {
   if (!F.HELY_ROVID[d.helyszin]) hibak.push('helyszín');
   if (!Date.parse(d.kezdes)) hibak.push('időpont');
   if (d.ki === 'szulo' && d.diak_nev.length < 2) hibak.push('a gyermek neve');
+  else if (d.ki === 'szulo' && nevNorm(d.diak_nev) === nevNorm(d.nev)) hibak.push('a gyermek neve (nem egyezhet a szülőével)');
+  if (d.ki === 'szulo' && d.diak_email && d.diak_email.toLowerCase() === d.email.toLowerCase()) hibak.push('a gyermek e-mail-címe (a szülőétől eltérő legyen)');
   // online óra: a Meet-meghívót a diák e-mail-címére küldöm – szülői jelentkezésnél ezt külön meg kell adni
   if (d.ki === 'szulo' && d.helyszin === 'online' && !EMAIL.test(d.diak_email)) hibak.push('a gyermek e-mail-címe (ide küldöm az online óra linkjét)');
   if (d.ki === 'diak' && !d.nagykoru) {
     if (d.szulo_nev.length < 2) hibak.push('a szülő neve');
+    else if (nevNorm(d.szulo_nev) === nevNorm(d.nev)) hibak.push('a szülő neve (nem egyezhet a diákéval)');
     if (!EMAIL.test(d.szulo_email)) hibak.push('a szülő e-mail-címe');
     else if (d.szulo_email.toLowerCase() === d.email.toLowerCase()) hibak.push('a szülő e-mail-címe (a sajátodtól eltérő legyen)');
   }
