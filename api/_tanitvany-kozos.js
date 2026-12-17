@@ -88,7 +88,7 @@ ${gombUrl ? gomb(gombUrl, gombSzoveg) : ''}
 </td></tr>
 <tr><td class="px" style="padding:22px 36px 24px;background:#152321;font-family:${F_SANS};font-size:13px;line-height:1.55;color:#B9C7C3">
 <p style="margin:0 0 8px">${logo('#FFFFFF', '#9FD8CC').replace('font-size:24px', 'font-size:18px')}</p>
-<p style="margin:0 0 8px">${labjegyzet || 'Zámbó Zsombor · matek korrepetálás Pápán, Ugodon és online'}</p>
+<p style="margin:0 0 8px">${labjegyzet || 'Zámbó Zsombor · matek korrepetálás Pápán és online'}</p>
 <p style="margin:0;color:#8FA39E"><a href="mailto:papaimatek@gmail.com" style="color:#9FD8CC;text-decoration:none">papaimatek@gmail.com</a> · <a href="tel:+36302165768" style="color:#9FD8CC;text-decoration:none">+36 30 216 5768</a></p>
 </td></tr>
 </table></td></tr></table></body></html>`;

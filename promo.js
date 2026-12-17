@@ -33,7 +33,7 @@
       ? '<b>Matekból is segítség kell?</b> Egyéni korrepetálás középiskolásoknak, Pápán vagy online.'
       : '<b>Elakadtál a matekkal?</b> Egyéni korrepetálás, érettségire is – Pápán vagy online.';
   } else if (p === '/' || p === '/index.html') {
-    oraTxt = '<b>Foglalj első órát!</b> Válassz szabad időpontot – Pápán, Ugodon vagy online.';
+    oraTxt = '<b>Foglalj első órát!</b> Válassz szabad időpontot – Pápán vagy online.';
   } else {
     oraTxt = '<b>Felvételire készülsz?</b> Egyéni matek felkészítés 4., 6. és 8. osztályosoknak – Pápán vagy online.';
   }
