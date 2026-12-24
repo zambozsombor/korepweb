@@ -93,6 +93,19 @@ async function oraAr(tanitvanyId) {
   return s ? { ar: s.ar, perc: s.perc } : { ar: null, perc: null };
 }
 
+// a nem foglalható sávok közül az, amelyikbe az óra beleér (heti sávnál a napi feloldást is figyelembe veszi)
+function savban(o, tiltasok) {
+  const s0 = Date.parse(o.kezdes), e0 = s0 + (o.perc || 60) * 60e3, nap = F.bpDatum(s0);
+  return tiltasok.find((x) => {
+    if (x.tipus === 'egyszeri') return s0 < Date.parse(x.vege) && e0 > Date.parse(x.kezdes);
+    if (x.tipus !== 'heti' || x.nap !== F.bpNap(nap)) return false;
+    const a = F.bpIdo(nap, x.tol), z = F.bpIdo(nap, x.ig);
+    return s0 < z && e0 > a && !tiltasok.some((n) => n.tipus === 'nyitas' && Date.parse(n.kezdes) <= a && Date.parse(n.vege) >= z);
+  });
+}
+const fizetettOra = (o) => !!(o.stripe_payment_intent && !o.visszaterites_at);
+const savOra = (o) => ({ id: o.id, kezdes: o.kezdes, nev: (o.tanitvanyok && o.tanitvanyok.nev) || o.gcal_cim || 'óra', fizetett: fizetettOra(o) });
+
 /* ---------- műveletek ---------- */
 const M = {
   async attekintes() {
@@ -196,6 +209,14 @@ const M = {
       });
       if (utk.length) { const e = hiba(`Ütközik ${utk.length} másik órával: ${utk.slice(0, 5).join('; ')}${utk.length > 5 ? ' …' : ''}`); e.utkozes = true; throw e; }
     };
+    // nem foglalható sávba nem kerülhet jövőbeli óra; tiltas_id: az a heti sáv, amelyikből az állandó óra lesz
+    const tiltottak = async (sorok) => {
+      const jovo = sorok.filter((x) => Date.parse(x.kezdes) >= Date.now() && !['lemondott', 'elmaradt'].includes(x.statusz));
+      if (!jovo.length) return [];
+      const t = (await puha('foglalasi_tiltasok?select=*')).filter((x) => x.id !== b.tiltas_id);
+      return jovo.filter((x) => savban(x, t));
+    };
+    const TILTOTT = 'Ez az időpont nem foglalható. Válassz másikat, vagy előbb tedd újra foglalhatóvá a sávot az Órarendben.';
     const d = szur(b, ORA);
     if ('tanitvany_id' in d) d.tanitvany_id = uuid(d.tanitvany_id);
     const id = uuid(b.id);
@@ -216,7 +237,7 @@ const M = {
         const db = Math.min(Number(ism.db) || 0, 60);
         if (!igDatum && !db) throw hiba('Ismétlésnél add meg az utolsó alkalom dátumát vagy az alkalmak számát.');
         const sorozat = require('crypto').randomUUID();
-        const sorok = [];
+        let sorok = [];
         for (let i = 0; i < 60; i++) {
           // a helyi (budapesti) időpont maradjon, téli/nyári időszámítás-váltáskor is
           const t = new Date(kezd.getTime() + i * lepes * 864e5);
@@ -227,10 +248,14 @@ const M = {
           sorok.push(Object.assign({}, d, { kezdes: k.toISOString(), sorozat_id: sorozat, updated_at: new Date().toISOString() }));
         }
         if (!sorok.length) throw hiba('Az ismétlési beállítással egy alkalom sem jön ki.');
+        // a nem foglalható napokra eső alkalmak (pl. szünet) kimaradnak a sorozatból
+        const kimarad = await tiltottak(sorok);
+        sorok = sorok.filter((x) => !kimarad.includes(x));
+        if (!sorok.length) throw hiba(TILTOTT);
         await utkozes(sorok);
         const ki = await sb('orak', { method: 'POST', body: JSON.stringify(sorok) });
         const nap = await naptarba(ki.map((o) => o.id));
-        return Object.assign({}, ki[0], { _db: ki.length, _naptar: nap });
+        return Object.assign({}, ki[0], { _db: ki.length, _kimaradt: kimarad.length, _naptar: nap });
       }
     } else if (d.tanitvany_id && b.ar_ujra) {
       const a = await oraAr(d.tanitvany_id); d.ar = a.ar; if (a.perc) d.perc = a.perc;
@@ -242,6 +267,8 @@ const M = {
     }
     d.updated_at = new Date().toISOString();
     const elotte = id && d.kezdes ? (await sb(`orak?id=eq.${id}&select=kezdes,perc`))[0] : null;
+    const mozog = !id || (elotte && (Date.parse(elotte.kezdes) !== Date.parse(d.kezdes) || (d.perc && d.perc !== elotte.perc)));
+    if (mozog && (await tiltottak([{ kezdes: d.kezdes, perc: d.perc || (elotte && elotte.perc), statusz: d.statusz }])).length) throw hiba(TILTOTT);
     if (!id) await utkozes([d]);
     else if (elotte && (Date.parse(elotte.kezdes) !== Date.parse(d.kezdes) || (d.perc && d.perc !== elotte.perc))) await utkozes([{ kezdes: d.kezdes, perc: d.perc || elotte.perc }], id);
     const ora = id
@@ -534,7 +561,7 @@ const M = {
       sb(`orak?statusz=in.(tervezett,megtartott)&kezdes=gte.${enc(new Date(tol - 864e5).toISOString())}&kezdes=lt.${enc(new Date(ig + 864e5).toISOString())}&select=*,tanitvanyok(nev)`),
       puha(`jelentkezesek?statusz=eq.megerositesre_var&select=id,nev,diak_nev`),
       // az állandó órák: a még hátralévő tervezett órák (sorozatként vagy egyenként felvéve)
-      puha(`orak?statusz=eq.tervezett&tanitvany_id=not.is.null&kezdes=gte.${enc(new Date().toISOString())}&select=id,sorozat_id,kezdes,perc,tanitvany_id,tanitvanyok(nev)&order=kezdes`),
+      puha(`orak?statusz=eq.tervezett&tanitvany_id=not.is.null&kezdes=gte.${enc(new Date().toISOString())}&select=id,sorozat_id,kezdes,perc,tanitvany_id,stripe_payment_intent,visszaterites_at,tanitvanyok(nev)&order=kezdes`),
     ]);
     const nevek = {}, oraMap = {};
     orak.forEach((o) => { nevek['ora:' + o.id] = (o.tanitvanyok && o.tanitvanyok.nev) || 'Óra'; oraMap[o.id] = o; });
@@ -555,12 +582,14 @@ const M = {
       // az egyszeri tiltást a foglaltSavok 'tiltas'-ként adja; az admin felület 'egyszeri'-ként rajzolja
       savok: savok.filter((x) => x.e > tol && x.s < ig).map((x) => ({
         s: new Date(x.s).toISOString(), e: new Date(x.e).toISOString(), ok: x.ok === 'tiltas' ? 'egyszeri' : x.ok, id: x.id,
-        nev: x.ok === 'ora' || x.ok === 'tartas' ? nevek[x.ok + ':' + x.id] : ((tm[x.id] && tm[x.id].megjegyzes) || (x.ok === 'heti' ? 'Minden héten' : 'Letiltva')),
+        nev: x.ok === 'ora' || x.ok === 'tartas' ? nevek[x.ok + ':' + x.id] : ((tm[x.id] && tm[x.id].megjegyzes) || (x.ok === 'heti' ? 'Minden héten' : '')),
       })),
       nyitasok: tiltasok.filter((x) => x.tipus === 'nyitas' && Date.parse(x.vege) > tol && Date.parse(x.kezdes) < ig),
       heti: tiltasok.filter((x) => x.tipus === 'heti'),
       orak: oraMap,
       sorozatok: Object.values(sor),
+      // jövőbeli órák, amelyek nem foglalható sávba esnek (a felület felajánlja a törlésüket)
+      savban: sorOrak.map((o) => [o, savban(o, tiltasok)]).filter((x) => x[1]).map(([o, x]) => Object.assign(savOra(o), { sav: x.megjegyzes || '' })),
     };
   },
 
@@ -574,15 +603,20 @@ const M = {
     } else if (b.tipus === 'egyszeri' || b.tipus === 'nyitas') {
       const k = Date.parse(b.kezdes), v = Date.parse(b.vege);
       if (!k || !v || v <= k) throw hiba('Hibás időszak.');
-      if (v - k > 120 * 864e5) throw hiba('Egyszerre legfeljebb 120 napot tilthatsz le.');
+      if (v - k > 120 * 864e5) throw hiba('Egyszerre legfeljebb 120 napot zárhatsz le.');
       Object.assign(sor, { kezdes: new Date(k).toISOString(), vege: new Date(v).toISOString() });
     } else throw hiba('Ismeretlen típus.');
-    // egyszeri tiltás: a beleeső tervezett órák törlődnek (e-mail nem megy ki senkinek; a Google Naptárból is kikerülnek)
+    // a sávba eső, még el nem kezdődött tervezett órák törlődnek (e-mail nem megy ki; a Google Naptárból is kikerülnek).
+    // Az online kifizetett óra itt nem törlődik: azt a felület külön, jóváhagyással mondja le, hogy a díj visszamenjen.
     let erintett = [];
-    if (sor.tipus === 'egyszeri') {
-      const orak = await puha(`orak?statusz=eq.tervezett&kezdes=gte.${enc(new Date(Date.parse(sor.kezdes) - 4 * 3600e3).toISOString())}&kezdes=lt.${enc(sor.vege)}&select=id,kezdes,perc,tanitvanyok(nev)&order=kezdes`);
-      erintett = orak.filter((o) => Date.parse(o.kezdes) + (o.perc || 60) * 60e3 > Date.parse(sor.kezdes));
-      if (b.ellenoriz) return { erintett: erintett.map((o) => ({ id: o.id, kezdes: o.kezdes, nev: (o.tanitvanyok && o.tanitvanyok.nev) || 'óra' })) };
+    if (sor.tipus !== 'nyitas') {
+      const [orak, nyitasok] = await Promise.all([
+        sb(`orak?statusz=eq.tervezett&kezdes=gte.${enc(new Date().toISOString())}${sor.vege ? `&kezdes=lt.${enc(sor.vege)}` : ''}&select=id,kezdes,perc,gcal_cim,stripe_payment_intent,visszaterites_at,tanitvanyok(nev)&order=kezdes`),
+        puha('foglalasi_tiltasok?tipus=eq.nyitas&select=*'),
+      ]);
+      erintett = orak.filter((o) => savban(o, [sor, ...nyitasok]));
+      if (b.ellenoriz) return { erintett: erintett.map(savOra) };
+      erintett = erintett.filter((o) => !fizetettOra(o));
     }
     const t = (await sb('foglalasi_tiltasok', { method: 'POST', body: JSON.stringify(sor) }))[0];
     let torolt = 0;
@@ -598,7 +632,7 @@ const M = {
   async tiltas_megjegyzes(b) {
     const id = uuid(b.id); if (!id) throw hiba('Hiányzó azonosító.');
     const t = (await sb(`foglalasi_tiltasok?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ megjegyzes: szoveg(b.megjegyzes, 200) }) }))[0];
-    if (!t) throw hiba('Nincs ilyen tiltás.');
+    if (!t) throw hiba('Nincs ilyen sáv.');
     return t;
   },
 
