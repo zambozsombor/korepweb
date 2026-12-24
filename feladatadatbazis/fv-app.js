@@ -92,7 +92,7 @@
     if (ev && ford) {
       const v = D().vizsgak.find((x) => String(x.ev) === ev && String(x.ford) === ford);
       if (v) {
-        if (!fel || fel === 'full') { st.mod = 'vizsga'; st.vEv = v.ev; st.vFord = v.ford; return { full: v }; }
+        if (!fel || fel === 'full') { st.mod = 'vizsga'; st.vEv = v.ev; st.vFord = v.ford; return !fel && q.get('mod') === 'sor' ? null : { full: v }; }
         if (q.get('mod') === 'sor') { st.mod = 'vizsga'; st.vEv = v.ev; st.vFord = v.ford; }
         return { f: D().feladatok.find((f) => f.v === v && String(f.n) === fel) };
       }
@@ -112,7 +112,7 @@
     } else q.set('mod', 'sor');
     const a = st.aktiv;
     if (a) { q.set('ev', a.v.ev); q.set('ford', a.v.ford); q.set('feladat', a._full ? 'full' : a.n); }
-    else if (st.mod === 'vizsga') { const v = aktualisVizsga(); if (v) { q.set('ev', v.ev); q.set('ford', v.ford); q.set('feladat', 'full'); q.delete('mod'); } }
+    else if (st.mod === 'vizsga') { const v = aktualisVizsga(); if (v) { q.set('ev', v.ev); q.set('ford', v.ford); } } // csak kiválasztva: újratöltéskor ne nyíljon meg magától
     if (st.doc === 'ut') q.set('doc', 'ut');
     const s = q.toString();
     history.replaceState(null, '', s ? '?' + s : location.pathname);
@@ -161,7 +161,10 @@
     $('#fLap').onchange = (ev) => { st.lap = ev.target.value; render(); };
     $('#fTol').onchange = (ev) => { st.tol = +ev.target.value; if (st.ig < st.tol) { st.ig = st.tol; $('#fIg').value = st.ig; } render(); };
     $('#fIg').onchange = (ev) => { st.ig = +ev.target.value; if (st.tol > st.ig) { st.tol = st.ig; $('#fTol').value = st.tol; } render(); };
-    $('#reset').onclick = () => { st.temak.clear(); st.lap = ''; resetEvek(); initControls(); render(); };
+    $('#reset').onclick = () => {
+      if (st.mod === 'vizsga') { st.vEv = null; st.vFord = null; syncVizsgaSelects(); render(); return; }
+      st.temak.clear(); st.lap = ''; resetEvek(); initControls(); render();
+    };
     document.querySelectorAll('.level button').forEach((b) => {
       b.setAttribute('aria-checked', b.dataset.g === st.g);
       b.onclick = () => setGrade(b.dataset.g);
@@ -267,6 +270,7 @@
   const lapSzel = () => Math.round(Math.min(pagesEl.clientWidth - 24, document.body.classList.contains('panel-closed') ? 1400 : 980) * zoom);
   async function buildDoc(url) {
     const token = ++shown.token;
+    shown.url = null; // a régi lapok lekerülnek a képernyőről: visszalépéskor újra kell építeni
     pagesEl.innerHTML = '<div class="loading">Feladat betöltése…</div>';
     progressCb = (p) => { const el = pagesEl.querySelector('.loading'); if (el && p.loaded) el.textContent = `Feladat betöltése… ${Math.round(p.loaded / 1024)} KB`; };
     const pdf = await getDoc(url);
@@ -301,19 +305,23 @@
     h.appendChild(c);
     await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
   }
+  // gyors egymás utáni lapozásnál, fülváltásnál mindig a legutóbbi kérés nyer (showSeq)
+  let showSeq = 0;
   async function show(keep) {
     const f = st.aktiv; if (!f) return;
+    const seq = ++showSeq, elavult = () => seq !== showSeq || st.aktiv !== f;
     const v = f.v;
     const url = v[st.doc];
     if (!url) { shown.url = null; pagesEl.innerHTML = '<div class="empty"><p>Ehhez a feladatlaphoz nincs javítási útmutató a gyűjteményben.</p></div>'; return; }
     const pos = f[st.doc] || [1, 0];
     if (shown.url !== url || Math.abs(shown.width - lapSzel()) > 2) {
-      const ok = await buildDoc(url).catch((e) => { pagesEl.innerHTML = '<div class="empty"><p>A feladat nem tölthető be. Ha közben frissült az oldal, töltsd újra.</p><p><button type="button" class="linkbtn" onclick="location.reload()">Oldal újratöltése</button></p></div>'; console.error(e); return false; });
-      if (!ok) return;
+      const ok = await buildDoc(url).catch((e) => { if (elavult()) return false; pagesEl.innerHTML = '<div class="empty"><p>A feladat nem tölthető be. Ha közben frissült az oldal, töltsd újra.</p><p><button type="button" class="linkbtn" onclick="location.reload()">Oldal újratöltése</button></p></div>'; console.error(e); return false; });
+      if (!ok || elavult()) return;
     }
     const h = shown.holders[(pos[0] || 1) - 1];
     if (!h) return;
     await renderPage(shown.pdf, h, shown.scale, shown.token);
+    if (elavult()) return;
     if (shown.holders[pos[0]]) renderPage(shown.pdf, shown.holders[pos[0]], shown.scale, shown.token);
     pagesEl.scrollTop = keep != null ? keep * shown.scale : h.offsetTop + (pos[1] || 0) * shown.scale - 10;
     // nagyításnál a lap bal margója után kezdődjön a nézet (a feladat sorszáma és szövege látsszon)
@@ -381,7 +389,7 @@
     if (e.key === 'ArrowRight' && e.altKey) step(1);
     if (e.key === 'ArrowLeft' && e.altKey) step(-1);
   });
-  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (st.aktiv && Math.abs(shown.width - lapSzel()) > 2) show(pagesEl.scrollTop / shown.scale); }, 250); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (st.aktiv && pagesEl.clientWidth && Math.abs(shown.width - lapSzel()) > 2) show(pagesEl.scrollTop / shown.scale); }, 250); });
 
   /* ---------- a bal oldali lista és szűrő ki-/becsukása (asztali nézet) ---------- */
   (function panelKapcsolo() {
@@ -431,7 +439,7 @@
       DB[F.v.g].feladatok.filter((f) => f.v === F.v).forEach((f) => {
         const tk = key(f);
         if (on) { if (rOf(tk) === null) { rate[tk] = 0; PM.saveProgress(tk, { status: 'kesz' }); } }
-        else if (rOf(tk) !== null) { delete rate[tk]; PM.saveRate(tk, 0); }
+        else if (rOf(tk) === 0) { delete rate[tk]; PM.saveRate(tk, 0); } // a külön, 1–5-re értékelt feladatok megmaradnak
       });
       paint();
     }
@@ -506,7 +514,7 @@
   function renderSeoInfo() {
     const inf = GR[st.g];
     const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-    set('si-intro', `Ebben az ingyenes feladatbankban a <strong>központi írásbeli felvételi</strong> matematika <strong>feladatsorok</strong> és a hozzájuk tartozó <strong>javítási-értékelési útmutatók (megoldókulcsok)</strong> érhetők el ${inf.who}, <strong>${D().evek[0]}-tól ${D().evek[D().evek.length - 1]}-ig</strong>. Szűrhetsz <strong>témakör, év és feladatlap</strong> szerint, vagy megnyithatod a <strong>teljes feladatsort</strong>. A feladatsorok és megoldókulcsok forrása az <strong>Oktatási Hivatal</strong> hivatalos, nyilvános dokumentumai.`);
+    set('si-intro', `Ebben az ingyenes feladatbankban a <strong>központi írásbeli felvételi</strong> matematika <strong>feladatsorok</strong> és a hozzájuk tartozó <strong>javítási-értékelési útmutatók (megoldókulcsok)</strong> érhetők el ${inf.who}, <strong>${D().evek[0]}-től ${D().evek[D().evek.length - 1]}-ig</strong>. Szűrhetsz <strong>témakör, év és feladatlap</strong> szerint, vagy megnyithatod a <strong>teljes feladatsort</strong>. A feladatsorok és megoldókulcsok forrása az <strong>Oktatási Hivatal</strong> hivatalos, nyilvános dokumentumai.`);
     set('si-years', D().evek.map((y) => `<span>${y}</span>`).join(' '));
     set('si-seo', inf.temak.map((t) => `<a href="${inf.seoBase}/temakor/${t[2]}.html">${esc(t[1])}</a>`).join(' '));
     set('si-alllinks', `<a href="${inf.seoBase}/temakor/">Összes témakör</a> · <a href="${inf.seoBase}/felveteli/">Összes felvételi év (${D().evek[0]}–${D().evek[D().evek.length - 1]})</a>`);
