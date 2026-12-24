@@ -33,10 +33,12 @@
   var io = new IntersectionObserver(function (es) {
     es.forEach(function (e) {
       if (!e.isIntersecting) return;
+      /* 12% látszódjon – de a képernyőnél jóval magasabb elem (pl. ÁSZF telefonon) ezt sosem érné el, az azonnal megjelenik */
+      if (e.intersectionRatio < 0.12 && e.boundingClientRect.height < window.innerHeight * 3) return;
       var el = e.target; el.classList.add('in', 'is-visible'); io.unobserve(el);
       if (el.matches('.pm-trust-i,.fact') || el.querySelector('.pm-trust-i b,.fact b')) count(el);
     });
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: [0, 0.12] });
 
   /* számláló: 4 000+, 100 000+, 1700 … felpörög */
   function count(root) {
