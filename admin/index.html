@@ -341,6 +341,27 @@ html.adm-nomenu .adm-mlogo{display:flex;margin-right:auto}
 
 h2.t .sm{letter-spacing:0}
 .fu-f label.ck input{width:auto}
+/* ===== Csoportos műveletek ===== */
+#kijSav{position:fixed;left:calc(50% + 118px);bottom:20px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:8px 14px;background:var(--patina-d);color:#fff;border-radius:26px;padding:10px 12px 10px 22px;box-shadow:var(--shadow-lg);width:max-content;max-width:calc(100vw - 270px)}
+#kijSav b{font-weight:600;white-space:nowrap}#kijSav .gb{display:flex;gap:8px}
+#kijSav .btn{border-color:transparent;min-height:44px}#kijSav .btn.p{background:#1F7A6E}#kijSav .btn.kijx{background:none;border-color:rgba(255,255,255,.4);color:#fff}
+.kij-mod .toastok{bottom:96px}.kij-mod .adm-wrap{padding-bottom:130px}
+[data-kij]{cursor:pointer}
+.ora[data-kij]:hover{border-color:var(--patina)}.ora.kij{border-color:var(--patina);background:var(--mint-soft)}
+.kijc{width:20px;height:20px;flex:none;margin:0;accent-color:var(--patina)}
+.kij-mod .szi .b:not(.ora){opacity:.45;pointer-events:none}.kij-mod .szi .nap{cursor:default}
+.szi .b.ora.kij{background:var(--patina);border-color:var(--patina);color:#fff;padding-right:22px}
+.szi .b.ora.kij::after{content:'';position:absolute;right:9px;top:5px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.kijl{list-style:none;margin:0 0 12px;padding:0;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:14px}
+.kijl li{padding:9px 14px;font-size:15px}.kijl li+li{border-top:1px solid var(--line)}
+.kijr{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.kijr input{width:20px;height:20px;margin:0;accent-color:var(--patina)}
+.h2s{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:26px 0 10px}.h2s h2.t{margin:0}
+@media(max-width:940px){
+  #kijSav{left:0;right:0;bottom:0;transform:none;width:auto;max-width:none;border-radius:20px 20px 0 0;flex-wrap:wrap;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+  #kijSav b{flex:1;order:-2}#kijSav .kijx{order:-1}#kijSav .gb{flex:1 1 100%}#kijSav .gb .btn{flex:1 1 0;padding:12px 4px;font-size:14.5px}
+  .kij-mod .toastok{bottom:calc(140px + env(safe-area-inset-bottom))}.kij-mod .adm-wrap{padding-bottom:170px}
+  .ora[data-kij]{grid-template-columns:auto auto 1fr}.ora[data-kij] .kijc{grid-row:span 2;align-self:center}
+}
 .szi .nap{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 55px,#E8EEEB 55px,#E8EEEB 56px)}
 </style>
 </head>
@@ -599,11 +620,129 @@ function oraSor(o, utana, nevvel) {
     + chip(o.statusz) + '<span class="sm" style="min-width:76px;text-align:right">' + (o.statusz === 'tervezett' ? '<span class="muted">' + ft(o.ar) + '</span>' : dij) + '</span>'
     + '<span class="qs"></span>';
   var qs = div.querySelector('.qs');
+  if (KIJ.be) {
+    div.dataset.kij = o.id; div.insertAdjacentHTML('afterbegin', '<input type="checkbox" class="kijc" aria-label="' + esc(kijNev(o) + ', ' + datumIdo(o.kezdes)) + '">');
+    div.onclick = function (e) { if (e.target.closest('a')) e.preventDefault(); kijValt(o); };
+    return div;
+  }
   function gb(t, s, cls) { var b = document.createElement('button'); b.className = 'btn s ' + (cls || ''); b.textContent = t; b.onclick = function (e) { e.stopPropagation(); b.disabled = true; oraGyors(o, s, utana, b); }; qs.appendChild(b); }
   if (o.statusz === 'tervezett' && o.tanitvany_id) { gb('Megtartva', 'megtartott', 'p'); gb('Lemondva', 'lemondott'); }
   var sz = document.createElement('button'); sz.className = 'btn s'; sz.textContent = 'Szerkeszt'; sz.onclick = function () { oraAblak(o, null, utana); }; qs.appendChild(sz);
   return div;
 }
+
+/* ---------- csoportos műveletek: több óra kijelölése, egy lépés mindre ---------- */
+// l: a kijelölt órák azonosító szerint; hétváltáskor megmarad, másik oldalra lépve törlődik
+var KIJ = { be: false, l: {}, rajz: null, fut: false }; // fut: épp ment, közben a kijelölés nem változhat
+function kijLista() { return Object.keys(KIJ.l).map(function (k) { return KIJ.l[k]; }).sort(function (a, b) { return Date.parse(a.kezdes) - Date.parse(b.kezdes); }); }
+function kijMod(be, l) {
+  KIJ.be = be; if (!be) KIJ.l = {};
+  (l || []).forEach(function (o) { KIJ.l[o.id] = o; });
+  kijSav(); if (KIJ.rajz) KIJ.rajz();
+}
+function kijValt(o) { if (!KIJ.be || KIJ.fut) return; if (KIJ.l[o.id]) delete KIJ.l[o.id]; else KIJ.l[o.id] = o; kijJelol(); kijSav(); }
+// a lista összes óráját kijelöli; ha már mind az, leveszi róluk
+function kijMind(l) {
+  if (KIJ.fut) return;
+  var mind = l.length && l.every(function (o) { return KIJ.l[o.id]; });
+  l.forEach(function (o) { if (mind) delete KIJ.l[o.id]; else KIJ.l[o.id] = o; });
+  if (!l.length) toast('Itt nincs kijelölhető óra.');
+  kijMod(true);
+}
+// újratöltés után a friss adatokkal dolgozzon
+function kijFriss(l) { l.forEach(function (o) { if (KIJ.l[o.id]) KIJ.l[o.id] = o; }); }
+function kijJelol() {
+  $app.querySelectorAll('[data-kij]').forEach(function (e) {
+    var v = !!KIJ.l[e.dataset.kij], c = e.querySelector('.kijc'); e.classList.toggle('kij', v);
+    if (c) c.checked = v; else e.setAttribute('aria-pressed', String(v));
+  });
+}
+function kijNyitott(l) { return l.filter(function (o) { return o.statusz === 'tervezett' || o.statusz === 'megtartott'; }); }
+var KIJ_M = {
+  megtartott: { gomb: 'Megtartva', cls: 'p', cim: 'Megtartottnak jelölöd?', jo: function (o) { return o.tanitvany_id && o.statusz === 'tervezett'; }, miert: 'nem tervezett, vagy nincs tanítványhoz rendelve' },
+  lemondott: { gomb: 'Lemondva', cim: 'Lemondottnak jelölöd?', jo: function (o) { return o.tanitvany_id && (o.statusz === 'tervezett' || o.statusz === 'megtartott'); }, miert: 'már lemondott vagy elmaradt, vagy nincs tanítványhoz rendelve' },
+  link: { gomb: 'Óralink', cim: 'Óralink megadása', jo: function (o) { return o.statusz === 'tervezett'; }, miert: 'nem tervezett' },
+  torles: { gomb: 'Törlés', cls: 'd', cim: 'Törlöd az órákat?', jo: function (o) { return o.statusz === 'tervezett' && !kijFizetett(o); }, miert: 'már lezárt, vagy online kifizették (azt előbb le kell mondani)' },
+};
+function kijFizetett(o) { return !!(o.stripe_payment_intent && !o.visszaterites_at); }
+function kijSav() {
+  var s = document.getElementById('kijSav'); document.documentElement.classList.toggle('kij-mod', KIJ.be);
+  if (!KIJ.be) { if (s) s.remove(); return; }
+  if (!s) {
+    s = document.createElement('div'); s.id = 'kijSav'; s.setAttribute('role', 'toolbar'); s.setAttribute('aria-label', 'Csoportos műveletek');
+    s.innerHTML = '<b aria-live="polite"></b><span class="gb"></span>'; document.body.appendChild(s);
+    Object.keys(KIJ_M).forEach(function (k) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (KIJ_M[k].cls || ''); b.textContent = KIJ_M[k].gomb; b.dataset.muv = k; b.onclick = function () { kijAblak(k); }; s.lastChild.appendChild(b); });
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'btn kijx'; x.textContent = 'Mégsem'; x.onclick = function () { kijMod(false); }; s.appendChild(x);
+  }
+  var n = kijLista().length; s.firstChild.textContent = n ? n + ' óra kijelölve' : 'Jelöld ki az órákat';
+  s.querySelectorAll('[data-muv]').forEach(function (b) { b.disabled = !n; });
+}
+function kijNev(o) { return (o.tanitvanyok && o.tanitvanyok.nev) || (o.tanitvany_id ? tanNev(o.tanitvany_id) : o.gcal_cim || 'Hozzárendelendő'); }
+
+// megerősítés: pontosan mely órákra vonatkozik, mi marad ki, és lesz-e visszautalás
+function kijAblak(muv) {
+  var m = KIJ_M[muv], mind = kijLista(), l = mind.filter(m.jo), ki = mind.length - l.length;
+  if (!l.length) return toast('A kijelölt órákon ez nem végezhető el: ' + m.miert + '.', true);
+  var fiz = l.filter(kijFizetett).length, jovo = l.filter(function (o) { return d(o.kezdes) > new Date(); }).length;
+  var h = '<ul class="kijl">' + l.map(function (o) { return '<li><b>' + esc(kijNev(o)) + '</b> <span class="muted">' + esc(datumIdo(o.kezdes)) + '</span></li>'; }).join('') + '</ul>';
+  if (ki) h += '<p class="sm muted">' + ki + ' kijelölt óra kimarad: ' + m.miert + '.</p>';
+  if (muv === 'megtartott' && jovo) h += '<p class="figy">' + jovo + ' óra még nem kezdődött el.</p>';
+  if (muv === 'link') h += '<label class="f">Google Meet link (minden felsorolt órához ez kerül, a korábbit felülírja)<input name="kl" placeholder="https://meet.google.com/…"></label>';
+  if (muv === 'torles') h += '<p class="sm muted">A törlés nem vonható vissza, az órák a Google Naptárból is kikerülnek.</p>';
+  if (muv === 'lemondott') h += '<label class="kijr"><input type="radio" name="kd" value="" checked>Díjmentes</label><label class="kijr"><input type="radio" name="kd" value="1">Fizetős (a díj megmarad)</label>'
+    + (fiz ? '<p class="figy" data-vissza>' + fiz + ' órát online kifizettek. Díjmentes lemondásnál a teljes díjat automatikusan visszautalom a kártyára, és erről e-mail megy ki. Ez nem vonható vissza.</p>' : '');
+  var ov = dialog(m.cim + ' (' + l.length + ' óra)', h, [{ t: 'Mégsem', fn: function (o) { o.remove(); } }, { t: '', cls: muv === 'torles' ? 'd' : 'p', fn: function (o) {
+    var a = {};
+    if (muv === 'megtartott') a = { statusz: 'megtartott', fizetos: true };
+    if (muv === 'lemondott') a = { statusz: 'lemondott', fizetos: !!o.querySelector('[name=kd]:checked').value };
+    if (muv === 'link') { a = { meet_link: o.querySelector('[name=kl]').value.trim() }; if (!/^https?:\/\//.test(a.meet_link)) return toast('Adj meg egy teljes, https:// kezdetű linket.', true); }
+    o.remove(); if (muv === 'torles') kijTorol(l); else kijFuttat(l, a, muv);
+  } }]);
+  var gomb = ov.querySelector('.act').lastChild;
+  var felirat = function () {
+    var dm = muv === 'lemondott' && !ov.querySelector('[name=kd]:checked').value, v = ov.querySelector('[data-vissza]'); if (v) v.hidden = !dm;
+    gomb.textContent = dm && fiz ? 'Lemondás és ' + fiz + ' visszautalás' : { megtartott: 'Megtartva', lemondott: 'Lemondás', link: 'Mentés', torles: 'Törlés' }[muv];
+  };
+  ov.addEventListener('change', felirat); felirat();
+}
+function kijZarol(szoveg) { KIJ.fut = true; var s = document.getElementById('kijSav'); if (!s) return; s.firstChild.textContent = szoveg; s.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); }
+
+// egymás után menti az órákat; ami nem sikerült, kijelölve marad
+function kijFuttat(l, a, muv) {
+  var elozo = l.map(function (o) { return { o: o, a: { statusz: o.statusz, fizetos: o.fizetos !== false } }; }), hibak = [], vissza = 0;
+  kijSorban(l.map(function (o) { return { o: o, a: a }; }), hibak, function (r) { if (r && r._visszaterites && r._visszaterites.ok) vissza++; }).then(function () {
+    var jo = l.length - hibak.length;
+    kijVege(hibak);
+    if (!jo) return;
+    toast(jo + ' óra: ' + { megtartott: 'megtartva', lemondott: a.fizetos ? 'lemondva (díjköteles)' : 'lemondva' + (vissza ? ', ' + vissza + ' díj visszautalva' : ''), link: 'óralink mentve' }[muv], false, muv !== 'megtartott' ? null : { t: 'Visszavonás', fn: function () {
+      var h2 = [], rossz = hibak.map(function (x) { return x.o.id; });
+      kijSorban(elozo.filter(function (x) { return rossz.indexOf(x.o.id) < 0; }), h2).then(function () { if (!h2.length) toast('Visszavonva'); kijVege(h2); });
+    } });
+  });
+}
+function kijSorban(l, hibak, kesz) {
+  return l.reduce(function (p, x, i) {
+    return p.then(function () {
+      kijZarol('Mentés: ' + (i + 1) + ' / ' + l.length);
+      return api('ora_mentes', Object.assign({ id: x.o.id }, x.a)).then(function (r) { Object.assign(x.o, x.a); if (kesz) kesz(r); if (r && r._visszaterites && !r._visszaterites.ok) hibak.push({ o: x.o, hiba: r._visszaterites.hiba, mentve: true }); }, function (e) { hibak.push({ o: x.o, hiba: (e && e.hiba) || 'Hiba történt' }); });
+    });
+  }, Promise.resolve());
+}
+function kijTorol(l) {
+  kijZarol('Törlés…');
+  var ids = l.map(function (o) { return o.id; }), db = 0, kor = function () {
+    if (!ids.length) return Promise.resolve();
+    return api('ora_torles_tobb', { ids: ids.splice(0, 200) }).then(function (r) { db += r.db || 0; return kor(); });
+  };
+  kor().then(function () { toast('Törölve: ' + db + ' óra'); kijVege([]); }, function (e) { KIJ.fut = false; hibaKezel(e); kijSav(); ujraNezet(); });
+}
+function kijVege(hibak) {
+  var marad = hibak.filter(function (x) { return !x.mentve; });
+  KIJ.fut = false; KIJ.l = {}; if (KIJ.rajz) marad.forEach(function (x) { KIJ.l[x.o.id] = x.o; }); KIJ.be = !!kijLista().length; kijSav();
+  if (hibak.length) dialog(hibak.length + ' óránál hiba történt', '<ul class="kijl">' + hibak.map(function (x) { return '<li><b>' + esc(kijNev(x.o)) + '</b> <span class="muted">' + esc(datumIdo(x.o.kezdes)) + '</span><br>' + esc(x.hiba) + '</li>'; }).join('') + '</ul>' + (marad.length ? '<p class="sm muted">A nem mentett órák kijelölve maradtak.</p>' : ''), [{ t: 'Rendben', cls: 'p', fn: function (o) { o.remove(); } }]);
+  ujraNezet();
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && KIJ.be && !KIJ.fut && !document.querySelector('.ov') && !$tabs.classList.contains('open')) kijMod(false); });
 
 /* ---------- nézetek ---------- */
 function gate(msg, login) {
@@ -821,7 +960,7 @@ function vTanitvany(id) {
       + '<dt>Számlázás</dt><dd>' + (szamla ? '<div class="billblock copy" onclick="__copy(this.innerText)">' + esc(szamla) + '</div>' : '<span class="muted">–</span>') + '</dd>'
       + (t.megjegyzes ? '<dt>Megjegyzés</dt><dd style="white-space:pre-line">' + esc(t.megjegyzes) + '</dd>' : '') + '</dl></div>'
       + '<div class="card" id="fiok"></div></div>'
-      + '<div class="row" style="margin-top:26px"><h2 class="t" style="margin:0">Órák</h2><span class="sp"></span><button class="btn d s" id="orakTorol">Összes jövőbeli óra törlése</button></div><div id="orak"></div>'
+      + '<div class="row" style="margin-top:26px"><h2 class="t" style="margin:0">Órák</h2><span class="sp"></span><span id="kijT" class="row"></span><button class="btn d s" id="orakTorol">Összes jövőbeli óra törlése</button></div><div id="orak"></div>'
       + '<h2 class="t">Befizetések</h2><div id="bef"></div>'
       + '<h2 class="t">Kiadott feladatok</h2><div id="kiad"></div>'
       + '<div style="margin-top:30px"><button class="btn d s" id="torol">Tanítvány törlése</button></div>';
@@ -847,7 +986,14 @@ function vTanitvany(id) {
     // órák
     var oe = document.getElementById('orak');
     if (!x.orak.length) oe.innerHTML = '<div class="empty">Még nincs rögzített óra.</div>';
-    x.orak.forEach(function (o) { oe.appendChild(oraSor(o, ujra, false)); });
+    KIJ.rajz = function () {
+      if (!oe.isConnected) return;
+      var kt = document.getElementById('kijT'); kt.innerHTML = x.orak.length ? '<button class="btn s" type="button">' + (KIJ.be ? 'Összes kijelölése' : 'Több óra kijelölése') + '</button>' : '';
+      if (kt.firstChild) kt.firstChild.onclick = function () { if (KIJ.be) kijMind(kijNyitott(x.orak)); else kijMod(true); };
+      if (!x.orak.length) return;
+      oe.innerHTML = ''; x.orak.forEach(function (o) { oe.appendChild(oraSor(o, ujra, false)); }); kijJelol();
+    };
+    kijFriss(x.orak); KIJ.rajz();
 
     // befizetések
     var be = document.getElementById('bef');
@@ -1163,6 +1309,7 @@ function orarendRajz(d, het, regi) {
   var h = '<div class="fej1"><h1 class="t">Órarend</h1><span class="al">' + esc(fd(SZI.tol)) + ' – ' + esc(fd(vege)) + '</span><span class="sp"></span>'
     + '<button class="btn nyil" id="szPrev" aria-label="Előző hét"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="btn" id="szMa">Ez a hét</button><button class="btn nyil" id="szNext" aria-label="Következő hét"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>'
     + '<div class="fej1"><div class="valt" role="group" aria-label="Nézet"><button type="button" data-nez="naptar" aria-pressed="' + !lista + '" class="' + (lista ? '' : 'on') + '">Naptár</button><button type="button" data-nez="lista" aria-pressed="' + lista + '" class="' + (lista ? 'on' : '') + '">Lista</button></div><span class="sp"></span>'
+    + (KIJ.be ? '<button class="btn" id="kijHet">Egész hét kijelölése</button>' : '<button class="btn" id="kijBe">Több óra kijelölése</button>')
     + '<button class="btn" id="szUjOra">Új állandó óra</button><button class="btn" id="szIdoszak">Időszak letiltása</button><button class="btn" id="npr" title="A Google Naptár kapcsolat ellenőrzése és szinkronizálás">Google Naptár</button></div>'
     + (teendo ? '<div class="banner"><span>' + teendo + ' teendő van az órákkal.</span><a href="#" id="tdUgr">Megnézem</a></div>' : '');
   h += '<div class="orr"><div>';
@@ -1181,7 +1328,7 @@ function orarendRajz(d, het, regi) {
     for (i = 0; i < np; i++) {
       r = d.rend[i + 1]; dt = napDatum(i); var et = egeszTilt[i];
       h += '<div class="fej' + (et ? ' tilt' : '') + (i === SZI.nap ? ' akt' : '') + (azonosNap(dt, ma) ? ' ma' : '') + '" data-nap="' + i + '"><span>' + NAPN[i] + ' ' + dt.getDate() + '.</span> <small>' + (r ? r.helyek.map(function (x) { return HELYN[x]; }).join(', ') : 'zárva') + '</small>'
-        + (et ? '<span class="tb2">Egész nap letiltva</span><br><button data-felold="' + i + '">Feloldás</button>' : (r ? '<button data-egesz="' + i + '">Nap letiltása</button>' : '')) + '</div>';
+        + (et ? '<span class="tb2">Egész nap letiltva</span><br><button data-felold="' + i + '">Feloldás</button>' : (KIJ.be ? '<button data-kijnap="' + i + '">Nap kijelölése</button>' : r ? '<button data-egesz="' + i + '">Nap letiltása</button>' : '')) + '</div>';
     }
     h += '<div class="ora-oszl" style="height:' + mag + 'px">';
     for (var o = SZ_H0; o < SZ_H1; o++) h += '<div style="top:' + ((o - SZ_H0) * 4 * SZ_PX) + 'px">' + o + ':00</div>';
@@ -1202,6 +1349,13 @@ function orarendRajz(d, het, regi) {
     + (d.heti.length ? d.heti.map(function (x) { return '<tr><td>' + NAPN[x.nap - 1] + '</td><td>' + esc(x.tol) + '–' + esc(x.ig) + '</td><td><b>' + esc(x.megjegyzes || '') + '</b></td><td><button class="btn s" data-tnev="' + x.id + '">Kinek az órája? / Órává alakítás</button><button class="btn s d" data-tt="' + x.id + '">Törlés</button></td></tr>'; }).join('') : '<tr><td colspan="4"><div class="empty" style="border:0">Nincs ilyen.</div></td></tr>') + '</table></div>';
   $app.innerHTML = h;
 
+  /* csoportos kijelölés */
+  KIJ.rajz = function () { orarendRajz(d, het, regi); }; kijFriss(regi.concat(het));
+  var kb = document.getElementById('kijBe'), kh = document.getElementById('kijHet');
+  if (kb) kb.onclick = function () { kijMod(true); };
+  if (kh) kh.onclick = function () { kijMind(kijNyitott(het)); };
+  $app.querySelectorAll('[data-kijnap]').forEach(function (b) { b.onclick = function () { var n = napDatum(Number(b.dataset.kijnap)); kijMind(kijNyitott(het).filter(function (o) { return azonosNap(o.kezdes, n); })); }; });
+
   /* fejléc */
   document.getElementById('szPrev').onclick = function () { hetLep(-1); };
   document.getElementById('szNext').onclick = function () { hetLep(1); };
@@ -1216,7 +1370,8 @@ function orarendRajz(d, het, regi) {
   kerelmekDoboz(document.getElementById('ker'), a.kerelmek || [], ujraNezet);
   var teendoSorok = function (id, cim, l) {
     if (!l.length) return;
-    var box = document.getElementById(id); box.innerHTML = '<h2 class="t">' + cim + '</h2>';
+    var box = document.getElementById(id); box.innerHTML = '<div class="h2s"><h2 class="t">' + cim + '</h2>' + (l.length > 1 ? '<button class="btn s" type="button">Mind kijelölése</button>' : '') + '</div>';
+    var mb = box.querySelector('button'); if (mb) mb.onclick = function () { kijMind(l); };
     l.forEach(function (o) { var r = oraSor(o, ujraNezet, true); r.querySelector('.ido').insertAdjacentHTML('afterend', '<span class="muted sm">' + datum(o.kezdes) + '</span>'); box.appendChild(r); });
   };
   teendoSorok('link', 'Óralink hiányzik (következő 3 nap)', a.link_nelkul || []);
@@ -1236,7 +1391,7 @@ function orarendRajz(d, het, regi) {
   $app.querySelectorAll('[data-egesz]').forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.egesz), r = d.rend[i + 1], t1 = r.tol.split(':'), t2 = r.ig.split(':'); sziUj(i, t1[0] * 60 + +t1[1], t2[0] * 60 + +t2[1]); }; });
 
   if (lista) orarendLista(het, np); else orarendNaptar(d, np, egeszTilt);
-  panelRajz();
+  panelRajz(); kijJelol();
 }
 
 function orarendLista(l, np) {
@@ -1270,6 +1425,7 @@ function orarendNaptar(d, np, egeszTilt) {
       var el = document.createElement('div'); el.className = 'b ' + cls + (o0 ? ' ' + helyOszt(o0) + (o0.statusz === 'megtartott' ? ' lez' : '') + (SZI.ora && SZI.ora.id === o0.id ? ' valasztva' : '') : '');
       el.style.top = px(a) + 'px'; el.style.height = Math.max(14, px(b) - px(a) - 1) + 'px'; el.tabIndex = 0; el.setAttribute('role', 'button');
       if (o0) el.dataset.ora = o0.id;
+      if (o0 && KIJ.be) el.dataset.kij = o0.id;
       el.title = hhmm(new Date(s0)) + '–' + hhmm(new Date(e0)) + ' · ' + cim;
       el.innerHTML = tilt ? '<b>Letiltva ' + hhmm(new Date(s0)) + '–' + hhmm(new Date(e0)) + '</b> ' + esc(cim)
         : '<b>' + esc(cim) + '</b><br>' + hhmm(new Date(s0)) + ' · ' + Math.round((e0 - s0) / 60e3) + ' p' + (o0 && o0.sorozat_id ? ' · állandó' : '');
@@ -1283,9 +1439,9 @@ function orarendNaptar(d, np, egeszTilt) {
     // kijelölés: egérrel húzás vagy kattintás; érintésnél koppintás, hogy görgetés közben ne jöjjön létre semmi
     var start = null, sel = null;
     var perc = function (ev) { var y = ev.clientY - col.getBoundingClientRect().top; return Math.max(SZ_H0 * 60, Math.min(SZ_H1 * 60, SZ_H0 * 60 + Math.floor(y / SZ_PX) * 15)); };
-    var ures = function (a, b) { SZI.ora = null; ujHely({ kezdes: percbol(dt, a), perc: b ? b - a : null }); };
+    var ures = function (a, b) { if (KIJ.be) return; SZI.ora = null; ujHely({ kezdes: percbol(dt, a), perc: b ? b - a : null }); };
     col.onclick = function (ev) { if (ev.pointerType === 'mouse' || col._eger) { col._eger = false; return; } ures(Math.min(perc(ev), SZ_H1 * 60 - 15)); };
-    col.onpointerdown = function (ev) { if (ev.pointerType !== 'mouse' || ev.button) return; col._eger = true; $app.querySelectorAll('.szi .sel').forEach(function (x) { x.remove(); }); start = Math.min(perc(ev), SZ_H1 * 60 - 15); sel = document.createElement('div'); sel.className = 'sel'; col.appendChild(sel); col.setPointerCapture(ev.pointerId); col.onpointermove(ev); };
+    col.onpointerdown = function (ev) { if (KIJ.be || ev.pointerType !== 'mouse' || ev.button) return; col._eger = true; $app.querySelectorAll('.szi .sel').forEach(function (x) { x.remove(); }); start = Math.min(perc(ev), SZ_H1 * 60 - 15); sel = document.createElement('div'); sel.className = 'sel'; col.appendChild(sel); col.setPointerCapture(ev.pointerId); col.onpointermove(ev); };
     col.onpointermove = function (ev) { if (start == null) return; var p2 = perc(ev), a = Math.min(start, p2), b = Math.max(start, p2) + 15; b = Math.min(b, SZ_H1 * 60); sel.style.top = px(a) + 'px'; sel.style.height = (px(b) - px(a)) + 'px'; sel.textContent = percSz(a) + (b - a > 15 ? '–' + percSz(b) : ''); sel.dataset.a = a; sel.dataset.b = b; };
     col.onpointerup = function () { if (start == null) return; var a = Number(sel.dataset.a), b = Number(sel.dataset.b); start = null; ures(a, b - a > 15 ? b : null); };
     col.onpointercancel = function () { start = null; if (sel) sel.remove(); };
@@ -1471,6 +1627,7 @@ function idoszakAblak() {
 function oraTeljes(id, fn) { api('ora_egy', { id: id }).then(fn, hibaKezel); }
 function sziKatt(x, s0, e0, d) {
   var ido = hhmm(new Date(s0)) + '–' + hhmm(new Date(e0));
+  if (KIJ.be) { if (x.ok === 'ora' && d.orak[x.id]) kijValt(d.orak[x.id]); return; }
   if (x.ok === 'ora') { var o = d && d.orak[x.id]; return o ? oraLap(o) : oraTeljes(x.id, oraLap); }
   if (x.ok === 'tartas') return toast('Folyamatban lévő foglalás ' + ido + ' – a Jelentkezők fülön látod.');
   if (x.ok === 'egyszeri' || x.ok === 'nyitas') {
@@ -2023,6 +2180,7 @@ function nezetFn() {
 }
 function route() {
   if (!ST.att) return;
+  KIJ.rajz = null; if (KIJ.be) kijMod(false);
   var tab = aktFul(), jelolt = tab === 't' ? 'tanitvanyok' : tab, van = false;
   $tabs.querySelectorAll('a[data-t]').forEach(function (a) { var on = a.dataset.t === jelolt; if (on) van = true; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (!van) { var elso = $tabs.querySelector('a[data-t=""]'); elso.classList.add('on'); elso.setAttribute('aria-current', 'page'); }
