@@ -80,6 +80,10 @@
     {
       "path": "/api/ora-cron",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/ertesito-cron",
+      "schedule": "0 9 * * *"
     }
   ],
   "functions": {
@@ -90,6 +94,9 @@
       "maxDuration": 60
     },
     "api/ora-cron.js": {
+      "maxDuration": 60
+    },
+    "api/ertesito-cron.js": {
       "maxDuration": 60
     }
   }
