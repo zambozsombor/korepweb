@@ -116,8 +116,10 @@ body.panel-closed .ptoggle{background:var(--patina);border-color:var(--patina);c
 @media (max-width:980px){.vbar .nav{flex-wrap:wrap;gap:6px;max-width:100%}}
 @media (max-width:600px){#vOpen .lbl,#vDl .lbl{display:none}.vbar .nav{gap:4px}.vbar .nav button,.vbar .nav a{white-space:nowrap;padding-left:9px;padding-right:9px}.nav .er-rate{margin-right:2px}.nav .er-rate .pri-tog{padding:0 7px 0 9px}#zLab{padding-left:6px;padding-right:6px}}
 .pages{overflow:auto}
-.tmark{position:absolute;left:6px;width:4px;height:42px;border-radius:999px;background:var(--patina);box-shadow:0 0 10px rgba(31,111,100,.6);pointer-events:none;animation:tmIn .35s cubic-bezier(.16,.84,.44,1)}
-@keyframes tmIn{0%{opacity:0;transform:translateX(-7px) scaleY(.55)}100%{opacity:1;transform:none}}
+/* a megnyitott feladat jelölője a lap bal szélén: pont halvány gyűrűvel */
+.tmark{position:absolute;left:clamp(7px,2.2%,20px);width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--patina);box-shadow:0 0 0 5px rgba(31,122,110,.16);pointer-events:none;animation:tmIn .3s ease-out}
+@media (max-width:600px){.tmark{width:8px;height:8px;margin-top:-4px;box-shadow:0 0 0 4px rgba(31,122,110,.16)}}
+@keyframes tmIn{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
 /* a bal listában az épp megnyitott feladat */
 .results button[aria-current="true"]{background:#DCEBE7;box-shadow:inset 5px 0 0 var(--patina);padding-left:12px}
 .results button[aria-current="true"] .r-no,.results button[aria-current="true"] .r-cim{color:var(--patina);font-weight:700}
@@ -271,7 +273,7 @@ body.panel-closed .ptoggle{background:var(--patina);border-color:var(--patina);c
 <script src="/feladatadatbazis/pdfjs/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/auth.js?v=26"></script>
-<script src="/feladatadatbazis/fv-app.js?v=20261228a"></script>
+<script src="/feladatadatbazis/fv-app.js?v=20261228b"></script>
 <script src="/cookie-consent.js?v=3"></script>
 <script>
   (function(){ var t=document.getElementById('menuToggle'), m=document.getElementById('submenu'); if(!t||!m) return;

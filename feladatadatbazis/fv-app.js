@@ -330,9 +330,9 @@
     // nagyításnál a lap bal margója után kezdődjön a nézet (a feladat sorszáma és szövege látsszon)
     if (zoom > 1 && (keep == null || pagesEl.scrollLeft === 0)) pagesEl.scrollLeft = Math.min(pagesEl.scrollWidth - pagesEl.clientWidth, Math.round(shown.width * 0.07));
     if (zoom === 1) pagesEl.scrollLeft = 0;
-    // a feladat elejét jelölő zöld csík (mint a korábbi nézegetőben)
+    // a megnyitott feladat jelölője az első sor magasságában
     pagesEl.querySelectorAll('.tmark').forEach((x) => x.remove());
-    if (!f._full) { const mk = document.createElement('div'); mk.className = 'tmark'; mk.style.top = `${Math.max(0, (pos[1] || 0) * shown.scale - 4)}px`; h.appendChild(mk); }
+    if (!f._full) { const mk = document.createElement('div'); mk.className = 'tmark'; mk.style.top = `${((pos[1] || 0) + 7.4) * shown.scale}px`; h.appendChild(mk); }
     $('#vDl').href = url; $('#vDl').setAttribute('download', (url.split('/').pop() || 'feladat.pdf'));
     if (!shown.observing) { shown.observing = true; requestAnimationFrame(() => shown.holders.forEach((x) => shown.obs.observe(x))); }
     $('#vOpen').href = `${url}#page=${pos[0] || 1}`;
