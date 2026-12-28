@@ -1,5 +1,5 @@
 /*
- * GET /api/ertesito-cron – EGYSZERI értesítő a fióktulajdonosoknak az adatkezelési tájékoztató 1.6-os változásáról.
+ * GET /api/ertesito-cron – EGYSZERI értesítő a fióktulajdonosoknak az adatkezelési tájékoztató 1.6-os és 1.7-es változásáról.
  * Naponta fut (Vercel Cron, vercel.json), de csak a KEZDET-től számított 7 napon küld, utána nem csinál semmit (törölhető).
  *
  * Azért 7 napra osztva, mert a Resend ingyenes csomagja napi 100 levelet enged, és ebből a regisztrációs, szülői és
@@ -46,6 +46,7 @@ function level(szulo) {
     'A statisztikában nincs név, e-mail-cím vagy beírt válasz. Egy véletlenszerű eszközazonosító van benne, amely bejelentkezett felhasználónál közvetve a fiókhoz köthető.',
     'Az adatokat a saját, Európai Unióban lévő adatbázisunkban tároljuk, legfeljebb 400 napig. Hirdető vagy elemző cég nem kapja meg.',
     'Az appban kikapcsolható: Profil → Névtelen használati statisztika.',
+    'Az app 1.2.0-s verziójától a statisztika csak engedéllyel gyűjt (16 év alatt a szülőével). A tájékoztató már ezt is leírja.',
     'A már elküldött adatok törlését a papaimatek@gmail.com címen kérheted.',
   ];
   const eleje = ['Szia!', `Frissítettem a papaimatek.hu és a Matekozz Milóval! app adatkezelési tájékoztatóját. ${miert}`];
