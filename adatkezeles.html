@@ -153,7 +153,7 @@ tr:last-child td{border-bottom:none;}
         </thead>
         <tbody>
           <tr>
-            <td>Név; e-mail-cím; jelszó (csak titkosított lenyomatként), Google-fiókos belépésnél a Google-azonosító; születési év</td>
+            <td>Név; e-mail-cím; jelszó (csak titkosított lenyomatként), Google-fiókos belépésnél a Google-azonosító, Apple-fiókos belépésnél az Apple által adott azonosító; születési év. Apple-fiókos belépésnél az e-mail-címedet elrejtheted: ilyenkor az Apple által létrehozott továbbító címet kapjuk meg.</td>
             <td>Fiók létrehozása, bejelentkezés; annak eldöntése, hogy szükséges-e szülői hozzájárulás</td>
             <td>GDPR 6. cikk (1) b) — a szolgáltatás nyújtása</td>
             <td>A fiók törléséig</td>
@@ -189,34 +189,42 @@ tr:last-child td{border-bottom:none;}
             <td>A fiók törléséig; a lezárt hetek eredménye is a fiók törléséig</td>
           </tr>
           <tr>
-            <td>Előfizetés: a fiók azonosítója (az előfizetés-kezelő szolgáltatónál ügyfélazonosítóként), a megvásárolt csomag, a vásárlás, a megújulás és a lejárat időpontja, a Google Play rendelésazonosító, az ár és a pénznem, az azonnali teljesítés kérésének és az elállási jog elvesztése tudomásulvételének időpontja, a vásárlás visszaigazoló levelének elküldési ideje, valamint az elállási nyilatkozat adatai (időpont, állapot)</td>
+            <td>Előfizetés: a fiók azonosítója (az előfizetés-kezelő szolgáltatónál ügyfélazonosítóként), a megvásárolt csomag, a vásárlás, a megújulás és a lejárat időpontja, a Google Play rendelésazonosító vagy az App Store tranzakcióazonosító, az ár és a pénznem, az azonnali teljesítés kérésének és az elállási jog elvesztése tudomásulvételének időpontja, a vásárlás visszaigazoló levelének elküldési ideje, valamint az elállási nyilatkozat adatai (időpont, állapot)</td>
             <td>Az előfizetés nyújtása és a jogosultság ellenőrzése (mely tartalmak nyitottak), a vásárlás visszaigazolása, a lemondás, az elállás és a panaszok kezelése</td>
             <td>GDPR 6. cikk (1) b) — a szerződés teljesítése; a visszaigazolás és az elállás nyilvántartása tekintetében 6. cikk (1) c) — jogi kötelezettség (45/2014. (II. 26.) Korm. rendelet)</td>
-            <td>A fiók törléséig; a Google és a RevenueCat a saját nyilvántartását a saját szabályai szerint őrzi</td>
+            <td>A fiók törléséig; a Google, az Apple és a RevenueCat a saját nyilvántartását a saját szabályai szerint őrzi</td>
           </tr>
           <tr>
-            <td>Használati statisztika: az alkalmazás megnyitása, a megnyitott képernyők, a leckék, témazárók és próbafelvételik kezdete, vége és eredménye, az egyes feladatoknál a megoldás helyessége és ideje, a gyakorlási beállítások, a belépés módja, a fiók állapota, az előfizetési képernyő megnyitása és a vásárlás lépései; továbbá véletlenszerű eszközazonosító és munkamenet-azonosító, az alkalmazás verziója és a telefon operációs rendszere (Android vagy iOS). Nevet, e-mail-címet, a beírt válaszokat és hirdetési azonosítót nem tartalmaz.</td>
+            <td>Használati statisztika, <strong>csak ha engedélyezed</strong> (az alkalmazás 1.2.0-s és újabb verzióiban): az alkalmazás megnyitása, a megnyitott képernyők, a leckék, témazárók és próbafelvételik kezdete, vége és eredménye, az egyes feladatoknál a megoldás helyessége és ideje, a gyakorlási beállítások, a belépés módja, a fiók állapota, az előfizetési képernyő megnyitása és a vásárlás lépései; továbbá egy csak a statisztikához használt, véletlenszerű azonosító és munkamenet-azonosító, az alkalmazás verziója és a telefon operációs rendszere (Android vagy iOS). Nevet, e-mail-címet, a beírt válaszokat és hirdetési azonosítót nem tartalmaz.</td>
             <td>Az alkalmazás hibáinak és nehézségeinek felismerése, a tananyag és a működés fejlesztése</td>
+            <td>GDPR 6. cikk (1) a) — hozzájárulás; 16 év alatt a 8. cikk szerint a szülő vagy gondviselő hozzájárulása</td>
+            <td>A gyűjtés a hozzájárulás visszavonásáig tart; a már elküldött adat a rögzítéstől számított legfeljebb 400 napig marad meg</td>
+          </tr>
+          <tr>
+            <td>Használati statisztika <strong>az alkalmazás 1.2.0-nál régebbi verzióiban</strong>: ugyanezek az események, de alapból bekapcsolva, és az eszközazonosítóval együtt, amelyet a napi gyakorlási idő mentéséhez is használunk</td>
+            <td>Ugyanaz, mint az előző sorban</td>
             <td>GDPR 6. cikk (1) f) — jogos érdek: az alkalmazás fejlesztése</td>
-            <td>A rögzítéstől számított legfeljebb 400 nap</td>
+            <td>A rögzítéstől számított legfeljebb 400 nap; frissítés vagy kikapcsolás után ilyen adat már nem készül</td>
           </tr>
           <tr>
             <td>A telefonon helyben tárolt adatok: haladás, beállítások, a bejelentkezési munkamenet (a készülék biztonságos tárolójában)</td>
             <td>Az alkalmazás internet nélküli működése</td>
             <td>GDPR 6. cikk (1) b)</td>
-            <td>Kijelentkezésig, illetve az alkalmazás törléséig; a véletlenszerű eszközazonosító kijelentkezés után is megmarad, az alkalmazás törléséig</td>
+            <td>Kijelentkezésig, illetve az alkalmazás törléséig; a véletlenszerű eszközazonosító kijelentkezés után is megmarad, az alkalmazás törléséig; a használati statisztika engedélye és azonosítója a visszavonásig, illetve a kijelentkezésig</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="meta">Fiók nélkül az alkalmazás ingyenes része személyes adat megadása nélkül használható; ilyenkor a haladás csak a telefonon tárolódik. Az előfizetés díját a <strong>Google Play</strong> fizetési rendszere szedi be: a fizetési eszköz és a számlázási adatok a Google-nál vannak, ezekhez nem férünk hozzá. A fizetéssel kapcsolatos adatokat a Google a saját adatvédelmi irányelvei szerint, önálló adatkezelőként kezeli.</p>
-    <p class="meta">Az alkalmazás hirdetési nyomkövetést nem használ, és hirdetést nem jelenít meg. Név nélküli <strong>használati statisztikát</strong> gyűjt, amelyet a saját, Európai Unióban lévő adatbázisunkban tárolunk, és elemző vagy hirdető cégnek nem adunk át. A statisztika fiók nélküli használatkor is készül. Az eszközazonosító véletlenszerű, de bejelentkezett felhasználónál a napi gyakorlási idő mentéséhez is ezt használjuk, ezért a statisztika közvetve a fiókhoz köthető. A gyűjtést bármikor kikapcsolhatod: <strong>Profil → Névtelen használati statisztika</strong>. Kikapcsolás után új adat nem készül. A korábban elküldött adatok törlését a <a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a> címen kérheted. A fiók törlése után a statisztika a fiókhoz már nem köthető, és legfeljebb 400 napig marad meg.</p>
+    <p class="meta">Fiók nélkül az alkalmazás ingyenes része személyes adat megadása nélkül használható; ilyenkor a haladás csak a telefonon tárolódik. Az előfizetés díját Androidon a <strong>Google Play</strong>, iPhone-on az <strong>App Store</strong> fizetési rendszere szedi be: a fizetési eszköz és a számlázási adatok a Google-nál, illetve az Apple-nél vannak, ezekhez nem férünk hozzá. A fizetéssel kapcsolatos adatokat a Google és az Apple a saját adatvédelmi irányelvei szerint, önálló adatkezelőként kezeli. A tájékoztató iPhone-ra, App Store-ra és Apple-fiókos belépésre vonatkozó részei az iPhone-os alkalmazás megjelenésétől érvényesek.</p>
+    <p class="meta">Az alkalmazás hirdetési nyomkövetést nem használ, és hirdetést nem jelenít meg. Név nélküli <strong>használati statisztikát</strong> az 1.2.0-s verziótól csak akkor gyűjt, ha ezt külön engedélyezed; alapból ki van kapcsolva, és enélkül is minden ugyanúgy működik. A statisztikát a saját, Európai Unióban lévő adatbázisunkban tároljuk, elemző vagy hirdető cégnek nem adjuk át, és a fiókodhoz nem kapcsoljuk. Az engedélyt bármikor visszavonhatod: <strong>Profil → Használati statisztika</strong>. Kijelentkezéskor az engedély magától megszűnik. A visszavonással a telefonon tárolt statisztikai azonosító is törlődik, ezért a korábban elküldött adatokat utána nem tudjuk hozzád kötni, és kérésre megkeresni sem; ezek legfeljebb 400 nap után törlődnek.</p>
+    <p class="meta"><strong>Ha az alkalmazás 1.2.0-nál régebbi verzióját használod</strong> (a Profil oldalon „Névtelen használati statisztika” kapcsoló van), a statisztika alapból be van kapcsolva, fiók nélküli használatkor is készül, és az eszközazonosító miatt közvetve a fiókodhoz köthető. A kapcsolóval bármikor leállíthatod. Az 1.2.0-s vagy újabb verzióra frissítés után a korábbi beállítás nem számít engedélynek: a gyűjtés leáll, amíg nem engedélyezed. A korábbi verzióból elküldött adatok törlését a <a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a> címen kérheted, amíg megvan a fiókod; a fiók törlése után ezek már nem köthetők hozzád.</p>
 
     <h2>3. A hozzájárulás önkéntessége és visszavonása</h2>
     <p>A hozzájárulás önkéntes, konkrét, tájékozott és egyértelmű. A marketing célú hozzájárulás <strong>nem feltétele</strong> a belépésnek vagy a feladatbank használatának.</p>
     <p>A hozzájárulásodat bármikor, indokolás nélkül visszavonhatod. A visszavonás nem érinti a visszavonás előtti adatkezelés jogszerűségét. A visszavonás módjai:</p>
     <ul>
       <li>a fiókodban a „Saját fiók" ablakban a marketing feliratkozás kikapcsolása;</li>
+      <li>a Matekozz Milóval! alkalmazásban a használati statisztika kikapcsolása (Profil → Használati statisztika, az 1.2.0-nál régebbi verziókban Profil → Névtelen használati statisztika);</li>
       <li>e-mailben az <a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a> címen;</li>
       <li>a fiók törlésével vagy annak kérésével (ekkor az összes hozzá tartozó adatot töröljük) — lásd: <a href="fiok-torles.html">Fiók és adatok törlése</a>.</li>
     </ul>
@@ -225,9 +233,10 @@ tr:last-child td{border-bottom:none;}
     <p>Az adataidat nem adjuk el, és nem adjuk át harmadik feleknek marketing céljából. A működéshez az alábbi szolgáltatókat (adatfeldolgozókat) vesszük igénybe:</p>
     <ul>
       <li><strong>Google Ireland Ltd. / Google LLC</strong> — Google-fiókos bejelentkezés (OAuth) és Google Analytics.</li>
+      <li><strong>Apple Distribution International Ltd. / Apple Inc.</strong> — Apple-fiókos bejelentkezés és az App Store-ban vásárolt előfizetések fizetésének kezelése. Az Apple ezekben önálló adatkezelő.</li>
       <li><strong>Supabase</strong> — a fiók- és haladási adatok, valamint az alkalmazás használati statisztikájának tárolása (adatbázis és hitelesítés). Tárolási régió: <strong>Európai Unió (EU)</strong>.</li>
       <li><strong>Vercel Inc.</strong> — a weboldal kiszolgálása (hosting).</li>
-      <li><strong>RevenueCat, Inc.</strong> (1032 E Brandon Blvd #3003, Brandon, FL 33511, USA) — az alkalmazáson belüli előfizetések kezelése: a vásárlás ellenőrzése a Google Playnél, a jogosultság (előfizető-e) nyilvántartása, a megújulás és a lemondás követése. Ehhez a fiók azonosítóját, a vásárlási adatokat és a vásárlás feldolgozásához szükséges technikai adatokat kapja meg; nevet és e-mail-címet nem küldünk neki.</li>
+      <li><strong>RevenueCat, Inc.</strong> (1032 E Brandon Blvd #3003, Brandon, FL 33511, USA) — az alkalmazáson belüli előfizetések kezelése: a vásárlás ellenőrzése a Google Playnél, illetve az App Store-nál, a jogosultság (előfizető-e) nyilvántartása, a megújulás és a lemondás követése. Ehhez a fiók azonosítóját, a vásárlási adatokat és a vásárlás feldolgozásához szükséges technikai adatokat kapja meg; nevet és e-mail-címet nem küldünk neki.</li>
       <li><strong>Stripe Payments Europe, Ltd.</strong> — a bankkártyás fizetés és a visszatérítések lebonyolítása: az egyéni órák online, előre fizetett díja, a „8 hét – 8 felvételi feladatsor” program, valamint a 2026. december 4. előtt befizetett foglalók visszautalása. A Stripe megkapja a fizető e-mail-címét, a számlázási nevet és címet, a diák nevét és az óra időpontját. A kártyaadatokat kizárólag a Stripe kezeli, azokhoz nem férünk hozzá.</li>
       <li><strong>Google Ireland Ltd. (Google Meet, Google Drive)</strong> — az online órák lebonyolítása (a meghívó a diák megadott e-mail-címére megy), kérésre az óra felvételének tárolása és megosztása a diák e-mail-címével.</li>
       <li><strong>OpenStreetMap Foundation (Nominatim címkereső)</strong> — a számlázási cím ellenőrzéséhez (létezik-e a megadott utca a településen) a település és az utca nevét – név, házszám és más személyes adat nélkül – elküldjük a Nominatim szolgáltatásnak (Egyesült Királyság; az EU megfelelőségi határozata alapján). Budapest, Debrecen, Győr, Miskolc, Pécs és Szeged címeit, valamint minden irányítószámot és települést a Magyar Posta nyilvános jegyzéke alapján, adattovábbítás nélkül ellenőrizzük. Az e-mail-cím domainjét (a @ utáni részt) DNS-lekérdezéssel ellenőrizzük.</li>
@@ -236,13 +245,13 @@ tr:last-child td{border-bottom:none;}
     </ul>
 
     <h2>5. Adattovábbítás az EGT-n kívülre</h2>
-    <p>A fiók- és haladási adataidat, valamint a jelentkezési űrlapon megadott adatokat a Supabase az Európai Unión belül tárolja, így ezek tárolása nem jár EGT-n kívüli adattovábbítással. Egyes további szolgáltatók azonban — a Google (Google-fiókos belépés és Google Analytics), a Vercel (a weboldal kiszolgálása), a Resend (rendszer-e-mailek) és a RevenueCat (az előfizetések kezelése) — az Egyesült Államokban is kezelhetnek adatot. Ez a továbbítás megfelelő garanciák mellett történik: az Európai Bizottság által elfogadott általános szerződési feltételek (SCC), illetve az EU–USA Adatvédelmi Keret (Data Privacy Framework) szerinti tanúsítás alapján. A RevenueCat esetében az adatfeldolgozási megállapodás a Bizottság (EU) 2021/914 határozata szerinti általános szerződési feltételeket (2. modul: adatkezelőtől adatfeldolgozónak) tartalmazza.</p>
+    <p>A fiók- és haladási adataidat, valamint a jelentkezési űrlapon megadott adatokat a Supabase az Európai Unión belül tárolja, így ezek tárolása nem jár EGT-n kívüli adattovábbítással. Egyes további szolgáltatók azonban — a Google (Google-fiókos belépés és Google Analytics), az Apple (Apple-fiókos belépés és App Store-vásárlás), a Vercel (a weboldal kiszolgálása), a Resend (rendszer-e-mailek) és a RevenueCat (az előfizetések kezelése) — az Egyesült Államokban is kezelhetnek adatot. Ez a továbbítás megfelelő garanciák mellett történik: az Európai Bizottság által elfogadott általános szerződési feltételek (SCC), illetve az EU–USA Adatvédelmi Keret (Data Privacy Framework) szerinti tanúsítás alapján. A RevenueCat esetében az adatfeldolgozási megállapodás a Bizottság (EU) 2021/914 határozata szerinti általános szerződési feltételeket (2. modul: adatkezelőtől adatfeldolgozónak) tartalmazza.</p>
 
     <h2>6. Kiskorúak</h2>
     <p>A szolgáltatás jellemzően 8. osztályos, felvételire készülő diákoknak szól, akik gyakran 16 év alattiak. A GDPR 8. cikke és a magyar szabályozás szerint az információs társadalommal összefüggő szolgáltatás keretében a <strong>16. életévét be nem töltött</strong> gyermek adatainak hozzájárulás alapú kezeléséhez — így különösen a marketing célú megkereséshez — a szülő vagy gondviselő hozzájárulása szükséges.</p>
     <p>Ezért a belépéskor nyilatkozni kell arról, hogy a felhasználó elmúlt 16 éves, vagy szülői/gondviselői hozzájárulással használja az oldalt. Marketing célú megkeresést 16 év alatti felhasználónak csak érvényes szülői/gondviselői hozzájárulás birtokában küldünk.</p>
     <p>A <strong>Matekozz Milóval!</strong> alkalmazásban a regisztrációkor meg kell adni a születési évet. Ha ebből az következik, hogy a diák 16 év alatti lehet, a fiók csak a szülő/gondviselő megadott e-mail-címére küldött linken adott hozzájárulás után válik aktívvá; addig csak az ingyenes, fiók nélküli rész használható. A szülő a hozzájárulással kapcsolatban, illetve a gyermeke adatainak törlése ügyében a <a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a> címen fordulhat hozzánk.</p>
-    <p>Az alkalmazás használati statisztikája az életkortól függetlenül, név nélkül készül. A szülő a gyermeke telefonján a Profil oldalon kikapcsolhatja, és a <a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a> címen kérheti a korábbi adatok törlését.</p>
+    <p>Az alkalmazás használati statisztikája az 1.2.0-s verziótól 16 év alatt csak a szülő vagy gondviselő hozzájárulásával kapcsolható be, és csak olyan fiókban, amelyet a szülő már jóváhagyott. Fiók nélkül nem ismerjük az életkort, ezért ott a bekapcsoláshoz nyilatkozni kell arról, hogy a felhasználó elmúlt 16 éves. Az 1.2.0-nál régebbi verziókban a statisztika az életkortól függetlenül, név nélkül készül; a szülő a gyermeke telefonján a Profil oldalon kikapcsolhatja, vagy az alkalmazás frissítésével leállíthatja, és a <a href="mailto:papaimatek@gmail.com">papaimatek@gmail.com</a> címen kérheti a korábbi adatok törlését.</p>
 
     <h2>7. Az érintett (te) jogai</h2>
     <ul>
@@ -265,7 +274,7 @@ tr:last-child td{border-bottom:none;}
     </p>
 
     <h2>9. Adatbiztonság</h2>
-    <p>Az adataidat a szolgáltatók által biztosított, iparági szintű technikai és szervezési intézkedésekkel (titkosított átvitel, hozzáférés-korlátozás, a fiókhoz kötött adathozzáférés) védjük. Google-fiókos belépésnél a hitelesítést a Google végzi, és nem férünk hozzá a Google-jelszavadhoz. E-mail-címes regisztrációnál a jelszót kizárólag titkosított lenyomatként tárolja a hitelesítési szolgáltató (Supabase); az eredeti jelszót mi sem látjuk.</p>
+    <p>Az adataidat a szolgáltatók által biztosított, iparági szintű technikai és szervezési intézkedésekkel (titkosított átvitel, hozzáférés-korlátozás, a fiókhoz kötött adathozzáférés) védjük. Google- és Apple-fiókos belépésnél a hitelesítést a Google, illetve az Apple végzi, és nem férünk hozzá a jelszavadhoz. E-mail-címes regisztrációnál a jelszót kizárólag titkosított lenyomatként tárolja a hitelesítési szolgáltató (Supabase); az eredeti jelszót mi sem látjuk.</p>
 
     <h2>10. A tájékoztató módosítása</h2>
     <p>A tájékoztatót a szükséghez képest módosíthatjuk; a mindenkori hatályos változat ezen az oldalon érhető el. Lényeges változásról a fiókodhoz tartozó e-mail-címen tájékoztatunk.</p>
@@ -274,7 +283,7 @@ tr:last-child td{border-bottom:none;}
     <p>Irányadó keret: az Európai Parlament és a Tanács (EU) 2016/679 rendelete (GDPR), különösen a 4. cikk 11. pontja, a 6. cikk (1) bekezdés a) és b) pontja, valamint a 7. és 8. cikk; továbbá az információs önrendelkezési jogról és az információszabadságról szóló 2011. évi CXII. törvény (Infotv.).</p>
     <p class="meta">Források: <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj" target="_blank" rel="noopener">GDPR (EUR-Lex)</a> · <a href="https://njt.hu/jogszabaly/2011-112-00-00" target="_blank" rel="noopener">Infotv. (Nemzeti Jogszabálytár)</a></p>
 
-    <p class="meta" style="margin-top:22px;">Hatálybalépés / utolsó módosítás: <strong>2026. december 28.</strong> · Verzió: 1.6</p>
+    <p class="meta" style="margin-top:22px;">Hatálybalépés / utolsó módosítás: <strong>2026. december 28.</strong> · Verzió: 1.7</p>
 
     <a class="back" href="index.html">&#8592; Vissza a főoldalra</a>
   </div>
