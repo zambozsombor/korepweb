@@ -267,6 +267,9 @@
   let shown = { url: null, width: 0, holders: [], scale: 1, token: 0, obs: null };
   const pagesEl = $('#pages');
   let zoom = 1; const ZMIN = 1, ZMAX = 2.5, ZSTEP = 1.25;
+  // görgetési hely laponként: [lap, távolság a lap tetejétől], így átméretezéskor a lapok közti rések nem tolják el
+  const helyzet = () => { const t = pagesEl.scrollTop, H = shown.holders; let i = 0; while (H[i + 1] && H[i + 1].offsetTop <= t + 10) i++; return H[i] ? [i, (t - H[i].offsetTop) / shown.scale] : null; };
+  const helyre = (k) => { const h = shown.holders[k[0]]; return h ? h.offsetTop + k[1] * shown.scale : 0; };
   const lapSzel = () => Math.round(Math.min(pagesEl.clientWidth - 24, document.body.classList.contains('panel-closed') ? 1400 : 980) * zoom);
   async function buildDoc(url) {
     const token = ++shown.token;
@@ -323,7 +326,7 @@
     await renderPage(shown.pdf, h, shown.scale, shown.token);
     if (elavult()) return;
     if (shown.holders[pos[0]]) renderPage(shown.pdf, shown.holders[pos[0]], shown.scale, shown.token);
-    pagesEl.scrollTop = keep != null ? keep * shown.scale : h.offsetTop + (pos[1] || 0) * shown.scale - 10;
+    pagesEl.scrollTop = keep != null ? helyre(keep) : h.offsetTop + (pos[1] || 0) * shown.scale - 10;
     // nagyításnál a lap bal margója után kezdődjön a nézet (a feladat sorszáma és szövege látsszon)
     if (zoom > 1 && (keep == null || pagesEl.scrollLeft === 0)) pagesEl.scrollLeft = Math.min(pagesEl.scrollWidth - pagesEl.clientWidth, Math.round(shown.width * 0.07));
     if (zoom === 1) pagesEl.scrollLeft = 0;
@@ -372,7 +375,7 @@
   }
   function setZoom(z) {
     z = Math.max(ZMIN, Math.min(ZMAX, z)); if (Math.abs(z - zoom) < 0.001) return;
-    const keep = st.aktiv && shown.scale ? pagesEl.scrollTop / shown.scale : null;
+    const keep = st.aktiv && shown.scale ? helyzet() : null;
     zoom = z; $('#zLab').textContent = `${Math.round(zoom * 100)}%`;
     $('#zOut').disabled = zoom <= ZMIN + 0.001; $('#zIn').disabled = zoom >= ZMAX - 0.001;
     if (st.aktiv) show(keep);
@@ -389,7 +392,7 @@
     if (e.key === 'ArrowRight' && e.altKey) step(1);
     if (e.key === 'ArrowLeft' && e.altKey) step(-1);
   });
-  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (st.aktiv && pagesEl.clientWidth && Math.abs(shown.width - lapSzel()) > 2) show(pagesEl.scrollTop / shown.scale); }, 250); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (st.aktiv && pagesEl.clientWidth && Math.abs(shown.width - lapSzel()) > 2) show(helyzet()); }, 250); });
 
   /* ---------- a bal oldali lista és szűrő ki-/becsukása (asztali nézet) ---------- */
   (function panelKapcsolo() {
@@ -407,7 +410,7 @@
     let zart = false; try { zart = localStorage.getItem('pm_panel_zart') === '1'; } catch (e) {}
     set(zart, false);
     btn.onclick = () => {
-      const keep = st.aktiv && shown.scale ? pagesEl.scrollTop / shown.scale : null;
+      const keep = st.aktiv && shown.scale ? helyzet() : null;
       set(!document.body.classList.contains('panel-closed'), true);
       if (st.aktiv) requestAnimationFrame(() => show(keep));
     };
