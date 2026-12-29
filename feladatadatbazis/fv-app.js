@@ -270,7 +270,15 @@
   // görgetési hely laponként: [lap, távolság a lap tetejétől], így átméretezéskor a lapok közti rések nem tolják el
   const helyzet = () => { const t = pagesEl.scrollTop, H = shown.holders; let i = 0; while (H[i + 1] && H[i + 1].offsetTop <= t + 10) i++; return H[i] ? [i, (t - H[i].offsetTop) / shown.scale] : null; };
   const helyre = (k) => { const h = shown.holders[k[0]]; return h ? h.offsetTop + k[1] * shown.scale : 0; };
-  const lapSzel = () => Math.round(Math.min(pagesEl.clientWidth - 24, document.body.classList.contains('panel-closed') ? 1400 : 980) * zoom);
+  // nagyításkor a lista magától félrehúzódik, ha mellette nem férne ki a teljes sor; 100%-nál visszajön
+  let listaBe = null, autoZart = false, listaHely = 0; // listaBe: panelKapcsolo; listaHely: ennyivel szélesebb a nézegető lista nélkül
+  const zartLista = () => document.body.classList.contains('panel-closed'), asztali = () => window.matchMedia('(min-width:981px)').matches;
+  const alapSzel = () => Math.min(pagesEl.clientWidth - 24 - (autoZart && asztali() ? listaHely : 0), zartLista() && !autoZart ? 1400 : 980);
+  const lapSzel = () => Math.round(alapSzel() * zoom);
+  function helyetAd(z) {
+    if (!listaBe || z <= 1 || zartLista() || !asztali() || document.body.classList.contains('fb-full') || alapSzel() * z <= pagesEl.clientWidth - 24) return;
+    const w = pagesEl.clientWidth; listaBe(false, false); autoZart = true; listaHely = Math.max(0, pagesEl.clientWidth - w);
+  }
   async function buildDoc(url) {
     const token = ++shown.token;
     shown.url = null; // a régi lapok lekerülnek a képernyőről: visszalépéskor újra kell építeni
@@ -376,9 +384,17 @@
   function setZoom(z) {
     z = Math.max(ZMIN, Math.min(ZMAX, z)); if (Math.abs(z - zoom) < 0.001) return;
     const keep = st.aktiv && shown.scale ? helyzet() : null;
-    zoom = z; $('#zLab').textContent = `${Math.round(zoom * 100)}%`;
-    $('#zOut').disabled = zoom <= ZMIN + 0.001; $('#zIn').disabled = zoom >= ZMAX - 0.001;
+    helyetAd(z);
+    // a teljes szélességnél mindig van egy megálló: az a legnagyobb méret, ahol nem kell oldalra görgetni
+    const teljes = Math.min(ZMAX, (pagesEl.clientWidth - 24) / alapSzel());
+    if (teljes > 1.01 && z > 1 && (z > zoom ? zoom < teljes - 0.01 && z > teljes * 0.93 : zoom > teljes + 0.01 && z < teljes * 1.07)) z = teljes;
+    if (z <= 1 && autoZart) { autoZart = false; listaBe(true, false); }
+    zoom = z; zoomFelirat();
     if (st.aktiv) show(keep);
+  }
+  function zoomFelirat() {
+    $('#zLab').textContent = `${Math.round(zoom * 100)}%`;
+    $('#zOut').disabled = zoom <= ZMIN + 0.001; $('#zIn').disabled = zoom >= ZMAX - 0.001;
   }
   $('#zIn').onclick = () => setZoom(zoom * ZSTEP);
   $('#zOut').onclick = () => setZoom(zoom / ZSTEP);
@@ -392,7 +408,7 @@
     if (e.key === 'ArrowRight' && e.altKey) step(1);
     if (e.key === 'ArrowLeft' && e.altKey) step(-1);
   });
-  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (st.aktiv && pagesEl.clientWidth && Math.abs(shown.width - lapSzel()) > 2) show(helyzet()); }, 250); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (st.aktiv && pagesEl.clientWidth) helyetAd(zoom); if (st.aktiv && pagesEl.clientWidth && Math.abs(shown.width - lapSzel()) > 2) show(helyzet()); }, 250); });
 
   /* ---------- a bal oldali lista és szűrő ki-/becsukása (asztali nézet) ---------- */
   (function panelKapcsolo() {
@@ -409,9 +425,12 @@
     };
     let zart = false; try { zart = localStorage.getItem('pm_panel_zart') === '1'; } catch (e) {}
     set(zart, false);
+    listaBe = (be, menti) => set(!be, menti);
     btn.onclick = () => {
       const keep = st.aktiv && shown.scale ? helyzet() : null;
-      set(!document.body.classList.contains('panel-closed'), true);
+      const nyit = zartLista(); autoZart = false;
+      if (nyit) { zoom = 1; zoomFelirat(); } // a lista mellett a lap az alapméretre áll vissza, hogy a teljes sor látsszon
+      set(!nyit, true);
       if (st.aktiv) requestAnimationFrame(() => show(keep));
     };
   })();
